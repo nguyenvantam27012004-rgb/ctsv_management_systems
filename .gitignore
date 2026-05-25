@@ -1,0 +1,32 @@
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Java / Spring Boot
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/coverage/
+
+# Logs
+*.log
+logs/
+
+# Local secrets
+.env
+.env.*
+*.local
+application-local.properties
+backend/src/main/resources/application-local.properties
+
+# Runtime uploads
+backend/uploads/
