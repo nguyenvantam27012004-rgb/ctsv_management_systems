@@ -179,6 +179,4 @@ public class AuthService {
         maHoaVaUpdateMatKhau(user, request.getNewPassword());
         huyHieuLucOTP(user);
     }
-
-
 }
