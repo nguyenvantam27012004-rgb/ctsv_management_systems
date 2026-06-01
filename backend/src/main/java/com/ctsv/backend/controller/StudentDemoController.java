@@ -1,7 +1,7 @@
 package com.ctsv.backend.controller;
 
-import com.ctsv.backend.dto.StudentDemoCreateRequest;
-import com.ctsv.backend.dto.StudentDemoUpdateRequest;
+import com.ctsv.backend.dto.request.StudentDemoCreateRequest;
+import com.ctsv.backend.dto.request.StudentDemoUpdateRequest;
 import com.ctsv.backend.entity.StudentDemo;
 import com.ctsv.backend.service.StudentDemoService;
 import jakarta.validation.Valid;
