@@ -2,6 +2,7 @@ import AppLayout from '@/layout/AppLayout.vue';
 import StudentLayout from '@/layout/students/WebLayout.vue';
 import { createRouter, createWebHistory } from 'vue-router';
 
+
 const router = createRouter({
     history: createWebHistory(),
     routes: [
@@ -20,7 +21,7 @@ const router = createRouter({
             component: StudentLayout,
             children: [
                 {
-                    path: '/',
+                    path: '',
                     name: 'student-dashboard',
                     component: () => import('@/views/pages/students/Dashboard.vue')
                 }
@@ -31,8 +32,8 @@ const router = createRouter({
             component: AppLayout,
             children: [
                 {
-                    path: '/',
-                    name: 'dashboard',
+                    path: '',
+                    name: 'admin-dashboard',
                     component: () => import('@/views/Dashboard.vue')
                 },
                 {

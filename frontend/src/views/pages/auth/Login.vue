@@ -2,10 +2,66 @@
 
 import img  from '@/assets/images/logo.png';
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
 
 const username = ref('');
 const password = ref('');
 const checked = ref(false);
+const errorMessage = ref('');
+const handleLogin = async () => {
+    if (!username.value || !password.value) {
+        errorMessage.value = 'Vui lòng nhập đầy đủ tài khoản và mật khẩu';
+        return;
+    }
+
+    try {
+        errorMessage.value = '';
+        
+        const response = await fetch('http://localhost:8080/api/auth/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                username: username.value,
+                password: password.value
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || 'Đăng nhập thất bại');
+        }
+        if (result.status === 'success') {
+            const authData = result.data; 
+            
+            localStorage.setItem('token', authData.token);
+            localStorage.setItem('username', authData.username);
+        
+            let role = authData.role ? authData.role.toUpperCase().trim() : '';
+            if (role.startsWith('ROLE_')) {
+                role = role.replace('ROLE_', '');
+            }
+            
+            localStorage.setItem('role', role);
+            if (role === 'ADMIN') {
+                router.push('/admin');
+            } else if (role === 'STUDENT') {
+                router.push('/student');
+            } else if (role === 'STAFF') {
+                router.push('/staff');
+            } else {
+                router.push('/dashboard');
+            }
+        }
+    } catch (error) {
+        errorMessage.value = error.message || 'Không thể kết nối đến máy chủ backend';
+    }
+};
+
 </script>
 
 <template>
@@ -21,6 +77,9 @@ const checked = ref(false);
                     </div>
 
                     <div>
+                        <div v-if="errorMessage" class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm font-medium text-center">
+                            {{ errorMessage }}
+                        </div>
                         <label for="username1" class="block text-surface-900 dark:text-surface-0 text-xl font-medium mb-2">User name</label>
                         <InputText id="username1" type="text" placeholder="Username" class="w-full md:w-[30rem] mb-8" v-model="username" />
 
@@ -34,7 +93,7 @@ const checked = ref(false);
                             </div>
                             <span class="font-medium no-underline ml-2 text-right cursor-pointer text-primary">Forgot password?</span>
                         </div>
-                        <Button label="Sign In" class="w-full" as="router-link" to="/"></Button>
+                        <Button label="Sign In" class="w-full" @click="handleLogin"></Button>
                     </div>
                 </div>
 
