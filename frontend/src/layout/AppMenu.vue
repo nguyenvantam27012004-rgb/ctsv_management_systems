@@ -14,18 +14,24 @@ const model = ref([
         ]
     },
     {
-        label: 'UI Components',
-        path: '/uikit',
-        items: [
-            {
-                label: 'Form Layout',
-                icon: 'pi pi-fw pi-id-card',
-                to: '/uikit/formlayout'
+        label: 'Student Management',
+        path: '/admin',
+        items:
+        [
+             {
+                label: 'Crud',
+                icon: 'pi pi-fw pi-pencil',
+                to: '/admin/crud'
             },
             {
                 label: 'Input',
                 icon: 'pi pi-fw pi-check-square',
                 to: '/uikit/input'
+            },
+            {
+                label: 'Form Layout',
+                icon: 'pi pi-fw pi-id-card',
+                to: '/uikit/formlayout'
             },
             {
                 label: 'Button',
@@ -96,24 +102,6 @@ const model = ref([
         ]
     },
     {
-        label: 'Prime Blocks',
-        icon: 'pi pi-fw pi-prime',
-        path: '/blocks',
-        items: [
-            {
-                label: 'Free Blocks',
-                icon: 'pi pi-fw pi-eye',
-                to: '/blocks/free'
-            },
-            {
-                label: 'All Blocks',
-                icon: 'pi pi-fw pi-globe',
-                url: 'https://blocks.primevue.org/',
-                target: '_blank'
-            }
-        ]
-    },
-    {
         label: 'Pages',
         icon: 'pi pi-fw pi-briefcase',
         path: '/pages',
@@ -145,11 +133,7 @@ const model = ref([
                     }
                 ]
             },
-            {
-                label: 'Crud',
-                icon: 'pi pi-fw pi-pencil',
-                to: '/pages/crud'
-            },
+
             {
                 label: 'Not Found',
                 icon: 'pi pi-fw pi-exclamation-circle',
@@ -236,23 +220,6 @@ const model = ref([
                         ]
                     }
                 ]
-            }
-        ]
-    },
-    {
-        label: 'Get Started',
-        path: '/start',
-        items: [
-            {
-                label: 'Documentation',
-                icon: 'pi pi-fw pi-book',
-                to: '/start/documentation'
-            },
-            {
-                label: 'View Source',
-                icon: 'pi pi-fw pi-github',
-                url: 'https://github.com/primefaces/sakai-vue',
-                target: '_blank'
             }
         ]
     }

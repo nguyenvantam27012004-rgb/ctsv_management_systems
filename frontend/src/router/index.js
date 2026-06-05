@@ -1,12 +1,10 @@
 import AppLayout from '@/layout/AppLayout.vue';
-import StudentLayout from '@/layout/students/WebLayout.vue';
 import { createRouter, createWebHistory } from 'vue-router';
-
-
+import SV_Layout from '@/layout/Student/S_Layout.vue';
 const router = createRouter({
     history: createWebHistory(),
     routes: [
-          {
+        {
             path: '/test',
             name: 'test',
             component: () => import('@/views/pages/test.vue')
@@ -18,12 +16,17 @@ const router = createRouter({
         },
         {
             path: '/student',
-            component: StudentLayout,
+            component: SV_Layout,
             children: [
                 {
-                    path: '',
-                    name: 'student-dashboard',
-                    component: () => import('@/views/pages/students/Dashboard.vue')
+                    path: '/',
+                    name: 'dashboard_SV',
+                    component: () => import('@/views/student/Dashboard_SV.vue')
+                },
+                {
+                    path: '/student/profile',
+                    name: 'profile_SV',
+                    component: () => import('@/views/student/Profile_SV.vue')
                 }
             ]
         },
@@ -35,6 +38,11 @@ const router = createRouter({
                     path: '',
                     name: 'admin-dashboard',
                     component: () => import('@/views/Dashboard.vue')
+                },
+                 {
+                    path: '/admin/crud',
+                    name: 'crud',
+                    component: () => import('@/views/pages/Crud.vue')
                 },
                 {
                     path: '/uikit/formlayout',
@@ -71,7 +79,6 @@ const router = createRouter({
                     name: 'panel',
                     component: () => import('@/views/uikit/PanelsDoc.vue')
                 },
-
                 {
                     path: '/uikit/overlay',
                     name: 'overlay',
@@ -113,27 +120,9 @@ const router = createRouter({
                     component: () => import('@/views/uikit/TimelineDoc.vue')
                 },
                 {
-                    path: '/blocks/free',
-                    name: 'blocks',
-                    meta: {
-                        breadcrumb: ['Prime Blocks', 'Free Blocks']
-                    },
-                    component: () => import('@/views/utilities/Blocks.vue')
-                },
-                {
                     path: '/pages/empty',
                     name: 'empty',
                     component: () => import('@/views/pages/Empty.vue')
-                },
-                {
-                    path: '/pages/crud',
-                    name: 'crud',
-                    component: () => import('@/views/pages/Crud.vue')
-                },
-                {
-                    path: '/start/documentation',
-                    name: 'documentation',
-                    component: () => import('@/views/pages/Documentation.vue')
                 }
             ]
         },
