@@ -27,6 +27,9 @@ public class Student {
     @Column(name = "student_code", nullable = false, unique = true, length = 30)
     private String studentCode;
 
+    @Column(name = "class_code", nullable = false, unique = true, length = 30)
+    private String classCode;
+
     @Column(name = "class_id", nullable = false)
     private Long classId;
 

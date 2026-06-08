@@ -48,8 +48,8 @@ public class StudentDemoController {
             @PathVariable Long id,
             @Valid @RequestBody StudentDemoUpdateRequest request
     ) {
-        return service.updateStudent(id, request);
-    }
+        return service.updateStudent(id, request);    }
+
 
     @DeleteMapping("/{id}")
     public ResponseEntity<String> delete(@PathVariable Long id) {
