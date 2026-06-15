@@ -1,95 +1,179 @@
 <script setup>
-import { ProductService } from '@/service/ProductService';
 import { FilterMatchMode } from '@primevue/core/api';
 import { useToast } from 'primevue/usetoast';
 import { onMounted, ref } from 'vue';
 
 onMounted(() => {
-    ProductService.getProducts().then((data) => (products.value = data));
+    fetchStudentsFromBackend();
 });
 
 const toast = useToast();
 const dt = ref();
-const products = ref();
-const productDialog = ref(false);
-const deleteProductDialog = ref(false);
-const deleteProductsDialog = ref(false);
+const students = ref([]); 
+const studentDialog = ref(false);
+const deleteStudentDialog = ref(false);
+const deleteStudentsDialog = ref(false); 
 const Student = ref({});
-const selectedProducts = ref();
+const selectedStudents = ref();
 const filters = ref({
     global: { value: null, matchMode: FilterMatchMode.CONTAINS }
 });
 const submitted = ref(false);
-const statuses = ref([
-    { label: 'INSTOCK', value: 'instock' },
-    { label: 'LOWSTOCK', value: 'lowstock' },
-    { label: 'OUTOFSTOCK', value: 'outofstock' }
-]);
+const getStatusLabel = (status) => {
+    switch (status) {
+        case 'Đang học':
+        case 'STUDYING':
+            return 'success';
+        case 'Đã tốt nghiệp':
+        case 'GRADUATED':
+            return 'info';
+        case 'Bị đình chỉ':
+        case 'SUSPENDED':
+            return 'danger';
+        default:
+            return 'warn';
+    }
+};
 
-function formatCurrency(value) {
-    if (value) return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-    return;
-}
+const fetchStudentsFromBackend = async () => {
+    const token = localStorage.getItem("token"); 
+
+    if (!token) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Phiên làm việc hết hạn. Vui lòng đăng nhập lại!', life: 4000 });
+        return;
+    }
+
+    try {
+        const response = await fetch("http://localhost:8080/api/admin/students", {
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            }
+        });
+
+        if (response.status === 200) {
+            const data = await response.json();
+            students.value = data.map(item => ({
+                ...item,
+                id: item.studentCode,
+                academicStatusText: item.academicStatus === "STUDYING" ? "Đang học" : item.academicStatus,
+                genderText: item.gender === "MALE" ? "Nam" : (item.gender === "FEMALE" ? "Nữ" : (item.gender === "OTHER" ? "Khác" : item.gender))
+            }));
+        } else if (response.status === 403) {
+            toast.add({ severity: 'error', summary: 'Từ chối', detail: 'Bạn không có quyền truy cập chức năng Admin này.', life: 4000 });
+        } else {
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể lấy dữ liệu sinh viên.', life: 3000 });
+        }
+    } catch (error) {
+        console.error("Lỗi kết nối API:", error);
+        toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể kết nối đến máy chủ Back-end.', life: 3000 });
+    }
+};
+const lockStudentAccount = async (studentData) => {
+    const token = localStorage.getItem("token");
+    if (!studentData.user || !studentData.user.id) {
+        toast.add({ severity: 'error', summary: 'Lỗi dữ liệu', detail: 'Không tìm thấy thông tin User liên kết của sinh viên này.', life: 3000 });
+        return;
+    }
+    const userId = studentData.user.id;
+    try {
+        const response = await fetch(`http://localhost:8080/api/admin/users/${userId}/lock`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            }
+        });
+        const data = await response.json();
+        if (data.status === "alreadyLocked") {
+            toast.add({ severity: 'warn', summary: 'Thông báo', detail: data.message, life: 3000 });
+        } else if (data.status === "successResult") {
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã khóa tài khoản sinh viên thành công!', life: 3000 });
+            studentData.user.status = 'LOCKED';
+        } else if (data.status === "failResult") {
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: data.message, life: 3000 });
+        }
+    } catch (error) {
+        console.error("Lỗi thực thi khóa:", error);
+        toast.add({ severity: 'error', summary: 'Lỗi hệ thống', detail: 'Không thể kết nối đến máy chủ để thực hiện khóa tài khoản.', life: 3000 });
+    }
+};
 
 function openNew() {
     Student.value = {};
     submitted.value = false;
-    productDialog.value = true;
+    studentDialog.value = true;
 }
 
 function hideDialog() {
-    productDialog.value = false;
+    studentDialog.value = false;
     submitted.value = false;
 }
 
-function saveProduct() {
+function saveStudent() { 
     submitted.value = true;
 
-    if (Student?.value.name?.trim()) {
+    if (Student?.value.fullname?.trim()) { 
         if (Student.value.id) {
-            Student.value.inventoryStatus = Student.value.inventoryStatus.value ? Student.value.inventoryStatus.value : Student.value.inventoryStatus;
-            products.value[findIndexById(Student.value.id)] = Student.value;
+            students.value[findIndexById(Student.value.id)] = Student.value;
             toast.add({ severity: 'success', summary: 'Successful', detail: 'Student Updated', life: 3000 });
         } else {
             Student.value.id = createId();
-            Student.value.code = createId();
-            Student.value.image = 'product-placeholder.svg';
-            Student.value.inventoryStatus = Student.value.inventoryStatus ? Student.value.inventoryStatus.value : 'INSTOCK';
-            products.value.push(Student.value);
+            Student.value.studentCode = Student.value.id;
+            students.value.push(Student.value);
             toast.add({ severity: 'success', summary: 'Successful', detail: 'Student Created', life: 3000 });
         }
 
-        productDialog.value = false;
+        studentDialog.value = false;
         Student.value = {};
     }
 }
 
-function editProduct(prod) {
-    Student.value = { ...prod };
-    productDialog.value = true;
+function editStudent(studentData) { 
+    Student.value = { ...studentData };
+    studentDialog.value = true;
 }
 
-function confirmDeleteProduct(prod) {
-    Student.value = prod;
-    deleteProductDialog.value = true;
+function confirmDeleteStudent(studentData) { 
+    Student.value = studentData;
+    deleteStudentDialog.value = true;
 }
 
-function deleteProduct() {
-    products.value = products.value.filter((val) => val.id !== Student.value.id);
-    deleteProductDialog.value = false;
-    Student.value = {};
-    toast.add({ severity: 'success', summary: 'Successful', detail: 'Student Deleted', life: 3000 });
+async function deleteStudent() { 
+    const token = localStorage.getItem("token");
+    const targetCode = Student.value.studentCode;
+
+    try {
+        const response = await fetch(`http://localhost:8080/api/admin/students/${targetCode}/soft-delete`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            }
+        });
+        if (response.status === 200) {
+            students.value = students.value.filter((studentItem) => studentItem.id !== Student.value.id);
+            deleteStudentDialog.value = false;
+            Student.value = {};
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã xóa mềm sinh viên thành công!', life: 3000 });
+        } else {
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể thực hiện hành động xóa mềm sinh viên này.', life: 3000 });
+        }
+    } catch (error) {
+        console.error("Lỗi xóa mềm sinh viên:", error);
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ hệ thống.', life: 3000 });
+    }
 }
 
 function findIndexById(id) {
     let index = -1;
-    for (let i = 0; i < products.value.length; i++) {
-        if (products.value[i].id === id) {
+    for (let i = 0; i < students.value.length; i++) {
+        if (students.value[i].studentCode === studentCode) {
             index = i;
             break;
         }
     }
-
     return index;
 }
 
@@ -107,40 +191,25 @@ function exportCSV() {
 }
 
 function confirmDeleteSelected() {
-    deleteProductsDialog.value = true;
+    deleteStudentsDialog.value = true;
 }
 
-function deleteSelectedProducts() {
-    products.value = products.value.filter((val) => !selectedProducts.value.includes(val));
-    deleteProductsDialog.value = false;
-    selectedProducts.value = null;
-    toast.add({ severity: 'success', summary: 'Successful', detail: 'Products Deleted', life: 3000 });
-}
-
-function getStatusLabel(status) {
-    switch (status) {
-        case 'INSTOCK':
-            return 'success';
-
-        case 'LOWSTOCK':
-            return 'warn';
-
-        case 'OUTOFSTOCK':
-            return 'danger';
-
-        default:
-            return null;
-    }
+function deleteSelectedStudents() { 
+    students.value = students.value.filter((studentItem) => !selectedStudents.value.includes(studentItem));
+    deleteStudentsDialog.value = false;
+    selectedStudents.value = null;
+    toast.add({ severity: 'success', summary: 'Successful', detail: 'Students Deleted', life: 3000 });
 }
 </script>
 
 <template>
     <div>
+        <Toast />
         <div class="card">
             <Toolbar class="mb-6">
                 <template #start>
                     <Button label="New" icon="pi pi-plus" severity="secondary" class="mr-2" @click="openNew" />
-                    <Button label="Delete" icon="pi pi-trash" severity="secondary" @click="confirmDeleteSelected" :disabled="!selectedProducts || !selectedProducts.length" />
+                    <Button label="Delete" icon="pi pi-trash" severity="secondary" @click="confirmDeleteSelected" :disabled="!selectedStudents || !selectedStudents.length" />
                 </template>
 
                 <template #end>
@@ -150,15 +219,15 @@ function getStatusLabel(status) {
 
             <DataTable
                 ref="dt"
-                v-model:selection="selectedProducts"
-                :value="products"
-                dataKey="id"
+                v-model:selection="selectedStudents"
+                :value="students"
+                dataKey="studentCode""
                 :paginator="true"
                 :rows="10"
                 :filters="filters"
                 paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
                 :rowsPerPageOptions="[5, 10, 25]"
-                currentPageReportTemplate="Showing {first} to {last} of {totalRecords} products"
+                currentPageReportTemplate="Showing {first} to {last} of {totalRecords} students"
             >
                 <template #header>
                     <div class="flex flex-wrap gap-2 items-center justify-between">
@@ -173,113 +242,103 @@ function getStatusLabel(status) {
                 </template>
 
                 <Column selectionMode="multiple" style="width: 3rem" :exportable="false"></Column>
-                <Column field="code" header="Code" sortable style="min-width: 12rem"></Column>
-                <Column field="name" header="Name" sortable style="min-width: 16rem"></Column>
-                <Column header="Image">
+                
+                <Column field="studentCode" header="Mã Số SV" sortable style="min-width: 8rem"></Column>
+                <Column field="fullname" header="Họ Và Tên" sortable style="min-width: 14rem"></Column>
+                <Column field="classCode" header="Mã Lớp" sortable style="min-width: 8rem"></Column>
+                <Column field="email" header="Email Liên Hệ" sortable style="min-width: 14rem"></Column>
+                <Column field="phone" header="Số Điện Thoại" sortable style="min-width: 10rem"></Column>
+                <Column field="genderText" header="Giới Tính" sortable style="min-width: 7rem"></Column>
+                <Column field="birthDate" header="Ngày Sinh" sortable style="min-width: 9rem"></Column>
+                
+                <Column field="academicStatusText" header="Trạng Thái Học" sortable style="min-width: 10rem">
                     <template #body="slotProps">
-                        <img :src="`https://primefaces.org/cdn/primevue/images/product/${slotProps.data.image}`" :alt="slotProps.data.image" class="rounded" style="width: 64px" />
+                        <Tag :value="slotProps.data.academicStatusText" :severity="getStatusLabel(slotProps.data.academicStatus)" />
                     </template>
                 </Column>
-                <Column field="price" header="Price" sortable style="min-width: 8rem">
+                
+                <Column :exportable="false" style="min-width: 14rem">
                     <template #body="slotProps">
-                        {{ formatCurrency(slotProps.data.price) }}
-                    </template>
-                </Column>
-                <Column field="category" header="Category" sortable style="min-width: 10rem"></Column>
-                <Column field="rating" header="Reviews" sortable style="min-width: 12rem">
-                    <template #body="slotProps">
-                        <Rating :modelValue="slotProps.data.rating" :readonly="true" />
-                    </template>
-                </Column>
-                <Column field="inventoryStatus" header="Status" sortable style="min-width: 12rem">
-                    <template #body="slotProps">
-                        <Tag :value="slotProps.data.inventoryStatus" :severity="getStatusLabel(slotProps.data.inventoryStatus)" />
-                    </template>
-                </Column>
-                <Column :exportable="false" style="min-width: 12rem">
-                    <template #body="slotProps">
-                        <Button icon="pi pi-pencil" outlined rounded class="mr-2" @click="editProduct(slotProps.data)" />
-                        <Button icon="pi pi-trash" outlined rounded severity="danger" @click="confirmDeleteProduct(slotProps.data)" />
+                        <Button icon="pi pi-pencil" outlined rounded class="mr-2" @click="editStudent(slotProps.data)" />
+                        <Button icon="pi pi-trash" outlined rounded severity="danger" @click="confirmDeleteStudent(slotProps.data)" />
+                        <Button 
+                            icon="pi pi-lock" 
+                            outlined rounded 
+                            :severity="slotProps.data.user && slotProps.data.user.status === 'LOCKED' ? 'secondary' : 'warn'" 
+                            class="mr-2" 
+                            v-tooltip="'Khóa tài khoản'"
+                            @click="lockStudentAccount(slotProps.data)" 
+                        />
                     </template>
                 </Column>
             </DataTable>
         </div>
 
-        <Dialog v-model:visible="productDialog" :style="{ width: '700px' }" header="Student Details" :modal="true">
+        <Dialog v-model:visible="studentDialog" :style="{ width: '700px' }" header="Student Details" :modal="true">
             <div class="flex flex-col gap-6">
-                <img v-if="Student.image" :src="`https://primefaces.org/cdn/primevue/images/product/${Student.image}`" :alt="Student.image" class="block m-auto pb-4" />
                 <div>
                     <label for="code" class="block font-bold mb-3">Student Code</label>
-                    <InputText id="code" v-model.trim="Student.code" required="true" autofocus :invalid="submitted && !Student.code" fluid />
-                    <small v-if="submitted && !Student.code" class="text-red-500">Student Code is required.</small>
+                    <InputText id="code" v-model.trim="Student.studentCode" required="true" autofocus :invalid="submitted && !Student.studentCode" fluid />
+                    <small v-if="submitted && !Student.studentCode" class="text-red-500">Student Code is required.</small>
                 </div>
                 <div>
                     <label for="name" class="block font-bold mb-3">Full Name</label>
-                    <InputText id="name" v-model.trim="Student.name" required="true" autofocus :invalid="submitted && !Student.name" fluid />
-                    <small v-if="submitted && !Student.name" class="text-red-500">Full Name is required.</small>
+                    <InputText id="name" v-model.trim="Student.fullname" required="true" :invalid="submitted && !Student.fullname" fluid />
+                    <small v-if="submitted && !Student.fullname" class="text-red-500">Full Name is required.</small>
                 </div>
                 <div>
                     <label for="category" class="block font-bold mb-3">Class</label>
-                    <InputText id="category" v-model.trim="Student.category" required="true" autofocus :invalid="submitted && !Student.category" fluid />
-                    <small v-if="submitted && !Student.category" class="text-red-500">Class is required.</small>
-                </div>
-                   <div>
-                    <label for="phone" class="block font-bold mb-3">Number phone</label>
-                    <InputText id="phone" v-model.trim="Student.phone" />
+                    <InputText id="category" v-model.trim="Student.classCode" required="true" :invalid="submitted && !Student.classCode" fluid />
+                    <small v-if="submitted && !Student.classCode" class="text-red-500">Class is required.</small>
                 </div>
                 <div>
-                    <label for="quantity" class="block font-bold mb-3">Gender</label>
+                    <label for="phone" class="block font-bold mb-3">Number phone</label>
+                    <InputText id="phone" v-model.trim="Student.phone" fluid />
+                </div>
+                <div>
+                    <label class="block font-bold mb-3">Gender</label>
                     <div class="grid grid-cols-12 gap-4">
                         <div class="flex items-center gap-2 col-span-6">
-                            <RadioButton id="gender1" v-model="Student.gender" name="gender" value="Male" />
+                            <RadioButton id="gender1" v-model="Student.gender" name="gender" value="MALE" />
                             <label for="gender1">Male</label>
                         </div>
                         <div class="flex items-center gap-2 col-span-6">
-                            <RadioButton id="gender2" v-model="Student.gender" name="gender" value="Female" />
+                            <RadioButton id="gender2" v-model="Student.gender" name="gender" value="FEMALE" />
                             <label for="gender2">Female</label>
                         </div>
                     </div>
                 </div>
                 <div>
-                    <label for="quantity" class="block font-bold mb-3">Date of Birth</label>
-                    <DatePicker id="quantity" v-model="Student.dob"/>
+                    <label for="dob" class="block font-bold mb-3">Date of Birth</label>
+                    <DatePicker id="dob" v-model="Student.birthDate" fluid />
                 </div>
-
-                <div>
-                    <label for="inventoryStatus" class="block font-bold mb-3">Inventory Status</label>
-                    <Select id="inventoryStatus" v-model="Student.inventoryStatus" :options="statuses" optionLabel="label" placeholder="Select a Status" fluid></Select>
-                </div>
-
             </div>
 
             <template #footer>
                 <Button label="Cancel" icon="pi pi-times" text @click="hideDialog" />
-                <Button label="Save" icon="pi pi-check" @click="saveProduct" />
+                <Button label="Save" icon="pi pi-check" @click="saveStudent" />
             </template>
         </Dialog>
 
-        <Dialog v-model:visible="deleteProductDialog" :style="{ width: '450px' }" header="Confirm" :modal="true">
+        <Dialog v-model:visible="deleteStudentDialog" :style="{ width: '450px' }" header="Confirm" :modal="true">
             <div class="flex items-center gap-4">
                 <i class="pi pi-exclamation-triangle text-3xl!" />
-                <span v-if="Student"
-                    >Are you sure you want to delete <b>{{ Student.name }}</b
-                    >?</span
-                >
+                <span v-if="Student">Are you sure you want to delete <b>{{ Student.fullname }}</b>?</span>
             </div>
             <template #footer>
-                <Button label="No" icon="pi pi-times" text @click="deleteProductDialog = false" />
-                <Button label="Yes" icon="pi pi-check" @click="deleteProduct" />
+                <Button label="No" icon="pi pi-times" text @click="deleteStudentDialog = false" />
+                <Button label="Yes" icon="pi pi-check" @click="deleteStudent" />
             </template>
         </Dialog>
 
-        <Dialog v-model:visible="deleteProductsDialog" :style="{ width: '450px' }" header="Confirm" :modal="true">
+        <Dialog v-model:visible="deleteStudentsDialog" :style="{ width: '450px' }" header="Confirm" :modal="true">
             <div class="flex items-center gap-4">
                 <i class="pi pi-exclamation-triangle text-3xl!" />
                 <span v-if="Student">Are you sure you want to delete the selected students?</span>
             </div>
             <template #footer>
-                <Button label="No" icon="pi pi-times" text @click="deleteProductsDialog = false" />
-                <Button label="Yes" icon="pi pi-check" text @click="deleteSelectedProducts" />
+                <Button label="No" icon="pi pi-times" text @click="deleteStudentsDialog = false" />
+                <Button label="Yes" icon="pi pi-check" text @click="deleteSelectedStudents" />
             </template>
         </Dialog>
     </div>
