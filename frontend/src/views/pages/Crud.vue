@@ -8,7 +8,7 @@ onMounted(() => {
 });
 const totalRecords=ref(0);
 const loading=ref(false);
-const lazyParams= ref({page:0, row:0});
+const lazyParams= ref({page:0, rows:25});
 
 const toast = useToast();
 const dt = ref();
@@ -54,7 +54,7 @@ const fetchStudentsFromBackend = async () => {
     try {
         const page = lazyParams.value.page; 
         const size = lazyParams.value.rows;
-        const response = await fetch("http://localhost:8080/admin/students", {
+        const response = await fetch(`http://localhost:8080/admin/students?page=${page}&size=${size}`, {
             method: "GET",
             headers: {
                 "Content-Type": "application/json",
@@ -238,7 +238,7 @@ function deleteSelectedStudents() {
                 :value="students"
                 dataKey="studentCode""
                 :paginator="true"
-                :rows="10"
+                :rows="25"
                 :lazy="true"
                 :totalRecords="totalRecords"
                 :loading="loading"
