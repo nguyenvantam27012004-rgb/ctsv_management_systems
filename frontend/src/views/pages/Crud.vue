@@ -12,10 +12,10 @@ const lazyParams= ref({page:0, rows:25});
 
 const toast = useToast();
 const dt = ref();
-const students = ref([]); 
+const students = ref([]);
 const studentDialog = ref(false);
 const deleteStudentDialog = ref(false);
-const deleteStudentsDialog = ref(false); 
+const deleteStudentsDialog = ref(false);
 const Student = ref({});
 const selectedStudents = ref();
 const filters = ref({
@@ -43,7 +43,7 @@ const onPage=(event) =>{
 }
 
 const fetchStudentsFromBackend = async () => {
-    const token = localStorage.getItem("token"); 
+    const token = localStorage.getItem("token");
 
     if (!token) {
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Phiên làm việc hết hạn. Vui lòng đăng nhập lại!', life: 4000 });
@@ -125,10 +125,10 @@ function hideDialog() {
     submitted.value = false;
 }
 
-function saveStudent() { 
+function saveStudent() {
     submitted.value = true;
 
-    if (Student?.value.fullname?.trim()) { 
+    if (Student?.value.fullname?.trim()) {
         if (Student.value.id) {
             students.value[findIndexById(Student.value.id)] = Student.value;
             toast.add({ severity: 'success', summary: 'Successful', detail: 'Student Updated', life: 3000 });
@@ -144,17 +144,17 @@ function saveStudent() {
     }
 }
 
-function editStudent(studentData) { 
+function editStudent(studentData) {
     Student.value = { ...studentData };
     studentDialog.value = true;
 }
 
-function confirmDeleteStudent(studentData) { 
+function confirmDeleteStudent(studentData) {
     Student.value = studentData;
     deleteStudentDialog.value = true;
 }
 
-async function deleteStudent() { 
+async function deleteStudent() {
     const token = localStorage.getItem("token");
     const targetCode = Student.value.studentCode;
 
@@ -209,7 +209,7 @@ function confirmDeleteSelected() {
     deleteStudentsDialog.value = true;
 }
 
-function deleteSelectedStudents() { 
+function deleteSelectedStudents() {
     students.value = students.value.filter((studentItem) => !selectedStudents.value.includes(studentItem));
     deleteStudentsDialog.value = false;
     selectedStudents.value = null;
@@ -236,7 +236,7 @@ function deleteSelectedStudents() {
                 ref="dt"
                 v-model:selection="selectedStudents"
                 :value="students"
-                dataKey="studentCode""
+                dataKey="studentCode"
                 :paginator="true"
                 :rows="25"
                 :lazy="true"
@@ -261,7 +261,7 @@ function deleteSelectedStudents() {
                 </template>
 
                 <Column selectionMode="multiple" style="width: 3rem" :exportable="false"></Column>
-                
+
                 <Column field="studentCode" header="Mã Số SV" sortable style="min-width: 8rem"></Column>
                 <Column field="fullname" header="Họ Và Tên" sortable style="min-width: 14rem"></Column>
                 <Column field="classCode" header="Mã Lớp" sortable style="min-width: 8rem"></Column>
@@ -269,24 +269,24 @@ function deleteSelectedStudents() {
                 <Column field="phone" header="Số Điện Thoại" sortable style="min-width: 10rem"></Column>
                 <Column field="genderText" header="Giới Tính" sortable style="min-width: 7rem"></Column>
                 <Column field="birthDate" header="Ngày Sinh" sortable style="min-width: 9rem"></Column>
-                
+
                 <Column field="academicStatusText" header="Trạng Thái Học" sortable style="min-width: 10rem">
                     <template #body="slotProps">
                         <Tag :value="slotProps.data.academicStatusText" :severity="getStatusLabel(slotProps.data.academicStatus)" />
                     </template>
                 </Column>
-                
+
                 <Column :exportable="false" style="min-width: 14rem">
                     <template #body="slotProps">
                         <Button icon="pi pi-pencil" outlined rounded class="mr-2" @click="editStudent(slotProps.data)" />
                         <Button icon="pi pi-trash" outlined rounded severity="danger" @click="confirmDeleteStudent(slotProps.data)" />
-                        <Button 
-                            icon="pi pi-lock" 
-                            outlined rounded 
-                            :severity="slotProps.data.user && slotProps.data.user.status === 'LOCKED' ? 'secondary' : 'warn'" 
-                            class="mr-2" 
+                        <Button
+                            icon="pi pi-lock"
+                            outlined rounded
+                            :severity="slotProps.data.user && slotProps.data.user.status === 'LOCKED' ? 'secondary' : 'warn'"
+                            class="mr-2"
                             v-tooltip="'Khóa tài khoản'"
-                            @click="lockStudentAccount(slotProps.data)" 
+                            @click="lockStudentAccount(slotProps.data)"
                         />
                     </template>
                 </Column>

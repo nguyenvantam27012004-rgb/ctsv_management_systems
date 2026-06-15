@@ -1,22 +1,23 @@
 package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.request.StudentCreateRequest;
+import com.ctsv.backend.dto.request.StudentUpdateRequest;
+import com.ctsv.backend.dto.response.ProfileResponse;
 import com.ctsv.backend.service.StudentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/admin/students")
+@RequestMapping("api/admin/students")
 @CrossOrigin(origins = "*")
 @RequiredArgsConstructor
 public class AdminStudentController {
     private final StudentService studentService;
-
     private Map<String, String> createErrorBody(String message) {
         Map<String, String> errorMap = new HashMap<>();
         errorMap.put("status", "error");
@@ -40,6 +41,54 @@ public class AdminStudentController {
         } catch (RuntimeException e) {
             // Bắt lỗi hệ thống (Không tìm thấy role...)
             return ResponseEntity.internalServerError().body(createErrorBody(e.getMessage()));
+        }
+    }
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getStudentById(@PathVariable("id") Long id){
+        try{
+            return ResponseEntity.ok(studentService.getStudentDetailById(id));
+        } catch (IllegalArgumentException e) {
+           return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateStudent(@PathVariable("id") Long id,@RequestBody StudentUpdateRequest request){
+        try{
+            studentService.updateStudent(id,request);
+            Map<String, Object> successMap = new HashMap<>();
+            successMap.put("status", "success");
+            successMap.put("message", "Sửa thông tin sinh viên thành công!");
+            return ResponseEntity.ok(successMap);
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
+        } catch (RuntimeException e) {
+            return  ResponseEntity.internalServerError().body(createErrorBody(e.getMessage()));
+        }
+    }
+    @GetMapping
+    public ResponseEntity<List<ProfileResponse>> getAllStudents() {
+        List<ProfileResponse> list = studentService.getAllStudents();
+        return ResponseEntity.ok(list);
+    }
+    @PutMapping("/{studentCode}/soft-delete")
+    public ResponseEntity<?> softDeleteStudent(@PathVariable String studentCode) {
+        studentService.softDeleteStudent(studentCode);
+        return ResponseEntity.ok().body("{\"message\": \"Xóa sinh viên thành công\"}");
+    }
+    @PutMapping("/{userId}/lock")
+    public ResponseEntity<?> lockUserAccount(@PathVariable Long userId) {
+        String result = studentService.lockUser(userId);
+        switch (result) {
+            case "alreadyLocked":
+                return ResponseEntity.ok(Map.of("status", "alreadyLocked", "message", "Tài khoản đã bị khóa trước đó rồi!"));
+            case "successResult":
+                return ResponseEntity.ok(Map.of("status", "successResult", "message", "Khóa tài khoản sinh viên thành công"));
+            case "failResult":
+                return ResponseEntity.badRequest().body(Map.of("status", "failResult", "message", "Thao tác cập nhật cơ sở dữ liệu thất bại"));
+            default:
+                return ResponseEntity.status(404).body(Map.of("status", "notFound", "message", "Tài khoản không tồn tại trên hệ thống"));
         }
     }
 }

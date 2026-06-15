@@ -1,7 +1,9 @@
 package com.ctsv.backend.service;
 
+import com.ctsv.backend.dto.request.StudentUpdateRequest;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
 import com.ctsv.backend.dto.response.ProfileResponse;
+import com.ctsv.backend.dto.response.StudentDetailResponse;
 import com.ctsv.backend.entity.Role;
 import com.ctsv.backend.entity.Student;
 import com.ctsv.backend.entity.User;
@@ -10,7 +12,6 @@ import com.ctsv.backend.repository.StudentRepository;
 import com.ctsv.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,12 +20,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
 import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class StudentService {
-    @Autowired
     private StudentRepository studentRepository;
     private  final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -70,7 +75,54 @@ public class StudentService {
         newStudent.setAcademicStatus(Student.AcademicStatus.STUDYING);
 
         studentRepository.save(newStudent);
-
+    }
+    @Transactional
+    public void updateStudent(Long StudentId, StudentUpdateRequest request){
+        Student student=studentRepository.findById(StudentId).orElseThrow(()->new IllegalArgumentException("Khong tim thay  ID"));
+        User user=student.getUser();
+        if (!user.getEmail().equals(request.getEmail()) && (userRepository.existsByEmail(request.getEmail()))){
+            throw new IllegalArgumentException("Email nay da duoc su dung boi tai khoan khac");
+        }
+        user.setFullName(request.getFullName());
+        user.setPhone(request.getPhone());
+        user.setBirthDate(request.getBirthDate());
+        if (request.getGender()!=null){
+            try{
+                user.setGender(User.Gender.valueOf(request.getGender().toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Gioi tinh khong hop le");
+            }
+        }
+        if (user.getStatus()!=null){
+            try{
+                user.setStatus(User.UserStatus.valueOf(request.getUserStatus().toUpperCase()));
+            } catch (Exception e) {
+                throw new IllegalArgumentException("Trạng thái tài khoản không hợp lệ");
+            }
+        }
+        student.setClassCode(request.getClassCode());
+        if (request.getAcademicStatus()!=null){
+            try{
+                student.setAcademicStatus(Student.AcademicStatus.valueOf(request.getAcademicStatus().toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Trạng thái học tập không hợp lệ");
+            }
+        }
+        userRepository.save(user);
+        studentRepository.save(student);
+    }
+    public StudentDetailResponse getStudentDetailById(Long id){
+        Student student=studentRepository.findById(id).orElseThrow(()->new IllegalArgumentException("Không tìm thấy sinh viên"));
+        User user=student.getUser();
+        StudentDetailResponse reponse=new StudentDetailResponse();
+        reponse.setFullName(user.getFullName());
+        reponse.setEmail(user.getEmail());
+        reponse.setPhone(user.getPhone());
+        reponse.setBirthDate(user.getBirthDate());
+        reponse.setUserStatus(user.getStatus()!=null ? user.getStatus().name() : null);
+        reponse.setClassCode(student.getClassCode());
+        reponse.setAcademicStatus(student.getAcademicStatus()!=null ? student.getAcademicStatus().name() : null);
+        return  reponse;
 
     }
     private Authentication checkAuthentication() {
