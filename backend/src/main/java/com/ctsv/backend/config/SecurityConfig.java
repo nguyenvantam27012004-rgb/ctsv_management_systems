@@ -45,8 +45,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/auth/login", "/auth/forgot-password", "/auth/reset-password").permitAll()
+                        .requestMatchers("/auth/change-password", "/auth/logout").authenticated()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/**").permitAll()
                         .requestMatchers("/student/**").hasAnyRole("STUDENT")
                         .requestMatchers("/staff/**").hasAnyRole("STAFF", "ADMIN")
                         .anyRequest().authenticated()
@@ -58,7 +59,6 @@ public class SecurityConfig {
                             response.getWriter().write("{\"status\": 401, \"error\": \"Unauthorized\", \"message\": \"Yêu cầu đăng nhập tài khoản hệ thống.\"}");
                         })
                 );
-
 
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 

@@ -6,6 +6,9 @@ import { onMounted, ref } from 'vue';
 onMounted(() => {
     fetchStudentsFromBackend();
 });
+const totalRecords=ref(0);
+const loading=ref(false);
+const lazyParams= ref({page:0, row:0});
 
 const toast = useToast();
 const dt = ref();
@@ -34,6 +37,10 @@ const getStatusLabel = (status) => {
             return 'warn';
     }
 };
+const onPage=(event) =>{
+    lazyParams.value=event;
+    fetchStudentsFromBackend();
+}
 
 const fetchStudentsFromBackend = async () => {
     const token = localStorage.getItem("token"); 
@@ -42,9 +49,12 @@ const fetchStudentsFromBackend = async () => {
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Phiên làm việc hết hạn. Vui lòng đăng nhập lại!', life: 4000 });
         return;
     }
+    loading.value=true;
 
     try {
-        const response = await fetch("http://localhost:8080/api/admin/students", {
+        const page = lazyParams.value.page; 
+        const size = lazyParams.value.rows;
+        const response = await fetch("http://localhost:8080/admin/students", {
             method: "GET",
             headers: {
                 "Content-Type": "application/json",
@@ -54,12 +64,14 @@ const fetchStudentsFromBackend = async () => {
 
         if (response.status === 200) {
             const data = await response.json();
-            students.value = data.map(item => ({
+            const studentList = data.content || data;
+            students.value = studentList.map(item => ({
                 ...item,
                 id: item.studentCode,
                 academicStatusText: item.academicStatus === "STUDYING" ? "Đang học" : item.academicStatus,
                 genderText: item.gender === "MALE" ? "Nam" : (item.gender === "FEMALE" ? "Nữ" : (item.gender === "OTHER" ? "Khác" : item.gender))
             }));
+            totalRecords.value = data.totalElements || studentList.length;
         } else if (response.status === 403) {
             toast.add({ severity: 'error', summary: 'Từ chối', detail: 'Bạn không có quyền truy cập chức năng Admin này.', life: 4000 });
         } else {
@@ -68,6 +80,8 @@ const fetchStudentsFromBackend = async () => {
     } catch (error) {
         console.error("Lỗi kết nối API:", error);
         toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể kết nối đến máy chủ Back-end.', life: 3000 });
+    }finally {
+        loading.value = false; 
     }
 };
 const lockStudentAccount = async (studentData) => {
@@ -78,7 +92,7 @@ const lockStudentAccount = async (studentData) => {
     }
     const userId = studentData.user.id;
     try {
-        const response = await fetch(`http://localhost:8080/api/admin/users/${userId}/lock`, {
+        const response = await fetch(`http://localhost:8080/admin/users/${userId}/lock`, {
             method: "PUT",
             headers: {
                 "Content-Type": "application/json",
@@ -145,7 +159,7 @@ async function deleteStudent() {
     const targetCode = Student.value.studentCode;
 
     try {
-        const response = await fetch(`http://localhost:8080/api/admin/students/${targetCode}/soft-delete`, {
+        const response = await fetch(`http://localhost:8080/admin/students/${targetCode}/soft-delete`, {
             method: "PUT",
             headers: {
                 "Content-Type": "application/json",
@@ -156,6 +170,7 @@ async function deleteStudent() {
             students.value = students.value.filter((studentItem) => studentItem.id !== Student.value.id);
             deleteStudentDialog.value = false;
             Student.value = {};
+            fetchStudentsFromBackend();
             toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã xóa mềm sinh viên thành công!', life: 3000 });
         } else {
             toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể thực hiện hành động xóa mềm sinh viên này.', life: 3000 });
@@ -169,7 +184,7 @@ async function deleteStudent() {
 function findIndexById(id) {
     let index = -1;
     for (let i = 0; i < students.value.length; i++) {
-        if (students.value[i].studentCode === studentCode) {
+        if (students.value[i].studentCode === id) {
             index = i;
             break;
         }
@@ -224,6 +239,10 @@ function deleteSelectedStudents() {
                 dataKey="studentCode""
                 :paginator="true"
                 :rows="10"
+                :lazy="true"
+                :totalRecords="totalRecords"
+                :loading="loading"
+                @page="onPage"
                 :filters="filters"
                 paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
                 :rowsPerPageOptions="[5, 10, 25]"

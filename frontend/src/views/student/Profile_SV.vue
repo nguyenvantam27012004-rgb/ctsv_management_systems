@@ -17,7 +17,7 @@ const fetchStudentProfile = async () => {
         return;
     }
     try {
-        const response = await fetch("http://localhost:8080/api/student/profile", {
+        const response = await fetch("http://localhost:8080/student/profile", {
             method: "GET",
             headers: {
                 "Content-Type": "application/json",

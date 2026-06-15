@@ -24,22 +24,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        String requestURI = request.getRequestURI();
-        if (requestURI.contains("/api/auth/login")
-                || requestURI.contains("/api/auth/forgot-password")
-                || requestURI.contains("/api/auth/reset-password")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
+
         try {
             String jwt = getJwtFromRequest(request);
 
             if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
                 String username = tokenProvider.getUsernameFromJWT(jwt);
                 String roleName = tokenProvider.getRoleFromJWT(jwt);
-
+                String grantedRole = roleName.startsWith("ROLE_") ? roleName : "ROLE_" + roleName;
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                        username, null, Collections.singletonList(new SimpleGrantedAuthority(roleName)));
+                        username, null, Collections.singletonList(new SimpleGrantedAuthority(grantedRole)));
 
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);

@@ -7,6 +7,9 @@ import com.ctsv.backend.repository.StudentRepository;
 import com.ctsv.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -17,6 +20,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+
+
 
 @Service
 public class StudentService {
@@ -63,9 +68,10 @@ public class StudentService {
         return convertToProfileResponse(student);
     }
     @Transactional
-    public List<ProfileResponse> getAllStudents(){
-        List<Student> student =studentRepository.findAllActiveStudents();
-        return student.stream().map(this::convertToProfileResponse).collect(Collectors.toList());
+    public Page<ProfileResponse> getAllStudents(int page, int size){
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Student> student =studentRepository.findAllActiveStudents(pageable);
+        return student.map(this::convertToProfileResponse);
     }
     @Transactional
     public void softDeleteStudent(String studentCode){
