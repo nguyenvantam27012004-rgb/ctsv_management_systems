@@ -5,6 +5,7 @@ import com.ctsv.backend.dto.request.StudentUpdateRequest;
 import com.ctsv.backend.dto.response.ProfileResponse;
 import com.ctsv.backend.service.StudentService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -68,9 +69,11 @@ public class AdminStudentController {
         }
     }
     @GetMapping
-    public ResponseEntity<List<ProfileResponse>> getAllStudents() {
-        List<ProfileResponse> list = studentService.getAllStudents();
-        return ResponseEntity.ok(list);
+    public ResponseEntity<Page<ProfileResponse>> getAllStudents(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Page<ProfileResponse> studentsPage = studentService.getAllStudents(page, size);
+        return ResponseEntity.ok(studentsPage);
     }
     @PutMapping("/{studentCode}/soft-delete")
     public ResponseEntity<?> softDeleteStudent(@PathVariable String studentCode) {

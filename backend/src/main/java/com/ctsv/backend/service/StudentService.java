@@ -12,6 +12,9 @@ import com.ctsv.backend.repository.StudentRepository;
 import com.ctsv.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,7 +33,7 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class StudentService {
-    private StudentRepository studentRepository;
+    private final StudentRepository studentRepository;
     private  final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
@@ -162,5 +165,60 @@ public class StudentService {
         String username=extractUsername(authentication);
         Student student=fetchStudentProfile(username);
         return convertToProfileResponse(student);
+    }
+    @Transactional
+    public Page<ProfileResponse> getAllStudents(int page, int size){
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Student> student =studentRepository.findAllActiveStudents(pageable);
+        return student.map(this::convertToProfileResponse);
+    }
+    @Transactional
+    public void softDeleteStudent(String studentCode){
+        Student student =studentRepository.findByStudentCode(studentCode).orElseThrow(()-> new RuntimeException("Không tìm thấy sinh viên có mã: "+studentCode));
+        User user =student.getUser();
+        if(user!=null){
+            user.setDeletedAt(LocalDateTime.now());
+            userRepository.save(user);
+        }
+    }
+    @Transactional
+    public String checkUserStatus(Long id){
+        User user=userRepository.findById(id).orElse(null);
+        if(user==null){
+            return "not found";
+        }
+        if(User.UserStatus.LOCKED.equals(user.getStatus())){
+            return "alreadyLocked";
+        }
+        return "validUser";
+    }
+    private boolean updateStatus(Long id, User.UserStatus status){
+        User user=userRepository.findById(id).orElse(null);
+        if(user!=null){
+            user.setStatus(status);
+            userRepository.save(user);
+            return true;
+        }
+        return false;
+    }
+    @Transactional
+    public String lockUser(Long id){
+        String statusCheck = checkUserStatus(id);
+        if ("alreadyLocked".equals(statusCheck)) {
+            return "alreadyLocked";
+        }
+        if ("notFound".equals(statusCheck)) {
+            return "notFound";
+        }
+        try {
+            boolean updateSuccess = updateStatus(id, User.UserStatus.LOCKED);
+            if (updateSuccess) {
+                return "successResult";
+            }else {
+                return "failResult";
+            }
+        }catch (Exception e) {
+            return "failResult";
+        }
     }
 }
