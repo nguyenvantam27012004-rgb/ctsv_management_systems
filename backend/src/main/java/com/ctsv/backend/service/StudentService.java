@@ -128,6 +128,17 @@ public class StudentService {
         return  reponse;
 
     }
+//    public List<ProfileResponse> searchStudents(String keyword){
+//        List<Student> students=studentRepository.searchStudents(keyword);
+//        if (students.isEmpty()){
+//            throw new IllegalArgumentException("Không tìm thấy sinh viên!");
+//        }
+//        return students.stream().map(student -> {
+//            ProfileResponse response= new ProfileResponse();
+//            response.set
+//        })
+//
+//    }
     private Authentication checkAuthentication() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
