@@ -6,9 +6,9 @@ import { onMounted, ref } from 'vue';
 onMounted(() => {
     fetchStudentsFromBackend();
 });
-const totalRecords=ref(0);
-const loading=ref(false);
-const lazyParams= ref({page:0, rows:25});
+const totalRecords = ref(0);
+const loading = ref(false);
+const lazyParams = ref({ page: 0, rows: 25 });
 
 const toast = useToast();
 const dt = ref();
@@ -37,39 +37,39 @@ const getStatusLabel = (status) => {
             return 'warn';
     }
 };
-const onPage=(event) =>{
-    lazyParams.value=event;
+const onPage = (event) => {
+    lazyParams.value = event;
     fetchStudentsFromBackend();
-}
+};
 
 const fetchStudentsFromBackend = async () => {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem('token');
 
     if (!token) {
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Phiên làm việc hết hạn. Vui lòng đăng nhập lại!', life: 4000 });
         return;
     }
-    loading.value=true;
+    loading.value = true;
 
     try {
-        const page = lazyParams.value.page; 
+        const page = lazyParams.value.page;
         const size = lazyParams.value.rows;
         const response = await fetch(`http://localhost:8080/admin/students?page=${page}&size=${size}`, {
-            method: "GET",
+            method: 'GET',
             headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
             }
         });
 
         if (response.status === 200) {
             const data = await response.json();
             const studentList = data.content || data;
-            students.value = studentList.map(item => ({
+            students.value = studentList.map((item) => ({
                 ...item,
                 id: item.studentCode,
-                academicStatusText: item.academicStatus === "STUDYING" ? "Đang học" : item.academicStatus,
-                genderText: item.gender === "MALE" ? "Nam" : (item.gender === "FEMALE" ? "Nữ" : (item.gender === "OTHER" ? "Khác" : item.gender))
+                academicStatusText: item.academicStatus === 'STUDYING' ? 'Đang học' : item.academicStatus,
+                genderText: item.gender === 'MALE' ? 'Nam' : item.gender === 'FEMALE' ? 'Nữ' : item.gender === 'OTHER' ? 'Khác' : item.gender
             }));
             totalRecords.value = data.totalElements || studentList.length;
         } else if (response.status === 403) {
@@ -78,14 +78,14 @@ const fetchStudentsFromBackend = async () => {
             toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể lấy dữ liệu sinh viên.', life: 3000 });
         }
     } catch (error) {
-        console.error("Lỗi kết nối API:", error);
+        console.error('Lỗi kết nối API:', error);
         toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể kết nối đến máy chủ Back-end.', life: 3000 });
-    }finally {
-        loading.value = false; 
+    } finally {
+        loading.value = false;
     }
 };
 const lockStudentAccount = async (studentData) => {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem('token');
     if (!studentData.user || !studentData.user.id) {
         toast.add({ severity: 'error', summary: 'Lỗi dữ liệu', detail: 'Không tìm thấy thông tin User liên kết của sinh viên này.', life: 3000 });
         return;
@@ -93,23 +93,23 @@ const lockStudentAccount = async (studentData) => {
     const userId = studentData.user.id;
     try {
         const response = await fetch(`http://localhost:8080/admin/users/${userId}/lock`, {
-            method: "PUT",
+            method: 'PUT',
             headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
             }
         });
         const data = await response.json();
-        if (data.status === "alreadyLocked") {
+        if (data.status === 'alreadyLocked') {
             toast.add({ severity: 'warn', summary: 'Thông báo', detail: data.message, life: 3000 });
-        } else if (data.status === "successResult") {
+        } else if (data.status === 'successResult') {
             toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã khóa tài khoản sinh viên thành công!', life: 3000 });
             studentData.user.status = 'LOCKED';
-        } else if (data.status === "failResult") {
+        } else if (data.status === 'failResult') {
             toast.add({ severity: 'error', summary: 'Thất bại', detail: data.message, life: 3000 });
         }
     } catch (error) {
-        console.error("Lỗi thực thi khóa:", error);
+        console.error('Lỗi thực thi khóa:', error);
         toast.add({ severity: 'error', summary: 'Lỗi hệ thống', detail: 'Không thể kết nối đến máy chủ để thực hiện khóa tài khoản.', life: 3000 });
     }
 };
@@ -155,15 +155,15 @@ function confirmDeleteStudent(studentData) {
 }
 
 async function deleteStudent() {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem('token');
     const targetCode = Student.value.studentCode;
 
     try {
         const response = await fetch(`http://localhost:8080/admin/students/${targetCode}/soft-delete`, {
-            method: "PUT",
+            method: 'PUT',
             headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
             }
         });
         if (response.status === 200) {
@@ -176,7 +176,7 @@ async function deleteStudent() {
             toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể thực hiện hành động xóa mềm sinh viên này.', life: 3000 });
         }
     } catch (error) {
-        console.error("Lỗi xóa mềm sinh viên:", error);
+        console.error('Lỗi xóa mềm sinh viên:', error);
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ hệ thống.', life: 3000 });
     }
 }
@@ -282,7 +282,8 @@ function deleteSelectedStudents() {
                         <Button icon="pi pi-trash" outlined rounded severity="danger" @click="confirmDeleteStudent(slotProps.data)" />
                         <Button
                             icon="pi pi-lock"
-                            outlined rounded
+                            outlined
+                            rounded
                             :severity="slotProps.data.user && slotProps.data.user.status === 'LOCKED' ? 'secondary' : 'warn'"
                             class="mr-2"
                             v-tooltip="'Khóa tài khoản'"
@@ -293,56 +294,74 @@ function deleteSelectedStudents() {
             </DataTable>
         </div>
 
-        <Dialog v-model:visible="studentDialog" :style="{ width: '700px' }" header="Student Details" :modal="true">
-            <div class="flex flex-col gap-6">
-                <div>
-                    <label for="code" class="block font-bold mb-3">Student Code</label>
-                    <InputText id="code" v-model.trim="Student.studentCode" required="true" autofocus :invalid="submitted && !Student.studentCode" fluid />
-                    <small v-if="submitted && !Student.studentCode" class="text-red-500">Student Code is required.</small>
+        <Dialog v-model:visible="studentDialog" :style="{ width: '750px' }" header="Thông Tin Sinh Viên" :modal="true">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                <div class="flex flex-col gap-2">
+                    <label for="studentCode" class="font-bold">Mã số SV <span class="text-red-500">*</span></label>
+                    <InputText id="studentCode" v-model.trim="Student.studentCode" required="true" autofocus :invalid="submitted && !Student.studentCode" placeholder="Nhập MSSV" />
+                    <small v-if="submitted && !Student.studentCode" class="text-red-500">Vui lòng nhập mã số SV.</small>
                 </div>
-                <div>
-                    <label for="name" class="block font-bold mb-3">Full Name</label>
-                    <InputText id="name" v-model.trim="Student.fullname" required="true" :invalid="submitted && !Student.fullname" fluid />
-                    <small v-if="submitted && !Student.fullname" class="text-red-500">Full Name is required.</small>
+
+                <div class="flex flex-col gap-2">
+                    <label for="name" class="font-bold">Họ và tên <span class="text-red-500">*</span></label>
+                    <InputText id="name" v-model.trim="Student.fullname" required="true" :invalid="submitted && !Student.fullname" placeholder="Nhập họ tên" />
+                    <small v-if="submitted && !Student.fullname" class="text-red-500">Vui lòng nhập họ tên.</small>
                 </div>
-                <div>
-                    <label for="category" class="block font-bold mb-3">Class</label>
-                    <InputText id="category" v-model.trim="Student.classCode" required="true" :invalid="submitted && !Student.classCode" fluid />
-                    <small v-if="submitted && !Student.classCode" class="text-red-500">Class is required.</small>
+
+                <div class="flex flex-col gap-2">
+                    <label for="email" class="font-bold">Email <span class="text-red-500">*</span></label>
+                    <InputText id="email" type="email" v-model.trim="Student.email" required="true" :invalid="submitted && !Student.email" placeholder="example@school.edu.vn" />
+                    <small v-if="submitted && !Student.email" class="text-red-500">Vui lòng nhập email.</small>
                 </div>
-                <div>
-                    <label for="phone" class="block font-bold mb-3">Number phone</label>
-                    <InputText id="phone" v-model.trim="Student.phone" fluid />
+
+                <div class="flex flex-col gap-2">
+                    <label for="phone" class="font-bold">Số điện thoại</label>
+                    <InputText id="phone" v-model.trim="Student.phone" placeholder="Nhập số điện thoại" />
                 </div>
-                <div>
-                    <label class="block font-bold mb-3">Gender</label>
-                    <div class="grid grid-cols-12 gap-4">
-                        <div class="flex items-center gap-2 col-span-6">
-                            <RadioButton id="gender1" v-model="Student.gender" name="gender" value="MALE" />
-                            <label for="gender1">Male</label>
+
+                <div class="flex flex-col gap-2 md:col-span-2">
+                    <label class="font-bold">Lớp học <span class="text-red-500">*</span></label>
+                    <Dropdown v-model="selectedClass" :options="classList" optionLabel="displayName" placeholder="-- Chọn lớp học --" class="w-full" :invalid="submitted && (!Student.classId || !Student.classCode)" @change="onClassChange" />
+                    <small v-if="submitted && (!Student.classId || !Student.classCode)" class="text-red-500">Vui lòng chọn lớp học.</small>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <label for="dob" class="font-bold">Ngày sinh</label>
+                    <DatePicker id="dob" v-model="Student.birthDate" dateFormat="dd/mm/yy" showIcon placeholder="Chọn ngày sinh" fluid />
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <label class="font-bold">Giới tính</label>
+                    <div class="flex items-center gap-4 mt-1">
+                        <div class="flex items-center gap-2">
+                            <RadioButton id="genderM" v-model="Student.gender" name="gender" value="MALE" />
+                            <label for="genderM" class="cursor-pointer">Nam</label>
                         </div>
-                        <div class="flex items-center gap-2 col-span-6">
-                            <RadioButton id="gender2" v-model="Student.gender" name="gender" value="FEMALE" />
-                            <label for="gender2">Female</label>
+                        <div class="flex items-center gap-2">
+                            <RadioButton id="genderF" v-model="Student.gender" name="gender" value="FEMALE" />
+                            <label for="genderF" class="cursor-pointer">Nữ</label>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <RadioButton id="genderO" v-model="Student.gender" name="gender" value="OTHER" />
+                            <label for="genderO" class="cursor-pointer">Khác</label>
                         </div>
                     </div>
-                </div>
-                <div>
-                    <label for="dob" class="block font-bold mb-3">Date of Birth</label>
-                    <DatePicker id="dob" v-model="Student.birthDate" fluid />
                 </div>
             </div>
 
             <template #footer>
-                <Button label="Cancel" icon="pi pi-times" text @click="hideDialog" />
-                <Button label="Save" icon="pi pi-check" @click="saveStudent" />
+                <Button label="Hủy" icon="pi pi-times" text @click="hideDialog" severity="secondary" />
+                <Button label="Lưu" icon="pi pi-check" @click="saveStudent" />
             </template>
         </Dialog>
 
         <Dialog v-model:visible="deleteStudentDialog" :style="{ width: '450px' }" header="Confirm" :modal="true">
             <div class="flex items-center gap-4">
                 <i class="pi pi-exclamation-triangle text-3xl!" />
-                <span v-if="Student">Are you sure you want to delete <b>{{ Student.fullname }}</b>?</span>
+                <span v-if="Student"
+                    >Are you sure you want to delete <b>{{ Student.fullname }}</b
+                    >?</span
+                >
             </div>
             <template #footer>
                 <Button label="No" icon="pi pi-times" text @click="deleteStudentDialog = false" />

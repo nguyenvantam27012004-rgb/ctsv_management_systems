@@ -3,7 +3,6 @@ package com.ctsv.backend.service;
 import com.ctsv.backend.dto.request.StudentUpdateRequest;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
 import com.ctsv.backend.dto.response.ProfileResponse;
-import com.ctsv.backend.dto.response.StudentDetailResponse;
 import com.ctsv.backend.entity.Role;
 import com.ctsv.backend.entity.Student;
 import com.ctsv.backend.entity.User;
@@ -23,12 +22,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Collectors;
-
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -79,6 +74,14 @@ public class StudentService {
 
         studentRepository.save(newStudent);
     }
+    private Authentication checkAuthentication() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Yêu cầu đăng nhập tài khoản hệ thống.");
+        }
+        return authentication;
+    }
     @Transactional
     public void updateStudent(Long StudentId, StudentUpdateRequest request){
         Student student=studentRepository.findById(StudentId).orElseThrow(()->new IllegalArgumentException("Khong tim thay  ID"));
@@ -96,13 +99,7 @@ public class StudentService {
                 throw new IllegalArgumentException("Gioi tinh khong hop le");
             }
         }
-        if (user.getStatus()!=null){
-            try{
-                user.setStatus(User.UserStatus.valueOf(request.getUserStatus().toUpperCase()));
-            } catch (Exception e) {
-                throw new IllegalArgumentException("Trạng thái tài khoản không hợp lệ");
-            }
-        }
+
         student.setClassCode(request.getClassCode());
         if (request.getAcademicStatus()!=null){
             try{
@@ -114,50 +111,8 @@ public class StudentService {
         userRepository.save(user);
         studentRepository.save(student);
     }
-    public StudentDetailResponse getStudentDetailById(Long id){
-        Student student=studentRepository.findById(id).orElseThrow(()->new IllegalArgumentException("Không tìm thấy sinh viên"));
-        User user=student.getUser();
-        StudentDetailResponse reponse=new StudentDetailResponse();
-        reponse.setFullName(user.getFullName());
-        reponse.setEmail(user.getEmail());
-        reponse.setPhone(user.getPhone());
-        reponse.setBirthDate(user.getBirthDate());
-        reponse.setUserStatus(user.getStatus()!=null ? user.getStatus().name() : null);
-        reponse.setClassCode(student.getClassCode());
-        reponse.setAcademicStatus(student.getAcademicStatus()!=null ? student.getAcademicStatus().name() : null);
-        return  reponse;
 
-    }
-//    public List<ProfileResponse> searchStudents(String keyword){
-//        List<Student> students=studentRepository.searchStudents(keyword);
-//        if (students.isEmpty()){
-//            throw new IllegalArgumentException("Không tìm thấy sinh viên!");
-//        }
-//        return students.stream().map(student -> {
-//            ProfileResponse response= new ProfileResponse();
-//            response.set
-//        })
-//
-//    }
-    private Authentication checkAuthentication() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()
-                || "anonymousUser".equals(authentication.getPrincipal())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Yêu cầu đăng nhập tài khoản hệ thống.");
-        }
-        return authentication;
-    }
-    private String extractUsername(Authentication authentication){
-        Object principal=authentication.getPrincipal();
-        if(principal instanceof UserDetails){
-            return (((UserDetails) principal).getUsername());
-        }
-        return principal.toString();
-    }
-    private Student fetchStudentProfile(String username){
-        return studentRepository.findByUserUsername(username).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy thông tin sinh viên này"));
-    }
-    public ProfileResponse convertToProfileResponse(Student student){
+    private ProfileResponse convertToProfileResponse(Student student){
         User user=student.getUser();
         return new ProfileResponse(
                 student.getStudentCode(),
@@ -169,6 +124,31 @@ public class StudentService {
                 user.getGender() !=null ? user.getGender().name() :null,
                 user.getBirthDate()
         );
+    }
+    @Transactional
+    public ProfileResponse getStudentDetailById(Long id){
+        Student student=studentRepository.findById(id).orElseThrow(()->new IllegalArgumentException("Không tìm thấy sinh viên"));
+        return convertToProfileResponse(student);
+    }
+   @Transactional
+    public List<ProfileResponse> searchStudents(String keyword){
+        List<Student> students=studentRepository.searchStudents(keyword);
+        if(students.isEmpty()){
+            throw new IllegalArgumentException("Khong tim thay du lieu");
+        }
+        return students.stream().map(this::convertToProfileResponse).toList();
+    }
+
+
+    private String extractUsername(Authentication authentication){
+        Object principal=authentication.getPrincipal();
+        if(principal instanceof UserDetails){
+            return (((UserDetails) principal).getUsername());
+        }
+        return principal.toString();
+    }
+    private Student fetchStudentProfile(String username){
+        return studentRepository.findByUserUsername(username).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy thông tin sinh viên này"));
     }
     @Transactional
     public ProfileResponse getStudentProfile(){

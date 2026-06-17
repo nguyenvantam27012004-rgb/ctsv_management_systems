@@ -16,7 +16,7 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     @Query("SELECT s FROM Student s JOIN s.user u WHERE u.deletedAt IS NULL")
     Page<Student> findAllActiveStudents(Pageable pages);
 
-    @Query("SELECT s  FROM Student s JOIN s.user i Where "+
+    @Query("SELECT s  FROM Student s JOIN s.user u Where "+
             "LOWER(s.studentCode) Like lower (concat('%', :keyword, '%')) OR "+
             "lower(u.fullName) like lower(concat('%', :keyword, '%'))"
     )

@@ -13,7 +13,6 @@ public class StudentUpdateRequest {
     private String phone;
     private  String gender;
     private LocalDate birthDate;
-    private String userStatus;
 
     private String classCode;
     private String academicStatus;

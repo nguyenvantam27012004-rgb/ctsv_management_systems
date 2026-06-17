@@ -17,4 +17,5 @@ public class ProfileResponse {
     private String phone;
     private String gender;
     private LocalDate birthDate;
+
 }

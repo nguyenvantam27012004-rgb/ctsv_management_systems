@@ -7,6 +7,7 @@ import com.ctsv.backend.service.StudentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -14,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("api/admin/students")
+@RequestMapping("/admin/students")
 @CrossOrigin(origins = "*")
 @RequiredArgsConstructor
 public class AdminStudentController {
@@ -27,7 +28,7 @@ public class AdminStudentController {
     }
 
     @PostMapping
-//    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> addStudent(@RequestBody StudentCreateRequest request){
         try{
             studentService.createStudent(request);
@@ -45,6 +46,7 @@ public class AdminStudentController {
         }
     }
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> getStudentById(@PathVariable("id") Long id){
         try{
             return ResponseEntity.ok(studentService.getStudentDetailById(id));
@@ -54,6 +56,7 @@ public class AdminStudentController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> updateStudent(@PathVariable("id") Long id,@RequestBody StudentUpdateRequest request){
         try{
             studentService.updateStudent(id,request);
@@ -66,6 +69,19 @@ public class AdminStudentController {
             return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
         } catch (RuntimeException e) {
             return  ResponseEntity.internalServerError().body(createErrorBody(e.getMessage()));
+        }
+    }
+    @GetMapping("/search")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<?> searchStudents(@RequestParam(value = "keyword", defaultValue = "") String keyword){
+        try{
+            List<ProfileResponse> result= studentService.searchStudents(keyword);
+            Map<String, Object> successMap = new HashMap<>();
+            successMap.put("status", "success");
+            successMap.put("data", result);
+            return ResponseEntity.ok(successMap);
+        }catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
         }
     }
     @GetMapping
