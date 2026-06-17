@@ -45,6 +45,16 @@ const router = createRouter({
                     component: () => import('@/views/pages/Crud.vue')
                 },
                 {
+                    path: '/admin/faculty',
+                    name: 'faculties',
+                    component: () => import('@/views/pages/Faculty.vue')
+                },
+                {
+                    path: '/admin/classes',
+                    name: 'classes',
+                    component: () => import('@/views/pages/Class.vue')
+                },
+                {
                     path: '/uikit/formlayout',
                     name: 'formlayout',
                     component: () => import('@/views/uikit/FormLayout.vue')

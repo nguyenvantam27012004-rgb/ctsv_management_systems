@@ -24,6 +24,16 @@ const model = ref([
                 to: '/admin/crud'
             },
             {
+                label: 'Khoa',
+                icon: 'pi pi-fw pi-building',
+                to: '/admin/faculty' 
+            },
+            {
+                label: 'Lớp',
+                icon: 'pi pi-fw pi-table',
+                to: '/admin/classes' 
+            },
+            {
                 label: 'Input',
                 icon: 'pi pi-fw pi-check-square',
                 to: '/uikit/input'
