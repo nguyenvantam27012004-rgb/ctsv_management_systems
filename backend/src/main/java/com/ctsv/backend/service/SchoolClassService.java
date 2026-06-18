@@ -1,0 +1,53 @@
+package com.ctsv.backend.service;
+
+import com.ctsv.backend.dto.request.ClassCreateRequest;
+import com.ctsv.backend.entity.Faculty;
+import com.ctsv.backend.entity.SchoolClass;
+import com.ctsv.backend.repository.FacultyRepository;
+import com.ctsv.backend.repository.SchoolClassRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class SchoolClassService {
+    private final SchoolClassRepository classRepository;
+    private final FacultyRepository facultyRepository;
+
+    public SchoolClass createClass(ClassCreateRequest request){
+        Faculty faculty=facultyRepository.findById(request.getFacultyId()).orElseThrow(()->new IllegalArgumentException("Không tìm thấy Khoa"));
+
+        int startYear = 2000+request.getCohort();
+        int endYear=startYear+4;
+        String academicYear= String.format("%d-%d",startYear,endYear);
+
+        String classCode=String.format("%s%d_%s%02d",
+                request.getEducationLevel(),
+                request.getCohort(),
+               faculty.getFacultyCode(),
+                request.getClassNumber()
+        );
+
+        if (classRepository.existsByClassCode(classCode)){
+            throw  new IllegalArgumentException("Lớp có mã: "+classCode+" đã tồn tại");
+        }
+        String className = String.format("%s %02d - Khóa %d",
+                faculty.getFacultyName(), request.getClassNumber(), request.getCohort());
+
+        SchoolClass newClass=new SchoolClass();
+        newClass.setClassCode(classCode);
+        newClass.setClassName(className);
+         newClass.setFaculty(faculty);
+         newClass.setEducationLevel(request.getEducationLevel());
+         newClass.setCohort(request.getCohort());
+         newClass.setClassNumber(request.getClassNumber());
+         newClass.setAcademicYear(academicYear);
+
+         return classRepository.save(newClass);
+    }
+    public List<SchoolClass> getAllClasses() {
+        return classRepository.findAll();
+    }
+}

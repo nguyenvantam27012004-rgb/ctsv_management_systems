@@ -9,6 +9,7 @@ import java.time.LocalDate;
 @Data
 @AllArgsConstructor
 public class ProfileResponse {
+    private Long id;
     private String studentCode;
     private String classCode;
     private AcademicStatus academicStatus;

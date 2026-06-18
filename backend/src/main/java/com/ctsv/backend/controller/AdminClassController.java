@@ -1,0 +1,40 @@
+package com.ctsv.backend.controller;
+
+import com.ctsv.backend.dto.request.ClassCreateRequest;
+import com.ctsv.backend.entity.SchoolClass;
+import com.ctsv.backend.repository.SchoolClassRepository;
+import com.ctsv.backend.service.SchoolClassService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/admin/classes")
+@RequiredArgsConstructor
+public class AdminClassController {
+    private final SchoolClassService classService;
+    private Map<String, String> createErrorBody(String message) {
+        Map<String, String> errorMap = new HashMap<>();
+        errorMap.put("status", "error");
+        errorMap.put("message", message);
+        return errorMap;
+    }
+    @PostMapping("/create")
+    public ResponseEntity<?> createClasses(@RequestBody ClassCreateRequest request){
+        try {
+            classService.createClass(request);
+
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Tạo lớp thành công!"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
+        }
+    }
+    @GetMapping
+    public List<SchoolClass> getAllClasses(){
+        return classService.getAllClasses();
+    }
+}

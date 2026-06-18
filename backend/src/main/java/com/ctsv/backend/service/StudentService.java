@@ -4,9 +4,11 @@ import com.ctsv.backend.dto.request.StudentUpdateRequest;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
 import com.ctsv.backend.dto.response.ProfileResponse;
 import com.ctsv.backend.entity.Role;
+import com.ctsv.backend.entity.SchoolClass;
 import com.ctsv.backend.entity.Student;
 import com.ctsv.backend.entity.User;
 import com.ctsv.backend.repository.RoleRepository;
+import com.ctsv.backend.repository.SchoolClassRepository;
 import com.ctsv.backend.repository.StudentRepository;
 import com.ctsv.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
@@ -14,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -29,6 +32,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StudentService {
     private final StudentRepository studentRepository;
+    private final SchoolClassRepository classRepository;
     private  final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
@@ -64,12 +68,14 @@ public class StudentService {
 
         User saveUser=userRepository.save(newUser);
 
+        SchoolClass schoolClass = classRepository.findById(request.getClassId())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Lớp học!"));
         //add table student
         Student newStudent=new Student();
         newStudent.setUser(saveUser);
         newStudent.setStudentCode(request.getStudentCode());
-        newStudent.setClassCode(request.getClassCode());
-        newStudent.setClassId(request.getClassId());
+        newStudent.setClassCode(schoolClass.getClassCode());
+        newStudent.setClassId(schoolClass.getId());
         newStudent.setAcademicStatus(Student.AcademicStatus.STUDYING);
 
         studentRepository.save(newStudent);
@@ -115,6 +121,7 @@ public class StudentService {
     private ProfileResponse convertToProfileResponse(Student student){
         User user=student.getUser();
         return new ProfileResponse(
+                student.getId(),
                 student.getStudentCode(),
                 student.getClassCode(),
                 student.getAcademicStatus(),

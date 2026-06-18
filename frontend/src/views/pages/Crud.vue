@@ -5,7 +5,27 @@ import { onMounted, ref } from 'vue';
 
 onMounted(() => {
     fetchStudentsFromBackend();
+    fetchClasses();
 });
+const classList = ref([]);
+const fetchClasses = async () => {
+    const token = localStorage.getItem('token');
+    try {
+        const response = await fetch('http://localhost:8080/admin/classes', {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${token}` }
+        });
+
+        if (response.status === 200) {
+            const result = await response.json();
+            classList.value = result.data || result.content || result;
+        } else {
+            console.error('Không thể tải danh sách lớp');
+        }
+    } catch (error) {
+        console.error('Lỗi kết nối:', error);
+    }
+};
 const totalRecords = ref(0);
 const loading = ref(false);
 const lazyParams = ref({ page: 0, rows: 25 });
@@ -41,7 +61,12 @@ const onPage = (event) => {
     lazyParams.value = event;
     fetchStudentsFromBackend();
 };
-
+const academicStatuses = ref([
+    { label: 'Đang học', value: 'STUDYING' },
+    { label: 'Đã tốt nghiệp', value: 'GRADUATED' },
+    { label: 'Bị đình chỉ', value: 'SUSPENDED' },
+    { label: 'Đã thôi học', value: 'DROPPED_OUT' }
+]);
 const fetchStudentsFromBackend = async () => {
     const token = localStorage.getItem('token');
 
@@ -52,9 +77,18 @@ const fetchStudentsFromBackend = async () => {
     loading.value = true;
 
     try {
-        const page = lazyParams.value.page;
-        const size = lazyParams.value.rows;
-        const response = await fetch(`http://localhost:8080/admin/students?page=${page}&size=${size}`, {
+        const keyword = filters.value['global'].value;
+        let url = '';
+
+        if (keyword && keyword.trim() !== '') {
+            url = `http://localhost:8080/admin/students/search?keyword=${encodeURIComponent(keyword.trim())}`;
+        } else {
+            const page = lazyParams.value.page;
+            const size = lazyParams.value.rows;
+            url = `http://localhost:8080/admin/students?page=${page}&size=${size}`;
+        }
+
+        const response = await fetch(url, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -64,14 +98,18 @@ const fetchStudentsFromBackend = async () => {
 
         if (response.status === 200) {
             const data = await response.json();
-            const studentList = data.content || data;
+            const studentList = data.content || data.data || data;
             students.value = studentList.map((item) => ({
                 ...item,
-                id: item.studentCode,
                 academicStatusText: item.academicStatus === 'STUDYING' ? 'Đang học' : item.academicStatus,
                 genderText: item.gender === 'MALE' ? 'Nam' : item.gender === 'FEMALE' ? 'Nữ' : item.gender === 'OTHER' ? 'Khác' : item.gender
             }));
             totalRecords.value = data.totalElements || studentList.length;
+        } else if (response.status === 400) {
+            // Bắt lỗi Backend trả về khi "Không tìm thấy dữ liệu"
+            students.value = [];
+            totalRecords.value = 0;
+            toast.add({ severity: 'info', summary: 'Thông báo', detail: 'Không tìm thấy sinh viên nào khớp với từ khóa.', life: 3000 });
         } else if (response.status === 403) {
             toast.add({ severity: 'error', summary: 'Từ chối', detail: 'Bạn không có quyền truy cập chức năng Admin này.', life: 4000 });
         } else {
@@ -125,27 +163,104 @@ function hideDialog() {
     submitted.value = false;
 }
 
-function saveStudent() {
+async function saveStudent() {
     submitted.value = true;
 
-    if (Student?.value.fullname?.trim()) {
-        if (Student.value.id) {
-            students.value[findIndexById(Student.value.id)] = Student.value;
-            toast.add({ severity: 'success', summary: 'Successful', detail: 'Student Updated', life: 3000 });
-        } else {
-            Student.value.id = createId();
-            Student.value.studentCode = Student.value.id;
-            students.value.push(Student.value);
-            toast.add({ severity: 'success', summary: 'Successful', detail: 'Student Created', life: 3000 });
-        }
+    if (!Student.value.studentCode || !Student.value.fullname || !Student.value.classId) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Vui lòng điền đầy đủ thông tin bắt buộc.', life: 3000 });
+        return;
+    }
+    const token = localStorage.getItem('token');
 
-        studentDialog.value = false;
-        Student.value = {};
+    let formattedDate = null;
+    if (Student.value.birthDate) {
+        const d = new Date(Student.value.birthDate);
+        formattedDate = d.toLocaleDateString('en-CA');
+    }
+    const studentPayload = {
+        studentCode: Student.value.studentCode,
+        fullName: Student.value.fullname,
+        email: Student.value.email,
+        phone: Student.value.phone,
+        classId: Student.value.classId,
+        birthDate: formattedDate,
+        gender: Student.value.gender
+    };
+
+    try {
+        const isUpdate = !!Student.value.id;
+        const url = isUpdate ? `http://localhost:8080/admin/students/${Student.value.id}` : 'http://localhost:8080/admin/students';
+        const method = isUpdate ? 'PUT' : 'POST';
+
+        //goi api
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(studentPayload)
+        });
+        if (response.ok) {
+            toast.add({ severity: 'success', summary: 'Thành công', detail: isUpdate ? 'Cập nhật thông tin sinh viên thành công!' : 'Thêm mới sinh viên thành công!', life: 3000 });
+
+            if (!isUpdate) {
+                let displayClassCode = '';
+                if (classList.value) {
+                    const foundClass = classList.value.find(c => c.id === Student.value.classId);
+                    if (foundClass) {
+                        displayClassCode = foundClass.classCode;
+                    }
+                }
+                const newFeStudent = {
+                    studentCode: Student.value.studentCode,
+                    fullname: Student.value.fullname,
+                    phone: Student.value.phone,
+                    classCode: displayClassCode,
+                    birthDate: formattedDate,
+                    academicStatus: 'STUDYING',
+                    academicStatusText: 'Đang học',
+                    genderText: Student.value.gender === 'MALE' ? 'Nam' : Student.value.gender === 'FEMALE' ? 'Nữ' : 'Khác'
+                };
+                students.value = [newFeStudent, ...students.value];
+                totalRecords.value += 1;
+            } else {
+                fetchStudentsFromBackend();
+            }
+            studentDialog.value = false;
+            Student.value = {};
+        } else {
+            // Đọc lỗi từ Spring Boot trả về để báo cho Admin biết (VD: "Trùng email")
+            const errorData = await response.json().catch(() => ({}));
+            toast.add({
+                severity: 'error',
+                summary: 'Thất bại',
+                detail: errorData.message || 'Không thể lưu thông tin sinh viên.',
+                life: 4000
+            });
+        }
+    } catch (error) {
+        console.error('Lỗi lưu thông tin sinh viên:', error);
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ hệ thống.', life: 3000 });
     }
 }
 
 function editStudent(studentData) {
     Student.value = { ...studentData };
+
+    if (Student.value.birthDate) {
+        Student.value.birthDate = new Date(Student.value.birthDate);
+    }
+
+    if (studentData.classCode && Array.isArray(classList.value)) {
+        const foundClass = classList.value.find((c) => c.classCode === studentData.classCode);
+        if (foundClass) {
+            Student.value.classId = foundClass.id;
+        }
+    }
+
+    Student.value.fullname = studentData.fullName || studentData.fullname;
+
     studentDialog.value = true;
 }
 
@@ -255,7 +370,7 @@ function deleteSelectedStudents() {
                             <InputIcon>
                                 <i class="pi pi-search" />
                             </InputIcon>
-                            <InputText v-model="filters['global'].value" placeholder="Search..." />
+                            <InputText v-model="filters['global'].value" placeholder="Search..." @keyup.enter="fetchStudentsFromBackend" showClear />
                         </IconField>
                     </div>
                 </template>
@@ -294,11 +409,11 @@ function deleteSelectedStudents() {
             </DataTable>
         </div>
 
-        <Dialog v-model:visible="studentDialog" :style="{ width: '750px' }" header="Thông Tin Sinh Viên" :modal="true">
+        <Dialog v-model:visible="studentDialog" :style="{ width: '750px' }" :header="Student.id ? 'Sửa Thông Tin Sinh Viên' : 'Thêm Sinh Viên Mới'" :modal="true">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
                 <div class="flex flex-col gap-2">
                     <label for="studentCode" class="font-bold">Mã số SV <span class="text-red-500">*</span></label>
-                    <InputText id="studentCode" v-model.trim="Student.studentCode" required="true" autofocus :invalid="submitted && !Student.studentCode" placeholder="Nhập MSSV" />
+                    <InputText id="studentCode" v-model.trim="Student.studentCode" required="true" autofocus :invalid="submitted && !Student.studentCode" placeholder="Nhập MSSV" :disabled="!!Student.id" />
                     <small v-if="submitted && !Student.studentCode" class="text-red-500">Vui lòng nhập mã số SV.</small>
                 </div>
 
@@ -321,8 +436,25 @@ function deleteSelectedStudents() {
 
                 <div class="flex flex-col gap-2 md:col-span-2">
                     <label class="font-bold">Lớp học <span class="text-red-500">*</span></label>
-                    <Dropdown v-model="selectedClass" :options="classList" optionLabel="displayName" placeholder="-- Chọn lớp học --" class="w-full" :invalid="submitted && (!Student.classId || !Student.classCode)" @change="onClassChange" />
-                    <small v-if="submitted && (!Student.classId || !Student.classCode)" class="text-red-500">Vui lòng chọn lớp học.</small>
+                    <Dropdown
+                        v-model="Student.classId"
+                        :options="classList"
+                        optionLabel="className"
+                        optionValue="id"
+                        placeholder="-- Tìm kiếm theo mã lớp --"
+                        :filter="true"
+                        filterPlaceholder="Gõ mã lớp (VD: D23_TH01)..."
+                        :filterFields="['classCode']"
+                        class="w-full"
+                        :invalid="submitted && !Student.classId"
+                    >
+                        <template #option="slotProps">
+                            <div class="flex flex-col">
+                                <span class="font-bold text-primary">{{ slotProps.option.classCode }}</span>
+                            </div>
+                        </template>
+                    </Dropdown>
+                    <small v-if="submitted && !Student.classId" class="text-red-500">Vui lòng chọn lớp học.</small>
                 </div>
 
                 <div class="flex flex-col gap-2">
@@ -346,6 +478,12 @@ function deleteSelectedStudents() {
                             <label for="genderO" class="cursor-pointer">Khác</label>
                         </div>
                     </div>
+                </div>
+
+                <div class="flex flex-col gap-2 md:col-span-2" v-if="Student.id">
+                    <label class="font-bold">Trạng thái học tập <span class="text-red-500">*</span></label>
+                    <Dropdown v-model="Student.academicStatus" :options="academicStatuses" optionLabel="label" optionValue="value" placeholder="-- Cập nhật trạng thái học tập --" class="w-full" :invalid="submitted && !Student.academicStatus" />
+                    <small v-if="submitted && !Student.academicStatus" class="text-red-500">Vui lòng chọn trạng thái học tập.</small>
                 </div>
             </div>
 
