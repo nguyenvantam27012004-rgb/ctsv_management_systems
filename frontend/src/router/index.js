@@ -11,20 +11,26 @@ const router = createRouter({
         },
         {
             path: '/',
+            name: 'landing',
+            component: () => import('@/views/pages/Landing.vue')
+        },
+        {
+            path: '/login',
             name: 'login',
             component: () => import('@/views/pages/auth/Login.vue')
         },
         {
             path: '/student',
             component: SV_Layout,
+            meta: { requiresAuth: true },
             children: [
                 {
-                    path: '/',
+                    path: 'dashboard',
                     name: 'dashboard_SV',
                     component: () => import('@/views/student/Dashboard_SV.vue')
                 },
                 {
-                    path: '/student/profile',
+                    path: 'profile',
                     name: 'profile_SV',
                     component: () => import('@/views/student/Profile_SV.vue')
                 }
@@ -33,6 +39,7 @@ const router = createRouter({
         {
             path: '/admin',
             component: AppLayout,
+            meta: { requiresAuth: true },
             children: [
                 {
                     path: '',
@@ -40,106 +47,101 @@ const router = createRouter({
                     component: () => import('@/views/Dashboard.vue')
                 },
                  {
-                    path: '/admin/crud',
+                    path: 'crud',
                     name: 'crud',
                     component: () => import('@/views/pages/Crud.vue')
                 },
                 {
-                    path: '/admin/faculty',
+                    path: 'faculty',
                     name: 'faculties',
                     component: () => import('@/views/pages/Faculty.vue')
                 },
                 {
-                    path: '/admin/classes',
+                    path: 'classes',
                     name: 'classes',
                     component: () => import('@/views/pages/Class.vue')
                 },
                 {
-                    path: '/uikit/formlayout',
+                    path: 'formlayout',
                     name: 'formlayout',
                     component: () => import('@/views/uikit/FormLayout.vue')
                 },
                 {
-                    path: '/uikit/input',
+                    path: 'input',
                     name: 'input',
                     component: () => import('@/views/uikit/InputDoc.vue')
                 },
                 {
-                    path: '/uikit/button',
+                    path: 'button',
                     name: 'button',
                     component: () => import('@/views/uikit/ButtonDoc.vue')
                 },
                 {
-                    path: '/uikit/table',
+                    path: 'table',
                     name: 'table',
                     component: () => import('@/views/uikit/TableDoc.vue')
                 },
                 {
-                    path: '/uikit/list',
+                    path: 'list',
                     name: 'list',
                     component: () => import('@/views/uikit/ListDoc.vue')
                 },
                 {
-                    path: '/uikit/tree',
+                    path: 'tree',
                     name: 'tree',
                     component: () => import('@/views/uikit/TreeDoc.vue')
                 },
                 {
-                    path: '/uikit/panel',
+                    path: 'panel',
                     name: 'panel',
                     component: () => import('@/views/uikit/PanelsDoc.vue')
                 },
                 {
-                    path: '/uikit/overlay',
+                    path: 'overlay',
                     name: 'overlay',
                     component: () => import('@/views/uikit/OverlayDoc.vue')
                 },
                 {
-                    path: '/uikit/media',
+                    path: 'media',
                     name: 'media',
                     component: () => import('@/views/uikit/MediaDoc.vue')
                 },
                 {
-                    path: '/uikit/message',
+                    path: 'message',
                     name: 'message',
                     component: () => import('@/views/uikit/MessagesDoc.vue')
                 },
                 {
-                    path: '/uikit/file',
+                    path: 'file',
                     name: 'file',
                     component: () => import('@/views/uikit/FileDoc.vue')
                 },
                 {
-                    path: '/uikit/menu',
+                    path: 'menu',
                     name: 'menu',
                     component: () => import('@/views/uikit/MenuDoc.vue')
                 },
                 {
-                    path: '/uikit/charts',
+                    path: 'charts',
                     name: 'charts',
                     component: () => import('@/views/uikit/ChartDoc.vue')
                 },
                 {
-                    path: '/uikit/misc',
+                    path: 'misc',
                     name: 'misc',
                     component: () => import('@/views/uikit/MiscDoc.vue')
                 },
                 {
-                    path: '/uikit/timeline',
+                    path: 'timeline',
                     name: 'timeline',
                     component: () => import('@/views/uikit/TimelineDoc.vue')
                 },
                 {
-                    path: '/pages/empty',
+                    path: 'empty',
                     name: 'empty',
                     component: () => import('@/views/pages/Empty.vue')
                 }
             ]
-        },
-        {
-            path: '/landing',
-            name: 'landing',
-            component: () => import('@/views/pages/Landing.vue')
         },
         {
             path: '/pages/notfound',
@@ -163,6 +165,23 @@ const router = createRouter({
             component: () => import('@/views/pages/auth/Error.vue')
         }
     ]
+});
+router.beforeEach((to, from, next) => {
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+    if (to.meta.requiresAuth && !token) {
+        return next({ name: 'login' });
+    }
+    if (token) {
+        if (to.path.startsWith('/admin') && role !== 'ADMIN') {
+            return next({ name: 'accessDenied' });
+        }
+        if (to.path.startsWith('/student') && role !== 'STUDENT') {
+            return next({ name: 'admin-dashboard' });
+        }
+    }
+
+    next();
 });
 
 export default router;

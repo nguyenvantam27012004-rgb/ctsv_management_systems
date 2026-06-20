@@ -96,6 +96,14 @@ public class AdminStudentController {
         studentService.softDeleteStudent(studentCode);
         return ResponseEntity.ok().body("{\"message\": \"Xóa sinh viên thành công\"}");
     }
+    @PutMapping("/delete-multiple")
+    public ResponseEntity<String> deleteMultipleStudents(@RequestBody List<String> studentCodes) {
+        if (studentCodes == null || studentCodes.isEmpty()) {
+            return ResponseEntity.badRequest().body("Danh sách mã sinh viên không được để trống");
+        }
+        studentService.softDeleteMultipleStudents(studentCodes);
+        return ResponseEntity.ok("Đã xóa thành công các sinh viên đã chọn.");
+    }
     @PutMapping("/{userId}/lock")
     public ResponseEntity<?> lockUserAccount(@PathVariable Long userId) {
         String result = studentService.lockUser(userId);

@@ -102,7 +102,9 @@ const fetchStudentsFromBackend = async () => {
             students.value = studentList.map((item) => ({
                 ...item,
                 academicStatusText: item.academicStatus === 'STUDYING' ? 'Đang học' : item.academicStatus,
-                genderText: item.gender === 'MALE' ? 'Nam' : item.gender === 'FEMALE' ? 'Nữ' : item.gender === 'OTHER' ? 'Khác' : item.gender
+                genderText: item.gender === 'MALE' ? 'Nam' : item.gender === 'FEMALE' ? 'Nữ' : item.gender === 'OTHER' ? 'Khác' : item.gender,
+                userId: item.userId, 
+                userStatus: item.userStatus
             }));
             totalRecords.value = data.totalElements || studentList.length;
         } else if (response.status === 400) {
@@ -124,13 +126,12 @@ const fetchStudentsFromBackend = async () => {
 };
 const lockStudentAccount = async (studentData) => {
     const token = localStorage.getItem('token');
-    if (!studentData.user || !studentData.user.id) {
+    if (!studentData.userId) {
         toast.add({ severity: 'error', summary: 'Lỗi dữ liệu', detail: 'Không tìm thấy thông tin User liên kết của sinh viên này.', life: 3000 });
         return;
     }
-    const userId = studentData.user.id;
     try {
-        const response = await fetch(`http://localhost:8080/admin/users/${userId}/lock`, {
+        const response = await fetch(`http://localhost:8080/admin/students/${studentData.userId}/lock`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
@@ -324,11 +325,29 @@ function confirmDeleteSelected() {
     deleteStudentsDialog.value = true;
 }
 
-function deleteSelectedStudents() {
-    students.value = students.value.filter((studentItem) => !selectedStudents.value.includes(studentItem));
-    deleteStudentsDialog.value = false;
-    selectedStudents.value = null;
-    toast.add({ severity: 'success', summary: 'Successful', detail: 'Students Deleted', life: 3000 });
+ async function deleteSelectedStudents() {
+    const token = localStorage.getItem('token');
+    const codesToDelete = selectedStudents.value.map(s => s.studentCode);
+
+    try {
+        const response = await fetch('http://localhost:8080/admin/students/delete-multiple', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(codesToDelete)
+        });
+
+        if (response.ok) {
+            fetchStudentsFromBackend(); 
+            deleteStudentsDialog.value = false;
+            selectedStudents.value = null;
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã xóa các sinh viên đã chọn!', life: 3000 });
+        }
+    } catch (error) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể xóa danh sách sinh viên.', life: 3000 });
+    }
 }
 </script>
 
@@ -343,7 +362,14 @@ function deleteSelectedStudents() {
                 </template>
 
                 <template #end>
-                    <Button label="Export" icon="pi pi-upload" severity="secondary" @click="exportCSV($event)" />
+                    <input type="file" ref="fileInput" @change="handleFileUpload" accept=".csv, .xlsx, .xls" class="hidden" />
+                    <Button 
+                        label="Import Excel" 
+                        icon="pi pi-file-import" 
+                        severity="info" 
+                        class="mr-2" 
+                        @click="$refs.fileInput.click()" 
+                    />
                 </template>
             </Toolbar>
 
@@ -393,17 +419,13 @@ function deleteSelectedStudents() {
 
                 <Column :exportable="false" style="min-width: 14rem">
                     <template #body="slotProps">
-                        <Button icon="pi pi-pencil" outlined rounded class="mr-2" @click="editStudent(slotProps.data)" />
+                        <div class="flex items-center justify-center gap-2">
+                        <Button icon="pi pi-pencil" outlined rounded class="!m-0" @click="editStudent(slotProps.data)" />
                         <Button icon="pi pi-trash" outlined rounded severity="danger" @click="confirmDeleteStudent(slotProps.data)" />
-                        <Button
-                            icon="pi pi-lock"
-                            outlined
-                            rounded
-                            :severity="slotProps.data.user && slotProps.data.user.status === 'LOCKED' ? 'secondary' : 'warn'"
-                            class="mr-2"
-                            v-tooltip="'Khóa tài khoản'"
+                        <Button icon="pi pi-lock" outlined rounded :severity="slotProps.data.user && slotProps.data.user.status === 'LOCKED' ? 'secondary' : 'warn'" class="!m-0" v-tooltip="'Khóa tài khoản'"
                             @click="lockStudentAccount(slotProps.data)"
                         />
+                        </div>
                     </template>
                 </Column>
             </DataTable>

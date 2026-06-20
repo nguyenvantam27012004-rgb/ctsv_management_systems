@@ -1,39 +1,36 @@
 <template>
-    <div id="highlights" class="py-6 px-6 lg:px-20 mx-0 my-12 lg:mx-20">
-        <div class="text-center">
-            <div class="text-surface-900 dark:text-surface-0 font-normal mb-2 text-4xl">Powerful Everywhere</div>
-            <span class="text-muted-color text-2xl">Amet consectetur adipiscing elit...</span>
+    <div id="highlights" class="py-12 px-6 lg:px-20 mt-12">
+        <div class="text-center mb-16">
+            <h2 class="text-4xl font-bold text-surface-900 dark:text-surface-0 mb-4">Quy trình xử lý hồ sơ</h2>
+            <p class="text-surface-600 dark:text-surface-200 text-xl">Các bước đơn giản để giải quyết thủ tục hành chính tại STU</p>
         </div>
 
-        <div class="grid grid-cols-12 gap-4 mt-20 pb-2 md:pb-20">
-            <div class="flex justify-center col-span-12 lg:col-span-6 bg-purple-100 p-0 order-1 lg:order-none" style="border-radius: 8px">
-                <img src="/demo/images/landing/mockup.svg" class="w-11/12" alt="mockup mobile" />
-            </div>
-
-            <div class="col-span-12 lg:col-span-6 my-auto flex flex-col lg:items-end text-center lg:text-right gap-4">
-                <div class="flex items-center justify-center bg-purple-200 self-center lg:self-end" style="width: 4.2rem; height: 4.2rem; border-radius: 10px">
-                    <i class="pi pi-fw pi-mobile text-4xl! text-purple-700"></i>
+        <div class="grid grid-cols-12 gap-8 items-center">
+            <!-- Bước 1 -->
+            <div class="col-span-12 lg:col-span-4 text-center">
+                <div v-animateonscroll="{ enterClass: 'animate-fadeinup animate-duration-1000' }">
+                    <div class="flex items-center justify-center bg-blue-100 w-20 h-20 rounded-full mx-auto mb-6 text-3xl font-bold text-blue-700">01</div>
+                    <h3 class="text-2xl font-bold mb-3">Đăng ký trực tuyến</h3>
+                    <p class="text-surface-600">Sinh viên truy cập hệ thống, chọn thủ tục và điền đầy đủ thông tin cần thiết.</p>
                 </div>
-                <div class="leading-none text-surface-900 dark:text-surface-0 text-3xl font-normal">Congue Quisque Egestas</div>
-                <span class="text-surface-700 dark:text-surface-100 text-2xl leading-normal ml-0 md:ml-2" style="max-width: 650px"
-                    >Lectus arcu bibendum at varius vel pharetra vel turpis nunc. Eget aliquet nibh praesent tristique magna sit amet purus gravida. Sit amet mattis vulputate enim nulla aliquet.</span
-                >
             </div>
-        </div>
 
-        <div class="grid grid-cols-12 gap-4 my-20 pt-2 md:pt-20">
-            <div class="col-span-12 lg:col-span-6 my-auto flex flex-col text-center lg:text-left lg:items-start gap-4">
-                <div class="flex items-center justify-center bg-yellow-200 self-center lg:self-start" style="width: 4.2rem; height: 4.2rem; border-radius: 10px">
-                    <i class="pi pi-fw pi-desktop text-3xl! text-yellow-700"></i>
+            <!-- Bước 2 -->
+            <div class="col-span-12 lg:col-span-4 text-center">
+                <div v-animateonscroll="{ enterClass: 'animate-fadeinup animate-duration-1000' }">
+                    <div class="flex items-center justify-center bg-blue-100 w-20 h-20 rounded-full mx-auto mb-6 text-3xl font-bold text-blue-700">02</div>
+                    <h3 class="text-2xl font-bold mb-3">Phòng CTSV tiếp nhận</h3>
+                    <p class="text-surface-600">Bộ phận chuyên môn tiếp nhận hồ sơ, kiểm tra tính hợp lệ của thông tin.</p>
                 </div>
-                <div class="leading-none text-surface-900 dark:text-surface-0 text-3xl font-normal">Celerisque Eu Ultrices</div>
-                <span class="text-surface-700 dark:text-surface-100 text-2xl leading-normal mr-0 md:mr-2" style="max-width: 650px"
-                    >Adipiscing commodo elit at imperdiet dui. Viverra nibh cras pulvinar mattis nunc sed blandit libero. Suspendisse in est ante in. Mauris pharetra et ultrices neque ornare aenean euismod elementum nisi.</span
-                >
             </div>
 
-            <div class="flex justify-end order-1 sm:order-2 col-span-12 lg:col-span-6 bg-yellow-100 p-0" style="border-radius: 8px">
-                <img src="/demo/images/landing/mockup-desktop.svg" class="w-11/12" alt="mockup" />
+            <!-- Bước 3 -->
+            <div class="col-span-12 lg:col-span-4 text-center">
+                <div v-animateonscroll="{ enterClass: 'animate-fadeinup animate-duration-1000' }">
+                    <div class="flex items-center justify-center bg-blue-100 w-20 h-20 rounded-full mx-auto mb-6 text-3xl font-bold text-blue-700">03</div>
+                    <h3 class="text-2xl font-bold mb-3">Phản hồi & Kết quả</h3>
+                    <p class="text-surface-600">Hệ thống thông báo kết quả xử lý qua email hoặc trực tiếp tại Dashboard sinh viên.</p>
+                </div>
             </div>
         </div>
     </div>

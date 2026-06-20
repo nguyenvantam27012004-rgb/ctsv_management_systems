@@ -129,7 +129,9 @@ public class StudentService {
                 user.getFullName(),
                 user.getPhone(),
                 user.getGender() !=null ? user.getGender().name() :null,
-                user.getBirthDate()
+                user.getBirthDate(),
+                user.getId(),
+                user.getStatus().name()
         );
     }
     @Transactional
@@ -180,10 +182,16 @@ public class StudentService {
         }
     }
     @Transactional
+    public void softDeleteMultipleStudents(List<String> studentCodes) {
+        for (String code : studentCodes) {
+            softDeleteStudent(code);
+        }
+    }
+    @Transactional
     public String checkUserStatus(Long id){
         User user=userRepository.findById(id).orElse(null);
         if(user==null){
-            return "not found";
+            return "notfound";
         }
         if(User.UserStatus.LOCKED.equals(user.getStatus())){
             return "alreadyLocked";
