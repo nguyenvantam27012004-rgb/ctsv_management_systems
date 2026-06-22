@@ -227,4 +227,20 @@ public class StudentService {
             return "failResult";
         }
     }
+    @Transactional
+    public String unlockUser (Long id){
+        User user = userRepository.findById(id).orElse(null);
+        if(user==null)
+            return "notfound";
+        if(User.UserStatus.ACTIVE.equals(user.getStatus()))
+            return "alreadyActive";
+        try{
+            boolean updateSuccess=updateStatus(id,User.UserStatus.ACTIVE);
+            if(updateSuccess) return "successResult";
+            else return "failResult";
+
+        } catch (Exception ex ) {
+            return "failResult";
+        }
+    }
 }

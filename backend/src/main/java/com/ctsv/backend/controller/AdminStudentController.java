@@ -118,4 +118,18 @@ public class AdminStudentController {
                 return ResponseEntity.status(404).body(Map.of("status", "notFound", "message", "Tài khoản không tồn tại trên hệ thống"));
         }
     }
+    @PutMapping("/{userId}/unlock")
+    public ResponseEntity<?> unlockUserAccount(@PathVariable Long userId) {
+        String result = studentService.unlockUser(userId);
+        switch (result) {
+            case "alreadyActive":
+                return ResponseEntity.ok(Map.of("status", "alreadyActive", "message", "Tài khoản đang hoạt động, không cần mở lại!"));
+            case "successResult":
+                return ResponseEntity.ok(Map.of("status", "successResult", "message", " Mở khóa tài khoản sinh viên thành công"));
+            case "failResult":
+                return ResponseEntity.badRequest().body(Map.of("status", "failResult", "message", "Thao tác cập nhật cơ sở dữ liệu thất bại"));
+            default:
+                return ResponseEntity.status(404).body(Map.of("status", "notFound", "message", "Tài khoản không tồn tại trên hệ thống"));
+        }
+    }
 }
