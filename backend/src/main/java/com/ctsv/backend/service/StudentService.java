@@ -11,8 +11,14 @@ import com.ctsv.backend.repository.RoleRepository;
 import com.ctsv.backend.repository.SchoolClassRepository;
 import com.ctsv.backend.repository.StudentRepository;
 import com.ctsv.backend.repository.UserRepository;
+import com.fasterxml.jackson.core.format.DataFormatMatcher;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -23,10 +29,20 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Iterator;
 import java.util.List;
 @Service
 @RequiredArgsConstructor
@@ -79,6 +95,56 @@ public class StudentService {
         newStudent.setAcademicStatus(Student.AcademicStatus.STUDYING);
 
         studentRepository.save(newStudent);
+    }
+    @Transactional
+    public void importStudentFromExcel(MultipartFile file){
+        DataFormatter formatter=new DataFormatter();
+        try( InputStream is=file.getInputStream() ){
+            Workbook workbook=new XSSFWorkbook(is);
+            Sheet sheet=workbook.getSheetAt(0);
+            Iterator<Row> rows= sheet.iterator(); //duyetej qua tung dogn
+            boolean isFirstRow=true;
+            while (rows.hasNext()){
+                Row currentRow= rows.next();
+                if (isFirstRow){
+                    isFirstRow=false;
+                    continue;
+                }
+                if (currentRow.getCell(0) == null || formatter.formatCellValue(currentRow.getCell(0)).trim().isEmpty()) {
+                    continue;
+                }
+
+                // Đọc từng ô
+                String studentCode = formatter.formatCellValue(currentRow.getCell(1)).trim();
+                String fullName = formatter.formatCellValue(currentRow.getCell(2)).trim();
+                String email = formatter.formatCellValue(currentRow.getCell(3)).trim();
+                String phone = formatter.formatCellValue(currentRow.getCell(4)).trim();
+                String gender = formatter.formatCellValue(currentRow.getCell(5)).trim();
+                String birthDateStr = formatter.formatCellValue(currentRow.getCell(6)).trim();
+                String classCode= formatter.formatCellValue(currentRow.getCell(7)).trim();
+
+                StudentCreateRequest request=new StudentCreateRequest();
+                DateTimeFormatter strictFormatter = DateTimeFormatter.ofPattern("[dd/MM/yyyy][d/M/yyyy]");
+                try {
+                    request.setBirthDate(LocalDate.parse(birthDateStr, strictFormatter));
+                } catch (DateTimeParseException e) {
+                    throw new RuntimeException("Dòng lỗi (MSSV: " + studentCode + "): Ngày sinh '" + birthDateStr + "' không hợp lệ. Vui lòng nhập đúng định dạng ngày/tháng/năm.");
+                }
+                request.setStudentCode(studentCode);
+                request.setFullName(fullName);
+                request.setEmail(email);
+                request.setPhone(phone);
+                request.setGender(gender);// MALE, FEMALE, OTHER
+                request.setClassCode(classCode);
+
+                SchoolClass classId=classRepository.findByClassCode(request.getClassCode())
+                        .orElseThrow(()->new IllegalArgumentException("Không tìm thấy lớp học có id trùng với mã lớp "));
+                request.setClassId(classId.getId());
+                createStudent(request);
+            }
+        }catch (IOException e){
+            throw new IllegalArgumentException("Lỗi đọc file "+e.getMessage());
+        }
     }
     private Authentication checkAuthentication() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

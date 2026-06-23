@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.List;
@@ -28,7 +29,6 @@ public class AdminStudentController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> addStudent(@RequestBody StudentCreateRequest request){
         try{
             studentService.createStudent(request);
@@ -45,8 +45,27 @@ public class AdminStudentController {
             return ResponseEntity.internalServerError().body(createErrorBody(e.getMessage()));
         }
     }
+    @PostMapping("/import")
+    public ResponseEntity<?> importStudentCsv(@RequestParam("file")MultipartFile file){
+        if (file.isEmpty()){
+            return ResponseEntity.badRequest().body(createErrorBody("File tải lên trống"));
+        }
+        if ((!file.getOriginalFilename().endsWith(".xlsx")) &&(!file.getOriginalFilename().endsWith(".xls")) ){
+            return ResponseEntity.badRequest().body(createErrorBody("Chỉ hỗ trợ file .csv"));
+        }
+        try{
+            studentService.importStudentFromExcel(file);
+            Map<String,Object> success=new HashMap<>();
+            success.put("status","success");
+            success.put("message", "Nhập danh sách sinh viên thành công.");
+            return ResponseEntity.ok(success);
+        }catch (IllegalArgumentException e){
+            return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
+        }
+    }
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> getStudentById(@PathVariable("id") Long id){
         try{
             return ResponseEntity.ok(studentService.getStudentDetailById(id));
@@ -56,7 +75,6 @@ public class AdminStudentController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> updateStudent(@PathVariable("id") Long id,@RequestBody StudentUpdateRequest request){
         try{
             studentService.updateStudent(id,request);
@@ -72,7 +90,6 @@ public class AdminStudentController {
         }
     }
     @GetMapping("/search")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> searchStudents(@RequestParam(value = "keyword", defaultValue = "") String keyword){
         try{
             List<ProfileResponse> result= studentService.searchStudents(keyword);
