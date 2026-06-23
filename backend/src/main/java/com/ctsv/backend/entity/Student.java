@@ -27,11 +27,12 @@ public class Student {
     @Column(name = "student_code", nullable = false, unique = true, length = 30)
     private String studentCode;
 
-    @Column(name = "class_code", nullable = false, unique = true, length = 30)
+    @Column(name = "class_code", nullable = false, length = 30)
     private String classCode;
 
-    @Column(name = "class_id", nullable = false)
-    private Long classId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "class_id", nullable = false)
+    private SchoolClass classId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "academic_status", columnDefinition = "enum('STUDYING','GRADUATED','SUSPENDED','DROPPED_OUT') DEFAULT 'STUDYING'")

@@ -192,6 +192,13 @@ const unlockStudentAccount = async (studentData) => {
         toast.add({ severity: 'error', summary: 'Lỗi hệ thống', detail: 'Không thể kết nối đến máy chủ để thực hiện mở khóa.', life: 3000 });
     }
 };
+const handleLogoutProcessing = () => {
+    localStorage.removeItem('token');
+    toast.add({ severity: 'info', summary: 'Đăng xuất', detail: 'Bạn đã đăng xuất thành công', life: 3000 });
+    setTimeout(() => {
+        window.location.href = '/login';
+    }, 500);
+};
 
 function openNew() {
     Student.value = {};
@@ -327,9 +334,9 @@ async function deleteStudent() {
             deleteStudentDialog.value = false;
             Student.value = {};
             fetchStudentsFromBackend();
-            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã xóa mềm sinh viên thành công!', life: 3000 });
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã xóa sinh viên thành công!', life: 3000 });
         } else {
-            toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể thực hiện hành động xóa mềm sinh viên này.', life: 3000 });
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể thực hiện hành động xóa sinh viên này.', life: 3000 });
         }
     } catch (error) {
         console.error('Lỗi xóa mềm sinh viên:', error);

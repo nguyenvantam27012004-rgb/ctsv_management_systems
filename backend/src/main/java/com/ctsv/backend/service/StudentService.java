@@ -75,7 +75,7 @@ public class StudentService {
         newStudent.setUser(saveUser);
         newStudent.setStudentCode(request.getStudentCode());
         newStudent.setClassCode(schoolClass.getClassCode());
-        newStudent.setClassId(schoolClass.getId());
+        newStudent.setClassId(schoolClass);
         newStudent.setAcademicStatus(Student.AcademicStatus.STUDYING);
 
         studentRepository.save(newStudent);
