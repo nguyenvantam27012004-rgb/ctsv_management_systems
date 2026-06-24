@@ -3,55 +3,53 @@ import { useToast } from 'primevue/usetoast';
 import { onMounted, ref } from 'vue';
 
 const toast = useToast();
-
-// URL gốc của API Spring Boot
 const API_URL = 'http://localhost:8080/admin/faculty';
 
 const faculties = ref([]);
-
+const totalRecords = ref(0); 
+const rows = ref(10);        
+const first = ref(0);
 const facultyDialog = ref(false);
 const deleteFacultyDialog = ref(false);
 const faculty = ref({});
 const submitted = ref(false);
 
-const loadFaculties = async () => {
+const loadFaculties = async (page = 0, size = 10) => {
     const token = localStorage.getItem('token');
-
     try {
-        const response = await fetch('http://localhost:8080/admin/faculty', {
+        const response = await fetch(`http://localhost:8080/admin/faculty?page=${page}&size=${size}`, {
+            method: 'GET', 
             headers: {
-                method: 'GET',
-                Authorization: `Bearer ${token}`
-            }
-        });
-
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+    }
+        })
         if (response.ok) {
-            faculties.value = await response.json();
+            const data = await response.json();
+            faculties.value = data.content;
+            totalRecords.value = data.totalElements;
         }
     } catch (error) {
         console.error('Lỗi tải danh sách khoa:', error);
     }
 };
-
-// Gọi hàm load dữ liệu khi component mounted
+const onPage = (event) => {
+    first.value = event.first;
+    loadFaculties(event.page, event.rows);
+};
 onMounted(() => {
-    loadFaculties();
+    loadFaculties(0, rows.value);
 });
 
-// Hàm mở form thêm mới
 const openNew = () => {
     faculty.value = { faculty_code: '', faculty_name: '' };
     submitted.value = false;
     facultyDialog.value = true;
 };
-
-// Hàm Sửa (Mở Dialog)
 const editFaculty = (data) => {
     faculty.value = { ...data };
     facultyDialog.value = true;
 };
-
-// Hàm Xóa (Mở Dialog xác nhận)
 const confirmDeleteFaculty = (data) => {
     faculty.value = data;
     deleteFacultyDialog.value = true;
@@ -59,13 +57,9 @@ const confirmDeleteFaculty = (data) => {
 
 const saveFaculty = async () => {
     submitted.value = true;
-
-    // Kiểm tra validate các trường bắt buộc (Mã khoa và Tên khoa)
     if (!faculty.value.faculty_code || !faculty.value.faculty_name) {
         return;
     }
-
-    // Lấy token bảo mật từ localStorage
     const token = localStorage.getItem('token');
 
     try {
@@ -73,10 +67,10 @@ const saveFaculty = async () => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}` // Đính kèm token xác thực
+                Authorization: `Bearer ${token}` 
             },
             body: JSON.stringify({
-                facultyCode: faculty.value.faculty_code, // Map chuẩn sang camelCase của Java
+                facultyCode: faculty.value.faculty_code, 
                 facultyName: faculty.value.faculty_name
             })
         });
@@ -92,7 +86,7 @@ const saveFaculty = async () => {
             });
 
             facultyDialog.value = false;
-            await loadFaculties(); // Tải lại danh sách khoa mới nhất
+            await loadFaculties(); 
         } else {
             toast.add({
                 severity: 'error',
@@ -113,7 +107,6 @@ const saveFaculty = async () => {
     }
 };
 
-// 3. Hàm Xóa sử dụng fetch
 const deleteFaculty = async () => {
     if (!faculty.value.id) {
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không tìm thấy ID của khoa cần xóa' });
@@ -133,7 +126,7 @@ const deleteFaculty = async () => {
         if (response.ok) {
             toast.add({ severity: 'success', summary: 'Thành công', detail: result.message || 'Đã xóa khoa' });
             deleteFacultyDialog.value = false;
-            loadFaculties(); // Reload lại danh sách
+            loadFaculties();
         } else {
             toast.add({ severity: 'error', summary: 'Thất bại', detail: result.message || 'Xóa khoa thất bại' });
         }
@@ -152,7 +145,9 @@ const deleteFaculty = async () => {
             </template>
         </Toolbar>
 
-        <DataTable :value="faculties" tableStyle="min-width: 50rem">
+        <DataTable :value="faculties" tableStyle="min-width: 50rem" :lazy="true" :paginator="true" :rows="rows" 
+                   :totalRecords="totalRecords" :first="first" @page="onPage"
+                   responsiveLayout="scroll">
             <Column field="facultyCode" header="Mã Khoa"></Column>
             <Column field="facultyName" header="Tên Khoa"></Column>
             <Column header="Hành động" style="min-width: 8rem">

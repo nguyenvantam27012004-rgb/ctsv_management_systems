@@ -20,7 +20,7 @@ const loadNotifications = async (page = 0, size = 6) => {
             console.error("Không tìm thấy mã Token đăng nhập hệ thống.");
             return;
         }
-        const response = await fetch(`http://localhost:8080/student/notifications?page=${page}&size=${size}`, {
+        const response = await fetch(`http://localhost:8080/student?page=${page}&size=${size}`, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${token}`,

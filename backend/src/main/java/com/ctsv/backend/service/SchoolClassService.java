@@ -7,6 +7,10 @@ import com.ctsv.backend.repository.FacultyRepository;
 import com.ctsv.backend.repository.SchoolClassRepository;
 import com.ctsv.backend.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -48,10 +52,10 @@ public class SchoolClassService {
 
          return classRepository.save(newClass);
     }
-    public List<SchoolClass> getAllClasses() {
-        return classRepository.findAll();
+    public Page<SchoolClass> getAllClasses(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        return classRepository.findAll(pageable);
     }
-
     public void deleteClasses(Long Id){
       SchoolClass schoolClass=classRepository.findById(Id).orElseThrow(()-> new IllegalArgumentException("Không tìm thấy lớp"));
       if(studentRepository.existsByClassId(Id)){

@@ -5,6 +5,10 @@ import com.ctsv.backend.entity.Faculty;
 import com.ctsv.backend.repository.FacultyRepository;
 import com.ctsv.backend.repository.SchoolClassRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -30,7 +34,8 @@ public class FacultyService {
         }
         facultyRepository.delete(faculty);
     }
-    public List<Faculty> getAllFaculty(){
-        return facultyRepository.findAll();
+    public Page<Faculty> getAllFaculty(int page, int size){
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        return facultyRepository.findAll(pageable);
     }
 }

@@ -9,16 +9,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-
 @RestController
 @RequestMapping("/admin/notifications")
 @RequiredArgsConstructor
 @CrossOrigin(origins = "*")
 public class NotificationController {
     private final NotificationService notificationService;
-
     @GetMapping
     public ResponseEntity<Page<NotificationResponse>> getAllForAdmin(
             @RequestParam(defaultValue = "0") int page,
@@ -27,7 +23,6 @@ public class NotificationController {
         Page<NotificationResponse> notificationsPage = notificationService.getAllNotification(page, size);
         return ResponseEntity.ok(notificationsPage);
     }
-
     @PostMapping
     public ResponseEntity<?> createNotification(@Valid @RequestBody NotificationRequest request){
         try {
@@ -46,5 +41,4 @@ public class NotificationController {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
-
 }

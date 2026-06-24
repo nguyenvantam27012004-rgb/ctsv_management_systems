@@ -5,6 +5,7 @@ import com.ctsv.backend.entity.SchoolClass;
 import com.ctsv.backend.repository.SchoolClassRepository;
 import com.ctsv.backend.service.SchoolClassService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,7 +44,9 @@ public class AdminClassController {
         }
     }
     @GetMapping
-    public List<SchoolClass> getAllClasses(){
-        return classService.getAllClasses();
+    public ResponseEntity<Page<SchoolClass>> getAllClasses(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(classService.getAllClasses(page, size));
     }
 }

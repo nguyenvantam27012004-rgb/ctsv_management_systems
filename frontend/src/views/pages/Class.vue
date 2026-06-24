@@ -1,12 +1,18 @@
 <script setup>
 import { useToast } from 'primevue/usetoast';
 import { onMounted, ref } from 'vue';
+const onPage = (event) => {
+    first.value = event.first;
+    fetchClasses(event.page, event.rows);
+};
 onMounted(() => {
     fetchClasses();
     fetchFaculties();
 });
 const toast = useToast();
-
+const totalRecords = ref(0); 
+const rows = ref(10);        
+const first = ref(0);
 const classes = ref([]);
 const faculties = ref([]);
 
@@ -36,9 +42,11 @@ const fetchFaculties = async () => {
 
     try {
         const response = await fetch('http://localhost:8080/admin/faculty', {
+            method: 'GET',
             headers: {
-                Authorization: `Bearer ${token}`
-            }
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+    }
         });
 
         if (response.ok) {
@@ -48,11 +56,11 @@ const fetchFaculties = async () => {
         console.error('Lỗi tải danh sách khoa:', error);
     }
 };
-const fetchClasses = async () => {
+const fetchClasses = async (page = 0, size = 10) => {
     const token = localStorage.getItem('token');
 
     try {
-        const response = await fetch('http://localhost:8080/admin/classes', {
+        const response = await fetch(`http://localhost:8080/admin/classes?page=${page}&size=${size}`, {
             method: 'GET',
             headers: {
                 Authorization: `Bearer ${token}`
@@ -60,7 +68,9 @@ const fetchClasses = async () => {
         });
 
         if (response.ok) {
-            classes.value = await response.json();
+            const data = await response.json();
+            classes.value = data.content;
+            totalRecords.value = data.totalElements;
         }
     } catch (error) {
         console.error('Lỗi tải danh sách lớp:', error);
@@ -96,7 +106,7 @@ const saveClass = async () => {
             });
 
             classDialog.value = false;
-            await fetchClasses();
+            await fetchClasses(0, row.value);
         } else {
             toast.add({
                 severity: 'error',
@@ -126,7 +136,8 @@ const saveClass = async () => {
             </template>
         </Toolbar>
 
-        <DataTable :value="classes" responsiveLayout="scroll">
+        <DataTable :value="classes" :lazy="true" :paginator="true" :rows="rows" :totalRecords="totalRecords" :first="first" 
+            @page="onPage" responsiveLayout="scroll">
             <Column field="classCode" header="Mã lớp" />
 
             <Column field="className" header="Tên lớp" />

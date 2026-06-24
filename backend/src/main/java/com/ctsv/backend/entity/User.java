@@ -40,9 +40,6 @@ public class User {
     @Column(length = 15)
     private String phone;
 
-    @Column(name = "avatar_url", columnDefinition = "text")
-    private String avatarUrl;
-
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "enum('MALE','FEMALE','OTHER')")
     private Gender gender;
