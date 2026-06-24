@@ -1,28 +1,35 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+
 const notifications = ref([]);
 const layout = ref('list');
 const options = ref(['list', 'grid']); 
 const displayModal = ref(false);
 const loading = ref(false);
+const totalRecords = ref(0);
+const rowsPerPage = ref(6);
+const currentPage = ref(0);
+
 const newNotification = ref({
     title: '',
     summary: '',
     content: '',
-    thumbnail_url: ''
+    thumbnailUrl: '' 
 });
+
 const errors = ref({
     title: '',
     content: ''
 });
+
 const serverError = ref(''); 
 const deleteError = ref(''); 
-const loadNotifications = async () => {
+const loadNotifications = async (page = 0, size = 6) => {
     try {
         deleteError.value = ''; 
         const token = localStorage.getItem('token'); 
 
-        const response = await fetch('http://localhost:8080/admin/notifications', {
+        const response = await fetch(`http://localhost:8080/admin/notifications?page=${page}&size=${size}`, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${token}`, 
@@ -31,7 +38,9 @@ const loadNotifications = async () => {
         });
 
         if (response.ok) {
-            notifications.value = await response.json();
+            const pageData = await response.json();
+            notifications.value = pageData.content || [];
+            totalRecords.value = pageData.totalElements || 0;
         } else {
             console.error('Không thể tải danh sách thông báo, Status:', response.status);
         }
@@ -40,32 +49,49 @@ const loadNotifications = async () => {
     }
 };
 
+const onPageChange = (event) => {
+    currentPage.value = event.page;
+    rowsPerPage.value = event.rows;
+    loadNotifications(event.page, event.rows);
+};
+
 onMounted(() => {
-    loadNotifications();
+    loadNotifications(currentPage.value, rowsPerPage.value);
 });
+
 const openCreateModal = () => {
-    newNotification.value = { title: '', summary: '', content: '', thumbnail_url: '' };
+    newNotification.value = { title: '', summary: '', content: '', thumbnailUrl: '' };
     errors.value = { title: '', content: '' };
     serverError.value = '';
     displayModal.value = true;
 };
-const handlePublish = async () => {
-    errors.value.title = '';
-    errors.value.content = '';
-    serverError.value = '';
-    let hasError = false;
-    if (!newNotification.value.title || !newNotification.value.title.trim()) {
+
+const validateForm = () => {
+    let isValid = true;
+    if (!newNotification.value.title.trim()) {
         errors.value.title = 'Tiêu đề thông báo không được để trống!';
-        hasError = true;
+        isValid = false;
+    } else {
+        errors.value.title = '';
     }
-    if (!newNotification.value.content || !newNotification.value.content.trim()) {
-        errors.value.content = 'Nội dung chi tiết không được để trống!';
-        hasError = true;
+
+    if (!newNotification.value.content.trim()) {
+        errors.value.content = 'Nội dung chi tiết văn bản không được để trống!';
+        isValid = false;
+    } else {
+        errors.value.content = '';
     }
-    if (hasError) return; 
+    return isValid;
+};
+
+const handlePublish = async () => {
+    if (!validateForm()) return;
+    
     loading.value = true;
+    serverError.value = '';
+
     try {
-        const token = localStorage.getItem('token'); 
+        const token = localStorage.getItem('token');
         const response = await fetch('http://localhost:8080/admin/notifications', {
             method: 'POST',
             headers: {
@@ -77,103 +103,136 @@ const handlePublish = async () => {
 
         if (response.ok) {
             displayModal.value = false;
-            await loadNotifications();
+            currentPage.value = 0;
+            await loadNotifications(0, rowsPerPage.value);
         } else {
-            const errorData = await response.json().catch(() => null);
-            if (errorData && errorData.message) {
-                serverError.value = errorData.message;
-            } else {
-                serverError.value = 'Đăng tải thất bại. Vui lòng kiểm tra lại thông tin!';
-            }
+            const errorText = await response.text();
+            serverError.value = errorText || 'Đăng tải thông báo thất bại. Vui lòng kiểm tra lại.';
         }
-    } catch (error) {
-        console.error(error);
-        serverError.value = 'Không thể kết nối tới máy chủ. Vui lòng thử lại sau!';
+    } catch (err) {
+        serverError.value = 'Lỗi kết nối máy chủ. Vui lòng thử lại sau.';
+        console.error(err);
     } finally {
         loading.value = false;
     }
 };
-const deleteNotification = async (id) => {
-    deleteError.value = '';
+
+const handleDelete = async (id) => {
+    if (!confirm("Bạn có chắc chắn muốn xóa văn bản thông báo này khỏi hệ thống không?")) {
+        return;
+    }
 
     try {
         const token = localStorage.getItem('token');
         const response = await fetch(`http://localhost:8080/admin/notifications/${id}`, {
             method: 'DELETE',
             headers: {
-                'Authorization': `Bearer ${token}`
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
             }
         });
 
         if (response.ok) {
-            await loadNotifications();
+            await loadNotifications(currentPage.value, rowsPerPage.value);
         } else {
             const errorText = await response.text();
-            deleteError.value = errorText || 'Xóa thông báo thất bại!';
-            setTimeout(() => { deleteError.value = ''; }, 5000);
+            deleteError.value = errorText || 'Xóa thông báo thất bại.';
         }
     } catch (error) {
+        deleteError.value = 'Lỗi hệ thống khi gửi yêu cầu xóa.';
         console.error(error);
-        deleteError.value = 'Không thể kết nối đến máy chủ để thực hiện lệnh xóa!';
-        setTimeout(() => { deleteError.value = ''; }, 5000);
     }
 };
+
+function formatDate(dateStr) {
+    if (!dateStr) return '';
+    return new Date(dateStr).toLocaleString('vi-VN');
+}
 </script>
 
 <template>
-    <div class="card p-4">
-        <div class="flex justify-between items-center mb-4">
-            <Button label="Thêm thông báo mới" icon="pi pi-plus" class="p-button-success" @click="openCreateModal" />
-            <SelectButton v-model="layout" :options="options" :allowEmpty="false">
-                <template #option="slotProps">
-                    <i :class="slotProps.option === 'list' ? 'pi pi-bars' : 'pi pi-th-large'"></i>
-                </template>
-            </SelectButton>
-        </div>
-
-        <div v-if="deleteError" class="p-3 mb-4 bg-red-50 text-red-600 border border-red-200 rounded-md text-sm font-medium flex justify-between items-center animate-fade-in">
-            <div class="flex items-center">
-                <i class="pi pi-exclamation-triangle mr-2"></i>
-                <span>Thao tác thất bại: {{ deleteError }}</span>
+    <div class="card bg-white dark:bg-surface-900 p-6 rounded-xl border border-surface shadow-sm w-full">
+        
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-surface pb-4">
+            <div>
+                <div class="font-bold text-xl text-surface-900 dark:text-surface-0 flex items-center">
+                    <i class="pi pi-folder-open mr-3 text-blue-600 text-2xl"></i>
+                    Quản Lý Văn Bản & Thông Báo Công Tác
+                </div>
+                <p class="text-xs text-surface-500 mt-1 dark:text-surface-400">Xem danh sách, cập nhật tin tức hoặc tạo văn bản thông báo mới gửi tới toàn bộ sinh viên.</p>
             </div>
-            <button @click="deleteError = ''" class="text-red-400 hover:text-red-600 focus:outline-none">
-                <i class="pi pi-times"></i>
-            </button>
+            
+            <div class="flex gap-3 justify-end w-full sm:w-auto">
+                <Button label="Tạo thông báo mới" icon="pi pi-plus" class="bg-blue-600 text-white border-none text-sm px-4 py-2 hover:bg-blue-700" @click="openCreateModal" />
+                <SelectButton v-model="layout" :options="options" :allowEmpty="false">
+                    <template #option="{ option }">
+                        <i :class="[option === 'list' ? 'pi pi-bars' : 'pi pi-table']" />
+                    </template>
+                </SelectButton>
+            </div>
         </div>
 
-        <DataView :value="notifications" :layout="layout" paginator :rows="6">
+        <Message v-if="deleteError" severity="error" class="mb-4" closure>{{ deleteError }}</Message>
+
+        <DataView 
+            :value="notifications" 
+            :layout="layout" 
+            paginator 
+            lazy 
+            :rows="rowsPerPage" 
+            :totalRecords="totalRecords" 
+            :first="currentPage * rowsPerPage"
+            @page="onPageChange"
+        >
             <template #list="slotProps">
-                <div class="flex flex-col w-full divide-y divide-surface">
-                    <div v-for="(item, index) in slotProps.items" :key="index" class="flex flex-col md:flex-row items-center p-4 gap-4 w-full">
-                        <img v-if="item.thumbnail_url" :src="item.thumbnail_url" :alt="item.title" class="w-full md:w-40 h-24 object-cover rounded-md" />
-                        <div class="flex-1 min-w-0">
-                            <h3 class="text-lg font-bold truncate text-surface-900">{{ item.title }}</h3>
-                            <p class="text-sm text-surface-600 line-clamp-2 my-1">{{ item.summary }}</p>
-                            <div class="text-xs text-surface-400 flex items-center gap-2 mt-2">
-                                <span><i class="pi pi-user mr-1"></i>{{ item.createdByFullname || 'Hệ thống' }}</span>
-                                <span>•</span>
-                                <span><i class="pi pi-calendar mr-1"></i>{{ new Date(item.created_at).toLocaleString('vi-VN') }}</span>
+                <div class="flex flex-col">
+                    <div v-for="(item, index) in slotProps.items" :key="index">
+                        <div class="flex flex-col md:flex-row p-4 gap-6 items-start" :class="{ 'border-t border-surface': index !== 0 }">
+                            
+                            <div class="w-full md:w-40 h-24 bg-surface-100 dark:bg-surface-800 rounded-lg flex items-center justify-center shrink-0 overflow-hidden border border-surface">
+                                <img v-if="item.thumbnailUrl" :src="item.thumbnailUrl" class="object-cover w-full h-full" alt="thumbnail" />
+                                <i v-else class="pi pi-image text-surface-400 text-2xl"></i>
                             </div>
-                        </div>
-                        <div class="flex flex-row md:flex-col gap-2">
-                            <Button icon="pi pi-trash" severity="danger" text rounded @click="deleteNotification(item.id)" />
+                            
+                            <div class="flex flex-col justify-between flex-1 gap-2">
+                                <div>
+                                    <div class="text-base font-bold text-surface-900 dark:text-surface-0">{{ item.title }}</div>
+                                    <div class="text-xs text-surface-600 dark:text-surface-400 mt-1 line-clamp-2 leading-relaxed">{{ item.summary }}</div>
+                                </div>
+                                
+                                <div class="flex flex-wrap items-center gap-4 text-xs text-surface-400 mt-1">
+                                    <span><i class="pi pi-calendar mr-1"></i> Ngày tạo: {{ formatDate(item.createdAt) }}</span>
+                                    <span><i class="pi pi-user mr-1"></i> Người đăng: <b class="text-surface-700 dark:text-surface-200">{{ item.createdByFullname || 'Hệ thống' }}</b></span>
+                                </div>
+                            </div>
+
+                            <div class="flex md:flex-col gap-2 w-full md:w-auto shrink-0 mt-3 md:mt-0 justify-end">
+                                <Button icon="pi pi-trash" severity="danger" text class="hover:bg-red-50 dark:hover:bg-red-950/30 p-2" @click="handleDelete(item.id)" />
+                            </div>
                         </div>
                     </div>
                 </div>
             </template>
 
             <template #grid="slotProps">
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 w-full p-2">
-                    <div v-for="(item, index) in slotProps.items" :key="index" class="border border-surface rounded-md p-3 flex flex-col bg-surface-card justify-between">
-                        <div>
-                            <img v-if="item.thumbnail_url" :src="item.thumbnail_url" :alt="item.title" class="w-full h-40 object-cover rounded-md mb-3" />
-                            <h3 class="font-bold text-base line-clamp-2 text-surface-900 mb-1" style="min-height: 3rem;">{{ item.title }}</h3>
-                            <p class="text-sm text-surface-600 line-clamp-2 mb-3">{{ item.summary }}</p>
-                        </div>
-                        <div>
-                            <div class="text-xs text-surface-400 flex justify-between items-center border-t border-surface pt-3 mt-2">
-                                <span>{{ item.createdByFullname || 'Hệ thống' }}</span>
-                                <Button icon="pi pi-trash" severity="danger" text rounded @click="deleteNotification(item.id)" />
+                <div class="grid grid-cols-12 gap-4 p-2">
+                    <div v-for="(item, index) in slotProps.items" :key="index" class="col-span-12 sm:col-span-6 lg:col-span-4">
+                        <div class="p-4 border border-surface-200 dark:border-surface-700 bg-surface-0 dark:bg-surface-900 rounded-xl h-full flex flex-col justify-between gap-4 shadow-sm">
+                            <div>
+                                <div class="w-full h-36 bg-surface-100 dark:bg-surface-800 rounded-lg flex items-center justify-center overflow-hidden border border-surface mb-3">
+                                    <img v-if="item.thumbnailUrl" :src="item.thumbnailUrl" class="object-cover w-full h-full" alt="thumbnail" />
+                                    <i v-else class="pi pi-image text-surface-400 text-3xl"></i>
+                                </div>
+                                <div class="font-bold text-sm text-surface-900 dark:text-surface-0 line-clamp-2 mb-1">{{ item.title }}</div>
+                                <div class="text-xs text-surface-500 line-clamp-3 leading-relaxed">{{ item.summary }}</div>
+                            </div>
+                            
+                            <div class="border-t border-surface pt-3 flex items-center justify-between">
+                                <div class="flex flex-col gap-0.5 text-[11px] text-surface-400">
+                                    <span><i class="pi pi-calendar mr-0.5"></i> {{ formatDate(item.createdAt) }}</span>
+                                    <span><i class="pi pi-user mr-0.5"></i> {{ item.createdByFullname || 'Hệ thống' }}</span>
+                                </div>
+                                <Button icon="pi pi-trash" severity="danger" text class="hover:bg-red-50 dark:hover:bg-red-950/20" @click="handleDelete(item.id)" />
                             </div>
                         </div>
                     </div>
@@ -181,36 +240,31 @@ const deleteNotification = async (id) => {
             </template>
         </DataView>
 
-        <Dialog v-model:visible="displayModal" header="Tạo Thông Báo Mới" :modal="true" class="w-full max-w-2xl" :closable="!loading">
-            
-            <div v-if="serverError" class="p-3 mb-3 bg-red-50 text-red-600 border border-red-200 rounded-md text-sm font-medium">
-                <i class="pi pi-exclamation-triangle mr-2"></i> {{ serverError }}
-            </div>
+        <Dialog v-model:visible="displayModal" :modal="true" header="Biểu Mẫu Phát Hành Thông Báo Mới" style="width: 650px" :breakpoints="{ '960px': '80vw', '641px': '95vw' }">
+            <Message v-if="serverError" severity="error" class="mb-3">{{ serverError }}</Message>
 
-            <div class="flex flex-col gap-4">
-                <div class="flex flex-col gap-1">
-                    <label class="font-semibold text-sm">Tiêu đề thông báo <span class="text-red-500">*</span></label>
-                    <InputText v-model="newNotification.title" placeholder="Nhập tiêu đề chính thức..." class="w-full p-2" :class="{'border-red-400': errors.title}" />
-                    
+            <div class="flex flex-col gap-4 mt-2">
+                <div class="flex flex-col gap-1 w-full">
+                    <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Tiêu đề thông báo <span class="text-red-500">*</span></label>
+                    <InputText v-model="newNotification.title" placeholder="Nhập tiêu đề tóm lược của văn bản..." class="w-full p-2" :class="{'border-red-400': errors.title}" />
                     <small v-if="errors.title" class="text-red-500 font-medium text-xs mt-0.5 ml-1 flex items-center">
                         <i class="pi pi-times-circle text-xs mr-1"></i> {{ errors.title }}
                     </small>
                 </div>
 
-                <div class="flex flex-col gap-1">
-                    <label class="font-semibold text-sm">Đường dẫn ảnh nền (Thumbnail URL)</label>
-                    <InputText v-model="newNotification.thumbnail_url" placeholder="https://example.com/image.jpg" class="w-full p-2" />
+                <div class="flex flex-col gap-1 w-full">
+                    <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Đường dẫn ảnh thu nhỏ (Thumbnail URL)</label>
+                    <InputText v-model="newNotification.thumbnailUrl" placeholder="https://example.com/image.jpg (Không bắt buộc)" class="w-full p-2" />
                 </div>
 
-                <div class="flex flex-col gap-1">
-                    <label class="font-semibold text-sm">Mô tả tóm tắt ngắn (Summary)</label>
-                    <InputText v-model="newNotification.summary" placeholder="Viết một câu tóm tắt nhanh (Nếu bỏ trống hệ thống tự cắt từ nội dung chính)" class="w-full p-2" />
+                <div class="flex flex-col gap-1 w-full">
+                    <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Tóm tắt ngắn</label>
+                    <InputText v-model="newNotification.summary" placeholder="Nhập mô tả ngắn gọn (Nếu bỏ trống hệ thống sẽ tự cắt 150 ký tự đầu nội dung)..." class="w-full p-2" />
                 </div>
 
-                <div class="flex flex-col gap-1">
-                    <label class="font-semibold text-sm">Nội dung chi tiết văn bản <span class="text-red-500">*</span></label>
+                <div class="flex flex-col gap-1 w-full">
+                    <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Nội dung chi tiết văn bản <span class="text-red-500">*</span></label>
                     <Textarea v-model="newNotification.content" placeholder="Nhập toàn bộ nội dung văn bản thông báo tại đây..." rows="5" class="w-full p-2 resize-none" :class="{'border-red-400': errors.content}" />
-                    
                     <small v-if="errors.content" class="text-red-500 font-medium text-xs mt-0.5 ml-1 flex items-center">
                         <i class="pi pi-times-circle text-xs mr-1"></i> {{ errors.content }}
                     </small>
@@ -234,12 +288,10 @@ const deleteNotification = async (id) => {
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
-.animate-fade-in {
-    animation: fadeIn 0.3s ease-in-out;
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-5px); }
-    to { opacity: 1; transform: translateY(0); }
+.line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 </style>

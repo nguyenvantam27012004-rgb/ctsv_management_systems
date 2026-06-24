@@ -25,7 +25,8 @@ const router = createRouter({
             meta: { requiresAuth: true },
             children: [
                 {
-                    path: 'dashboard',
+                    path: '',
+                    alias: 'dashboard',
                     name: 'dashboard_SV',
                     component: () => import('@/views/student/Dashboard_SV.vue')
                 },

@@ -9,6 +9,10 @@ import com.ctsv.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -42,10 +46,29 @@ public class NotificationService {
         return res;
     }
 
-    public List<NotificationResponse> getAllNotification (){
-        return notificationRepository.findAllForAdmin().stream()
-                .map(this::convertToResponse)
-                .collect(Collectors.toList());
+    public Page<NotificationResponse> getAllNotification(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<Notification> activeNotificationsPage = notificationRepository.findActiveNotifications(pageable);
+        return activeNotificationsPage.map(notification -> {
+            NotificationResponse res = convertToResponse(notification);
+            if (notification.getCreatedBy() != null) {
+                userRepository.findById(Long.valueOf(notification.getCreatedBy()))
+                        .ifPresent(user -> res.setCreatedByFullname(user.getFullName()));
+            }
+            return res;
+        });
+    }
+    public Page<NotificationResponse> findNotificationsForStudent(int page, int size){
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<Notification> publishedPage = notificationRepository.findNotificationsForStudent(pageable);
+        return publishedPage.map(notification -> {
+            NotificationResponse res = convertToResponse(notification);
+            if (notification.getCreatedBy() != null) {
+                userRepository.findById(Long.valueOf(notification.getCreatedBy()))
+                        .ifPresent(user -> res.setCreatedByFullname(user.getFullName()));
+            }
+            return res;
+        });
     }
 
     @Transactional
