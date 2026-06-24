@@ -30,7 +30,16 @@ public class AdminClassController {
 
             return ResponseEntity.ok(Map.of("status", "success", "message", "Tạo lớp thành công!"));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
+            return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
+        }
+    }
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<?> deleteClasses(@PathVariable Long id){
+        try {
+            classService.deleteClasses(id);
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Tạo lớp thành công!"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
         }
     }
     @GetMapping

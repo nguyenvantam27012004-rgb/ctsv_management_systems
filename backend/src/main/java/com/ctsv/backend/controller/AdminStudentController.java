@@ -51,7 +51,7 @@ public class AdminStudentController {
             return ResponseEntity.badRequest().body(createErrorBody("File tải lên trống"));
         }
         if ((!file.getOriginalFilename().endsWith(".xlsx")) &&(!file.getOriginalFilename().endsWith(".xls")) ){
-            return ResponseEntity.badRequest().body(createErrorBody("Chỉ hỗ trợ file .csv"));
+            return ResponseEntity.badRequest().body(createErrorBody("Chỉ hỗ trợ file .xlsx, .xls"));
         }
         try{
             studentService.importStudentFromExcel(file);

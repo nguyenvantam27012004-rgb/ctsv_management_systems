@@ -103,7 +103,7 @@ const fetchStudentsFromBackend = async () => {
                 ...item,
                 academicStatusText: item.academicStatus === 'STUDYING' ? 'Đang học' : item.academicStatus,
                 genderText: item.gender === 'MALE' ? 'Nam' : item.gender === 'FEMALE' ? 'Nữ' : item.gender === 'OTHER' ? 'Khác' : item.gender,
-                userId: item.userId, 
+                userId: item.userId,
                 userStatus: item.userStatus
             }));
             totalRecords.value = data.totalElements || studentList.length;
@@ -154,7 +154,7 @@ const lockStudentAccount = async (studentData) => {
 };
 const unlockStudentAccount = async (studentData) => {
     const token = localStorage.getItem('token');
-    
+
     if (!studentData.userId) {
         toast.add({ severity: 'error', summary: 'Lỗi dữ liệu', detail: 'Không tìm thấy thông tin User liên kết của sinh viên này.', life: 3000 });
         return;
@@ -175,7 +175,7 @@ const unlockStudentAccount = async (studentData) => {
         }
 
         const data = await response.json();
-        
+
         if (data.status === 'alreadyActive') {
             toast.add({ severity: 'info', summary: 'Thông báo', detail: data.message, life: 3000 });
         } else if (data.status === 'successResult') {
@@ -344,6 +344,60 @@ async function deleteStudent() {
     }
 }
 
+const handleFileUpload = async (event) => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    const token = localStorage.getItem('token');
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        const response = await fetch(
+        'http://localhost:8080/admin/students/import',
+        {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${token}`
+            },
+            body: formData
+        }
+        );
+
+        const result = await response.json();
+
+        if (response.ok) {
+            toast.add({
+                severity: 'success',
+                summary: 'Thành công',
+                detail: result.message,
+                life: 3000
+            });
+
+            fetchStudentsFromBackend();
+        } else {
+            toast.add({
+                severity: 'error',
+                summary: 'Lỗi',
+                detail: result.message,
+                life: 4000
+            });
+        }
+    } catch (error) {
+        console.error(error);
+
+        toast.add({
+            severity: 'error',
+            summary: 'Lỗi',
+            detail: 'Không thể kết nối máy chủ',
+            life: 4000
+        });
+    }
+
+    event.target.value = '';
+};
 function findIndexById(id) {
     let index = -1;
     for (let i = 0; i < students.value.length; i++) {
@@ -362,10 +416,6 @@ function createId() {
         id += chars.charAt(Math.floor(Math.random() * chars.length));
     }
     return id;
-}
-
-function exportCSV() {
-    dt.value.exportCSV();
 }
 
 function confirmDeleteSelected() {
@@ -387,7 +437,7 @@ function confirmDeleteSelected() {
         });
 
         if (response.ok) {
-            fetchStudentsFromBackend(); 
+            fetchStudentsFromBackend();
             deleteStudentsDialog.value = false;
             selectedStudents.value = null;
             toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã xóa các sinh viên đã chọn!', life: 3000 });
@@ -410,12 +460,12 @@ function confirmDeleteSelected() {
 
                 <template #end>
                     <input type="file" ref="fileInput" @change="handleFileUpload" accept=".csv, .xlsx, .xls" class="hidden" />
-                    <Button 
-                        label="Import Excel" 
-                        icon="pi pi-file-import" 
-                        severity="info" 
-                        class="mr-2" 
-                        @click="$refs.fileInput.click()" 
+                    <Button
+                        label="Import Excel"
+                        icon="pi pi-file-import"
+                        severity="info"
+                        class="mr-2"
+                        @click="$refs.fileInput.click()"
                     />
                 </template>
             </Toolbar>
@@ -470,7 +520,7 @@ function confirmDeleteSelected() {
                         <Button icon="pi pi-pencil" outlined rounded class="!m-0" @click="editStudent(slotProps.data)" />
                         <Button icon="pi pi-trash" outlined rounded severity="danger" @click="confirmDeleteStudent(slotProps.data)" />
                         <Button :icon="slotProps.data.userStatus === 'LOCKED' ? 'pi pi-unlock' : 'pi pi-lock'" outlined rounded class="!m-0"
-                        :severity="slotProps.data.userStatus === 'LOCKED' ? 'success' : 'warn'" 
+                        :severity="slotProps.data.userStatus === 'LOCKED' ? 'success' : 'warn'"
                         v-tooltip.top="slotProps.data.userStatus === 'LOCKED' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'"
                         @click="slotProps.data.userStatus === 'LOCKED' ? unlockStudentAccount(slotProps.data) : lockStudentAccount(slotProps.data)"
                         />

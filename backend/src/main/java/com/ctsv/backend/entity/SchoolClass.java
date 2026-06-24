@@ -32,6 +32,4 @@ public class SchoolClass {
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
-
-
 }

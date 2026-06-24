@@ -21,4 +21,6 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
             "OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
             "AND u.deletedAt IS NULL")
     List<Student> searchStudents(@Param("keyword") String keyword);
+
+    boolean existsByClassId(Long classId);
 }

@@ -1,25 +1,119 @@
 <script setup>
-import { ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
-
+import { onMounted, ref } from 'vue';
+onMounted(() => {
+    fetchClasses();
+    fetchFaculties();
+});
 const toast = useToast();
+
 const classes = ref([]);
-const faculties = ref([]); 
+const faculties = ref([]);
+
 const classDialog = ref(false);
-const classData = ref({});
 const submitted = ref(false);
+
+const classData = ref({
+    facultyId: null,
+    educationLevel: '',
+    cohort: null,
+    classNumber: null
+});
+
 const openNew = () => {
-    classData.value = {};
+    classData.value = {
+        facultyId: null,
+        educationLevel: '',
+        cohort: null,
+        classNumber: null
+    };
+
     submitted.value = false;
     classDialog.value = true;
 };
-const saveClass = () => {
+const fetchFaculties = async () => {
+    const token = localStorage.getItem('token');
+
+    try {
+        const response = await fetch('http://localhost:8080/admin/faculty', {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (response.ok) {
+            faculties.value = await response.json();
+        }
+    } catch (error) {
+        console.error('Lỗi tải danh sách khoa:', error);
+    }
+};
+const fetchClasses = async () => {
+    const token = localStorage.getItem('token');
+
+    try {
+        const response = await fetch('http://localhost:8080/admin/classes', {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (response.ok) {
+            classes.value = await response.json();
+        }
+    } catch (error) {
+        console.error('Lỗi tải danh sách lớp:', error);
+    }
+};
+const saveClass = async () => {
     submitted.value = true;
-    if (classData.value.class_code && classData.value.faculty_id && classData.value.academic_year) {
-        console.log("Dữ liệu gửi đi:", classData.value);
-        
-        classDialog.value = false;
-        toast.add({ severity: 'success', summary: 'Thông báo', detail: 'Đã lưu lớp', life: 3000 });
+
+    if (!classData.value.facultyId || !classData.value.educationLevel || !classData.value.cohort || !classData.value.classNumber) {
+        return;
+    }
+
+    const token = localStorage.getItem('token');
+
+    try {
+        const response = await fetch('http://localhost:8080/admin/classes/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(classData.value)
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            toast.add({
+                severity: 'success',
+                summary: 'Thành công',
+                detail: result.message,
+                life: 3000
+            });
+
+            classDialog.value = false;
+            await fetchClasses();
+        } else {
+            toast.add({
+                severity: 'error',
+                summary: 'Lỗi',
+                detail: result.message,
+                life: 3000
+            });
+        }
+    } catch (error) {
+        console.error(error);
+
+        toast.add({
+            severity: 'error',
+            summary: 'Lỗi',
+            detail: 'Không thể kết nối máy chủ',
+            life: 3000
+        });
     }
 };
 </script>
@@ -32,45 +126,52 @@ const saveClass = () => {
             </template>
         </Toolbar>
 
-        <DataTable :value="classes" tableStyle="min-width: 50rem">
-            <Column field="class_code" header="Mã Lớp"></Column>
-            <Column field="academic_year" header="Niên Khóa"></Column>
-            <Column header="Khoa">
+        <DataTable :value="classes" responsiveLayout="scroll">
+            <Column field="classCode" header="Mã lớp" />
+
+            <Column field="className" header="Tên lớp" />
+
+            <Column field="educationLevel" header="Hệ" />
+
+            <Column field="cohort" header="Khóa" />
+
+            <Column field="academicYear" header="Niên khóa" />
+
+            <Column field="faculty.facultyName" header="Khoa">
                 <template #body="slotProps">
-                    {{ faculties.find(f => f.id === slotProps.data.faculty_id)?.faculty_name }}
-                </template>
-            </Column>
-            <Column header="Hành động" style="min-width: 8rem">
-                <template #body="slotProps">
-                    <Button icon="pi pi-pencil" outlined rounded class="mr-2" @click="editClass(slotProps.data)" />
-                    <Button icon="pi pi-trash" outlined rounded severity="danger" @click="confirmDeleteClass(slotProps.data)" />
+                    {{ slotProps.data.faculty?.facultyName }}
                 </template>
             </Column>
         </DataTable>
 
-        <Dialog v-model:visible="classDialog" header="Thông Tin Lớp" :modal="true" :style="{ width: '450px' }">
+        <Dialog v-model:visible="classDialog" header="Thông Tin Lớp" :modal="true" :style="{ width: '500px' }">
             <div class="field mb-3">
-                <label class="font-bold block mb-2">Mã Lớp <span class="text-red-500">*</span></label>
-                <InputText v-model="classData.class_code" class="w-full" :invalid="submitted && !classData.class_code" />
+                <label class="font-bold block mb-2"> Khoa <span class="text-red-500">*</span> </label>
+
+                <Dropdown v-model="classData.facultyId" :options="faculties" optionLabel="facultyName" optionValue="id" placeholder="-- Chọn khoa --" class="w-full" />
             </div>
+
             <div class="field mb-3">
-                <label class="font-bold block mb-2">Khoa <span class="text-red-500">*</span></label>
-                <Dropdown 
-                    v-model="classData.faculty_id" 
-                    :options="faculties" 
-                    optionLabel="faculty_name" 
-                    optionValue="id" 
-                    placeholder="-- Chọn khoa --" 
-                    class="w-full" 
-                    :invalid="submitted && !classData.faculty_id"
-                />
+                <label class="font-bold block mb-2"> Hệ đào tạo <span class="text-red-500">*</span> </label>
+
+                <Dropdown v-model="classData.educationLevel" :options="['D', 'C']" placeholder="-- Chọn hệ đào tạo --" class="w-full" :invalid="submitted && !classData.educationLevel" />
             </div>
+
             <div class="field mb-3">
-                <label class="font-bold block mb-2">Niên khóa <span class="text-red-500">*</span></label>
-                <InputText v-model="classData.academic_year" class="w-full" placeholder="2023-2027" :invalid="submitted && !classData.academic_year" />
+                <label class="font-bold block mb-2"> Khóa <span class="text-red-500">*</span> </label>
+
+                <InputNumber v-model="classData.cohort" class="w-full" :invalid="submitted && !classData.cohort" />
             </div>
+
+            <div class="field mb-3">
+                <label class="font-bold block mb-2"> Số lớp <span class="text-red-500">*</span> </label>
+
+                <InputNumber v-model="classData.classNumber" class="w-full" :invalid="submitted && !classData.classNumber" />
+            </div>
+
             <template #footer>
                 <Button label="Hủy" text @click="classDialog = false" />
+
                 <Button label="Lưu" @click="saveClass" />
             </template>
         </Dialog>

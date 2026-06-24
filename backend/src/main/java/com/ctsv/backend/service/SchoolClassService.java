@@ -5,6 +5,7 @@ import com.ctsv.backend.entity.Faculty;
 import com.ctsv.backend.entity.SchoolClass;
 import com.ctsv.backend.repository.FacultyRepository;
 import com.ctsv.backend.repository.SchoolClassRepository;
+import com.ctsv.backend.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -15,7 +16,7 @@ import java.util.List;
 public class SchoolClassService {
     private final SchoolClassRepository classRepository;
     private final FacultyRepository facultyRepository;
-
+    private final StudentRepository studentRepository;
     public SchoolClass createClass(ClassCreateRequest request){
         Faculty faculty=facultyRepository.findById(request.getFacultyId()).orElseThrow(()->new IllegalArgumentException("Không tìm thấy Khoa"));
 
@@ -49,5 +50,13 @@ public class SchoolClassService {
     }
     public List<SchoolClass> getAllClasses() {
         return classRepository.findAll();
+    }
+
+    public void deleteClasses(Long Id){
+      SchoolClass schoolClass=classRepository.findById(Id).orElseThrow(()-> new IllegalArgumentException("Không tìm thấy lớp"));
+      if(studentRepository.existsByClassId(Id)){
+          throw  new IllegalArgumentException ("Vẫn còn sinh viên trong lớp không thể xóa");
+      }
+      classRepository.delete(schoolClass);
     }
 }
