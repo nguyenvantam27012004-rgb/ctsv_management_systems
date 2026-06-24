@@ -87,6 +87,11 @@ const router = createRouter({
                     component: () => import('@/views/uikit/ListDoc.vue')
                 },
                 {
+                    path: 'notifications',
+                    name: 'notifications',
+                    component: () => import('@/views/uikit/NotificationList.vue')
+                },
+                {
                     path: 'tree',
                     name: 'tree',
                     component: () => import('@/views/uikit/TreeDoc.vue')
