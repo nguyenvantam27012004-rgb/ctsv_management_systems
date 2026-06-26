@@ -124,6 +124,18 @@ const model = ref([
         ]
     },
     {
+        label: 'Activity',
+        path: '/admin',
+        items:
+        [
+            {
+                label: 'Activity',
+                icon: 'pi pi-fw pi-list',
+                to: '/admin/activities'
+            }
+        ]
+    },
+    {
         label: 'Pages',
         icon: 'pi pi-fw pi-briefcase',
         path: '/pages',

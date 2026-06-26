@@ -24,6 +24,11 @@ const model = ref([
                 to: '/student/profile'
             },
             {
+                label: 'Register Activity',
+                icon: 'pi pi-fw pi-id-card',
+                to: '/student/register_Activity'
+            },
+            {
                 label: 'Login',
                 icon: 'pi pi-fw pi-sign-in',
                 to: '/student/login'

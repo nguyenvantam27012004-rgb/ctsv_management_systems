@@ -3,16 +3,18 @@ import { ref } from 'vue';
 import { useLayout } from '@/layout/composables/layout';
 import Avatar from 'primevue/avatar';
 import OverlayPanel from 'primevue/overlaypanel';
-import Button from 'primevue/button';
+import UserMenu from '@/components/usermenu/UserMenu.vue';
 const { toggleMenu, toggleDarkMode, isDarkTheme } = useLayout();
+const showPasswordDialog = ref(false);
 const op = ref();
+const handleOpenPassword = () => {
+    op.value.hide(); 
+    showPasswordDialog.value = true; 
+};
 const toggleProfileMenu = (event) => {
     op.value.toggle(event);
 };
-const handleLogout = () => {
-    localStorage.removeItem('token');
-    window.location.href = '/login';
-};
+
 </script>
 
 <template>
@@ -42,21 +44,12 @@ const handleLogout = () => {
             <div class="layout-topbar-menu hidden lg:block">
                  <div class="layout-topbar-menu-content flex align-items-center gap-2">
                     <Avatar 
-                        icon="pi pi-user" 
-                        class="cursor-pointer" 
-                        style="background-color: #2196F3; color: #ffffff" 
-                        shape="circle" 
-                        @click="toggleProfileMenu" 
+                        icon="pi pi-user" class="cursor-pointer" style="background-color: #2196F3; color: #ffffff" shape="circle" @click="toggleProfileMenu" 
                     />
                     <OverlayPanel ref="op">
-                        <Button 
-                            label="Đăng xuất" 
-                            icon="pi pi-sign-out" 
-                            text 
-                            severity="danger" 
-                            @click="handleLogout" 
-                        />
+                        <UserMenu @open-password-dialog="handleOpenPassword" />
                     </OverlayPanel>
+                    <ChangePasswordDialog v-model:visible="showPasswordDialog" />
                 </div>
             </div>
         </div>

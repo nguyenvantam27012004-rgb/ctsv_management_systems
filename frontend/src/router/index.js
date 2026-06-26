@@ -34,6 +34,11 @@ const router = createRouter({
                     path: 'profile',
                     name: 'profile_SV',
                     component: () => import('@/views/student/Profile_SV.vue')
+                },
+                {
+                    path: 'register_Activity',
+                    name: 'register_Activity',
+                    component: () => import('@/views/student/Register_Activity.vue')
                 }
             ]
         },
@@ -91,6 +96,11 @@ const router = createRouter({
                     path: 'notifications',
                     name: 'notifications',
                     component: () => import('@/views/uikit/NotificationList.vue')
+                },
+                 {
+                    path: 'activities',
+                    name: 'activities',
+                    component: () => import('@/views/uikit/ActivityList.vue')
                 },
                 {
                     path: 'tree',
