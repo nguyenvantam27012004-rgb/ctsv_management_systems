@@ -488,7 +488,7 @@ function confirmDeleteSelected() {
             >
                 <template #header>
                     <div class="flex flex-wrap gap-2 items-center justify-between">
-                        <h4 class="m-0">List of students</h4>
+                        <h4 class="m-0">Danh sách sinh viên</h4>
                         <IconField>
                             <InputIcon>
                                 <i class="pi pi-search" />

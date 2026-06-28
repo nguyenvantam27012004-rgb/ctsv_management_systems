@@ -44,7 +44,11 @@ public class Student {
     @Column(name = "updated_at", insertable = false, updatable = false, columnDefinition = "timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP")
     private LocalDateTime updatedAt;
 
+    @Column(name = "qr_token", unique = true)
+    private String qrToken;
+
     public enum AcademicStatus {
         STUDYING, GRADUATED, SUSPENDED, DROPPED_OUT
     }
+
 }

@@ -20,7 +20,7 @@ public class Staff {
     private Long id;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     @Column(name = "staff_code", nullable = false, unique = true, length = 30)
@@ -28,4 +28,7 @@ public class Staff {
 
     @Column(name = "updated_at", insertable = false, updatable = false)
     private LocalDateTime updatedAt;
+
+    @Column(name="studentID")
+    private  String studentId;
 }

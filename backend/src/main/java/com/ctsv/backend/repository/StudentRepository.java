@@ -13,6 +13,7 @@ import java.util.Optional;
 public interface StudentRepository extends JpaRepository<Student, Long> {
     Optional<Student> findByUserUsername(String username);
     Optional<Student> findByStudentCode(String studentCode);
+    Optional<Student> findById(Long id);
     @Query("SELECT s FROM Student s JOIN s.user u WHERE u.deletedAt IS NULL")
     Page<Student> findAllActiveStudents(Pageable pages);
 

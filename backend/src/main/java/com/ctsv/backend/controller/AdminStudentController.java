@@ -3,9 +3,13 @@ package com.ctsv.backend.controller;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
 import com.ctsv.backend.dto.request.StudentUpdateRequest;
 import com.ctsv.backend.dto.response.ProfileResponse;
+import com.ctsv.backend.entity.Student;
+import com.ctsv.backend.repository.StudentRepository;
+import com.ctsv.backend.service.QRCodeService;
 import com.ctsv.backend.service.StudentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +25,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AdminStudentController {
     private final StudentService studentService;
+
     private Map<String, String> createErrorBody(String message) {
         Map<String, String> errorMap = new HashMap<>();
         errorMap.put("status", "error");
@@ -149,4 +154,5 @@ public class AdminStudentController {
                 return ResponseEntity.status(404).body(Map.of("status", "notFound", "message", "Tài khoản không tồn tại trên hệ thống"));
         }
     }
+
 }

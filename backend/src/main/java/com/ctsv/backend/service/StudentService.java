@@ -1,5 +1,6 @@
 package com.ctsv.backend.service;
 
+import com.ctsv.backend.dto.request.StudentUpdateProfileRequest;
 import com.ctsv.backend.dto.request.StudentUpdateRequest;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
 import com.ctsv.backend.dto.response.ProfileResponse;
@@ -44,6 +45,8 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Iterator;
 import java.util.List;
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class StudentService {
@@ -93,7 +96,7 @@ public class StudentService {
         newStudent.setClassCode(schoolClass.getClassCode());
         newStudent.setClassId(schoolClass);
         newStudent.setAcademicStatus(Student.AcademicStatus.STUDYING);
-
+        newStudent.setQrToken(UUID.randomUUID().toString());
         studentRepository.save(newStudent);
     }
     @Transactional
@@ -190,6 +193,7 @@ public class StudentService {
                 student.getId(),
                 student.getStudentCode(),
                 student.getClassCode(),
+                student.getQrToken(),
                 student.getAcademicStatus(),
                 user.getEmail(),
                 user.getFullName(),
@@ -231,6 +235,32 @@ public class StudentService {
         String username=extractUsername(authentication);
         Student student=fetchStudentProfile(username);
         return convertToProfileResponse(student);
+    }
+    @Transactional
+    public void updateOwnProfile(StudentUpdateProfileRequest request) {
+        Authentication authentication = checkAuthentication();
+        String username = extractUsername(authentication);
+        Student student = fetchStudentProfile(username);
+        User user = student.getUser();
+
+        if (request.getFullName() != null) {
+            user.setFullName(request.getFullName());
+        }
+        if (request.getPhone() != null) {
+            user.setPhone(request.getPhone());
+        }
+        if (request.getBirthDate() != null) {
+            user.setBirthDate(request.getBirthDate());
+        }
+        if (request.getGender() != null) {
+            try {
+                user.setGender(User.Gender.valueOf(request.getGender().toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Giới tính không hợp lệ");
+            }
+        }
+
+        userRepository.save(user);
     }
     @Transactional
     public Page<ProfileResponse> getAllStudents(int page, int size){

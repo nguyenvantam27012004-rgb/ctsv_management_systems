@@ -26,12 +26,12 @@ const model = ref([
             {
                 label: 'Khoa',
                 icon: 'pi pi-fw pi-building',
-                to: '/admin/faculty' 
+                to: '/admin/faculty'
             },
             {
                 label: 'Lớp',
                 icon: 'pi pi-fw pi-table',
-                to: '/admin/classes' 
+                to: '/admin/classes'
             },
             {
                 label: 'Input',
@@ -108,6 +108,30 @@ const model = ref([
                 label: 'Misc',
                 icon: 'pi pi-fw pi-circle',
                 to: '/admin/misc'
+            }
+        ]
+    },
+    {
+        label: 'Event Management',
+        path: '/admin',
+        items:
+        [
+            {
+                label: 'Crud',
+                icon: 'pi pi-fw pi-pencil',
+                to: '/admin/events'
+            }
+        ]
+    },
+    {
+        label: 'Staff Management',
+        path: '/admin',
+        items:
+        [
+            {
+                label: 'Staff',
+                icon: 'pi pi-fw pi-pencil',
+                to: '/admin/staff'
             }
         ]
     },

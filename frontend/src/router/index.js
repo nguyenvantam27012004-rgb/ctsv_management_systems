@@ -1,6 +1,7 @@
 import AppLayout from '@/layout/AppLayout.vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import SV_Layout from '@/layout/Student/S_Layout.vue';
+import Staff_Layout from '@/layout/Staff/Staff_Layout.vue';
 const router = createRouter({
     history: createWebHistory(),
     routes: [
@@ -18,6 +19,18 @@ const router = createRouter({
             path: '/login',
             name: 'login',
             component: () => import('@/views/pages/auth/Login.vue')
+        },
+        {
+            path: '/staff',
+            component: Staff_Layout,
+            meta: { requiresAuth: true },
+            children: [
+                {
+                    path: 'dashboard',
+                    name: 'dashboard_Staff',
+                    component: () => import('@/views/staff/Dashboard_Staff.vue')
+                },
+            ]
         },
         {
             path: '/student',
@@ -91,6 +104,11 @@ const router = createRouter({
                     path: 'list',
                     name: 'list',
                     component: () => import('@/views/uikit/ListDoc.vue')
+                },
+                {
+                    path: 'staff',
+                    name: 'staff',
+                    component: () => import('@/views/pages/Crud_Staff.vue')
                 },
                 {
                     path: 'notifications',
@@ -192,8 +210,13 @@ router.beforeEach((to, from, next) => {
         if (to.path.startsWith('/admin') && role !== 'ADMIN') {
             return next({ name: 'accessDenied' });
         }
+
         if (to.path.startsWith('/student') && role !== 'STUDENT') {
-            return next({ name: 'admin-dashboard' });
+            return next({ name: 'accessDenied' });
+        }
+
+        if (to.path.startsWith('/staff') && role !== 'STAFF') {
+            return next({ name: 'accessDenied' });
         }
     }
 

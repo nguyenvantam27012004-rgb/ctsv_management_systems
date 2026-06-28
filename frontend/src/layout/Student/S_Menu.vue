@@ -14,7 +14,7 @@ const model = ref([
         ]
     },
     {
-        label: 'Auth',
+        label: 'Personal',
         icon: 'pi pi-fw pi-user',
         path: '/student',
         items: [
@@ -22,6 +22,11 @@ const model = ref([
                 label: 'Information',
                 icon: 'pi pi-fw pi-id-card',
                 to: '/student/profile'
+            },
+              {
+                label: 'My Events',
+                icon: 'pi pi-fw pi-calendar',
+                to: '/student/myevents'
             },
             {
                 label: 'Register Activity',
