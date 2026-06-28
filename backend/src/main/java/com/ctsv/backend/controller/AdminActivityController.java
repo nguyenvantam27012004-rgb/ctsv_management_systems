@@ -1,6 +1,7 @@
 package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.request.ActivityRequest;
+import com.ctsv.backend.dto.request.LeaderRequest;
 import com.ctsv.backend.dto.response.ActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
 import com.ctsv.backend.entity.User;
@@ -23,20 +24,23 @@ import java.util.Map;
 public class AdminActivityController {
     private final ActivityService activityService;
     private final UserRepository userRepository;
+
     private Map<String, String> createErrorBody(String message) {
         Map<String, String> errorMap = new HashMap<>();
         errorMap.put("status", "error");
         errorMap.put("message", message);
         return errorMap;
     }
+
     @GetMapping
     public ResponseEntity<Page<ActivityResponse>> getAllActivities(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(activityService.getAllActivities(page, size));
     }
+
     @PostMapping("/create")
-    public ResponseEntity<?>createActivity (@RequestBody ActivityRequest request){
+    public ResponseEntity<?> createActivity(@RequestBody ActivityRequest request) {
         try {
             String username = SecurityContextHolder.getContext().getAuthentication().getName();
             User admin = userRepository.findByUsername(username)
@@ -47,6 +51,7 @@ public class AdminActivityController {
             return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
         }
     }
+
     @PutMapping("/update/{id}")
     public ResponseEntity<?> updateActivity(@PathVariable Long id, @RequestBody ActivityRequest request) {
         try {
@@ -56,6 +61,7 @@ public class AdminActivityController {
             return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
         }
     }
+
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<?> deleteActivity(@PathVariable Long id) {
         try {
@@ -65,11 +71,39 @@ public class AdminActivityController {
             return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
         }
     }
+
     @GetMapping("/{activityId}/registrations/students")
     public ResponseEntity<Page<RegistrationDetailResponse>> getStudentRegistrations(
             @PathVariable Long activityId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(activityService.getRegistrationsByActivityId(activityId, page, size));
+    }
+
+    @PostMapping("/{activityId}/assign-leader")
+    public ResponseEntity<?> assignLeader(
+            @PathVariable Long activityId,
+            @RequestBody LeaderRequest request) {
+        try {
+            activityService.assignLeader(activityId, request);
+
+            // Trả về thông báo thành công cho Admin
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "Phân công Nhóm trưởng thành công"
+            ));
+        } catch (RuntimeException e) {
+            // Trả về thông báo lỗi nếu gặp ngoại lệ (Staff hủy ca, lỗi dữ liệu,...)
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", e.getMessage()
+            ));
+        } catch (Exception e) {
+            // Xử lý lỗi hệ thống (Ngoại lệ 3)
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "success", false,
+                    "message", "Đã có lỗi hệ thống xảy ra. Vui lòng thử lại sau."
+            ));
+        }
     }
 }

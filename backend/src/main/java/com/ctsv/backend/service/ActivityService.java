@@ -1,12 +1,17 @@
 package com.ctsv.backend.service;
 
 import com.ctsv.backend.dto.request.ActivityRequest;
+import com.ctsv.backend.dto.request.LeaderRequest;
 import com.ctsv.backend.dto.response.ActivityResponse;
+import com.ctsv.backend.dto.response.MyActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
 import com.ctsv.backend.entity.Activity;
 import com.ctsv.backend.entity.ActivityRegistration;
+import com.ctsv.backend.entity.Staff;
+import com.ctsv.backend.entity.Student;
 import com.ctsv.backend.repository.ActivityRegistrationRepository;
 import com.ctsv.backend.repository.ActivityRepository;
+import com.ctsv.backend.repository.StaffRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -25,6 +30,7 @@ import java.util.UUID;
 public class ActivityService {
     private final ActivityRepository activityRepository;
     private final ActivityRegistrationRepository activityRegistrationRepository;
+    private final StaffRepository staffRepository;
 
     public ActivityResponse mapToActivityResponse(Activity activity) {
         ActivityResponse response = new ActivityResponse();
@@ -165,14 +171,17 @@ public class ActivityService {
             throw new IllegalArgumentException("Đã quá hạn đăng ký");
         }
         ActivityRegistration registration = new ActivityRegistration();
-        registration.setActivityId(activityId);
+        registration.setActivity(activity);
         registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.REGISTERED);
         if ("STAFF".equals(role)) {
-            if (activityRegistrationRepository.countStaffsByActivityId(activityId) >= activity.getMaxStaffParticipants()) {
+            int maxStaff = activity.getMaxStaffParticipants() != null ? activity.getMaxStaffParticipants() : 0;
+            if (activityRegistrationRepository.countStaffsByActivityId(activityId) >= maxStaff) {
                 throw new IllegalArgumentException("Đã đủ số lượng Staff");
             }
-            registration.setMemberId(userId);
-            registration.setLeaderId(null);
+            Staff staff=new Staff();
+            staff.setId(userId);
+            registration.setMember(staff);
+            registration.setLeader(null);
             if (activityRegistrationRepository.existsByActivityIdAndStaffId(activityId, userId)) {
                 throw new IllegalArgumentException("Bạn đã đăng ký rồi");
             }
@@ -180,7 +189,10 @@ public class ActivityService {
             if (activityRegistrationRepository.countStudentsByActivityId(activityId) >= activity.getMaxParticipants()) {
                 throw new IllegalArgumentException("Đã đủ số lượng sinh viên");
             }
-            registration.setStudentId(userId);
+            Student student=new Student();
+            student.setId(userId);
+            registration.setStudent(student);
+
             if (activityRegistrationRepository.existsByActivityIdAndStudentId(activityId, userId)) {
                 throw new IllegalArgumentException("Bạn đã đăng ký rồi");
             }
@@ -193,5 +205,46 @@ public class ActivityService {
     public Page<RegistrationDetailResponse> getRegistrationsByActivityId(Long activityId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("registrationTime").descending());
         return activityRegistrationRepository.findDetailsByActivityId(activityId, pageable);
+    }
+    @Transactional
+    public List<MyActivityResponse> getMyActivitiesForStaff(Long staffId) {
+
+        return activityRegistrationRepository.findMyActivitiesAsStaff(staffId);
+    }
+    @Transactional
+    public List<MyActivityResponse> getMyActivitiesForStudent(Long studentId) {
+        // Truy xuất cơ sở dữ liệu để lấy danh sách sự kiện đã đăng ký của Sinh viên
+        return activityRegistrationRepository.findMyActivitiesAsStudent(studentId);
+    }
+
+    @Transactional
+    public void assignLeader(Long activityId, LeaderRequest request) {
+        Staff leaderStaff = staffRepository.findById(request.getTargetStaffId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy Staff mục tiêu."));
+
+        ActivityRegistration leaderRegistration = activityRegistrationRepository
+                .findByActivityIdAndMemberIdAndAttendanceStatus(
+                        activityId,
+                        request.getTargetStaffId(),
+                        ActivityRegistration.AttendanceStatus.REGISTERED
+                )
+                .orElseThrow(() -> new RuntimeException("Thao tác thất bại. Nhân sự này không còn trong danh sách đăng ký của sự kiện."));
+
+        List<ActivityRegistration> memberRegistrations = activityRegistrationRepository
+                .findAllByActivityIdAndMemberIdInAndAttendanceStatus(
+                        activityId,
+                        request.getMemberIds(),
+                        ActivityRegistration.AttendanceStatus.REGISTERED
+                );
+
+        if (memberRegistrations.isEmpty()) {
+            throw new RuntimeException("Không có thành viên nào hợp lệ để phân công.");
+        }
+
+        for (ActivityRegistration registration : memberRegistrations) {
+            registration.setLeader(leaderStaff);
+        }
+        activityRegistrationRepository.saveAll(memberRegistrations);
+
     }
 }

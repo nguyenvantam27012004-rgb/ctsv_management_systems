@@ -17,17 +17,22 @@ public class ActivityRegistration {
     @Column(name = "id")
     private Long id;
 
-    @Column(name = "leader_id")
-    private Long leaderId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "leader_id")
+    private Staff leader;
 
-    @Column(name = "member_id")
-    private Long memberId;
 
-    @Column(name = "activity_id")
-    private Long activityId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id")
+    private Staff member;
 
-    @Column(name = "student_id")
-    private Long studentId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "activity_id", nullable = false)
+    private Activity activity;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_id")
+    private Student student;
 
     @Column(name = "registration_time")
     private LocalDateTime registrationTime;

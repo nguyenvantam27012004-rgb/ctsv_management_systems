@@ -1,8 +1,11 @@
 package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.response.ActivityResponse;
+import com.ctsv.backend.dto.response.MyActivityResponse;
 import com.ctsv.backend.entity.ActivityRegistration;
+import com.ctsv.backend.entity.Student;
 import com.ctsv.backend.entity.User;
+import com.ctsv.backend.repository.StudentRepository;
 import com.ctsv.backend.repository.UserRepository;
 import com.ctsv.backend.service.ActivityService;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -20,6 +24,7 @@ import java.util.Map;
 public class StudentActivityController {
     private final ActivityService activityService;
     private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
     @GetMapping
     public ResponseEntity<Page<ActivityResponse>> getAvailableActivities(
             @RequestParam(defaultValue = "0") int page,
@@ -36,14 +41,20 @@ public class StudentActivityController {
                     ? "STAFF" : "STUDENT";
             User user = userRepository.findByUsername(username)
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin người dùng"));
-            ActivityRegistration registration = activityService.registerActivity(activityId, user.getId(), role);
+            Student student = studentRepository.findByUser_Id(user.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Tài khoản này không phải là Sinh viên!"));
+            activityService.registerActivity(activityId, student.getId(), role);
             return ResponseEntity.ok(Map.of(
                     "status", "success",
-                    "message", "Đăng ký tham gia thành công!",
-                    "data", registration
+                    "message", "Đăng ký tham gia thành công!"
             ));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
         }
+    }
+    @GetMapping("/{studentId}")
+    public ResponseEntity<List<MyActivityResponse>> getMyActivitiesForStudent(@PathVariable Long studentId) {
+        List<MyActivityResponse> activities = activityService.getMyActivitiesForStudent(studentId);
+        return ResponseEntity.ok(activities);
     }
 }

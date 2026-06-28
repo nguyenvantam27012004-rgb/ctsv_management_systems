@@ -17,4 +17,6 @@ public interface StaffRepository extends JpaRepository<Staff,Long> {
     String findMaxStaffCodeByPrefix(@Param("prefix") String prefix);
     @Query("SELECT u FROM User u WHERE u.deletedAt IS NULL")
     List<User> findAllActiveUsers();
+
+    Optional<Staff> findByUser_Id(Long userId);
 }
