@@ -2,6 +2,7 @@ package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.request.ActivityRequest;
 import com.ctsv.backend.dto.response.ActivityResponse;
+import com.ctsv.backend.dto.response.RegistrationDetailResponse;
 import com.ctsv.backend.entity.User;
 import com.ctsv.backend.repository.UserRepository;
 import com.ctsv.backend.service.ActivityService;
@@ -12,13 +13,13 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/admin/activities")
 @RequiredArgsConstructor
 @CrossOrigin(origins = "*")
-
 public class AdminActivityController {
     private final ActivityService activityService;
     private final UserRepository userRepository;
@@ -64,5 +65,11 @@ public class AdminActivityController {
             return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
         }
     }
-
+    @GetMapping("/{activityId}/registrations/students")
+    public ResponseEntity<Page<RegistrationDetailResponse>> getStudentRegistrations(
+            @PathVariable Long activityId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(activityService.getRegistrationsByActivityId(activityId, page, size));
+    }
 }

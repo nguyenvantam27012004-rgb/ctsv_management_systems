@@ -14,6 +14,12 @@ const isEditing = ref(false);
 const editId = ref(null);
 const errors = ref({});
 const toast = useToast();
+const displayListModal = ref(false);
+const registeredStudents = ref([]);
+const modalHeader = ref('');
+const totalRegistrationRecords = ref(0);
+const currentActivityId = ref(null); 
+const currentType = ref('STUDENT');
 const newActivity = ref({
     title: '',
     bannerImage: '',
@@ -52,6 +58,35 @@ const getStatusBadge = (status) => {
         case 'REGISTRATION_CLOSED': return { label: 'Đóng đăng ký', class: 'bg-orange-100 text-orange-700' };
         default: return { label: status, class: 'bg-surface-100' };
     }
+};
+const openRegistrationsModal = async (activityId, type,page = 0, size = 10) => {
+    loading.value = true;
+    currentActivityId.value = activityId;
+    currentType.value = type;
+    const url = type === 'STUDENT' 
+        ? `http://localhost:8080/admin/activities/${activityId}/registrations/students` 
+        : `http://localhost:8080/admin/activities/${activityId}/registrations/staffs`;
+
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(url, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (response.ok) {
+            const data = await response.json();
+            registeredStudents.value = data.content; 
+            totalRegistrationRecords.value = data.totalElements;
+            modalHeader.value = type === 'STUDENT' ? 'Danh sách Sinh viên' : 'Danh sách Staff';
+            displayListModal.value = true;
+        }
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải danh sách' });
+    } finally {
+        loading.value = false;
+    }
+};
+const onRegistrationPageChange = (event) => {
+    openRegistrationsModal(currentActivityId.value, currentType.value, event.page, event.rows);
 };
 let refreshInterval;
 onMounted(() => {
@@ -198,42 +233,50 @@ const validateForm = () => {
         </div>
 
         <DataView v-if="layout === 'grid'" lazy :value="activities" layout="grid" paginator :rows="rowsPerPage" :totalRecords="totalRecords" @page="onPageChange">
-            <template #grid="slotProps">
-                <div class="grid grid-cols-12 gap-4 p-2 w-full text-left"> 
-                    <div v-for="(item, index) in slotProps.items" :key="index" class="col-span-12 sm:col-span-6 lg:col-span-4">
-                        <div :class="{'opacity-50 grayscale': item.status === 'CANCELLED'}">
-                            <div class="card border-1 surface-border p-3 border-round shadow-1 h-full flex flex-col justify-between">
-                                <div>
-                                    <img :src="item.bannerImage || 'https://via.placeholder.com/400x200'" class="w-full h-10rem object-cover border-round mb-2" />
-                                    <div class="text-xl font-bold mt-2">{{ item.title }}</div>
-                                    <div class="mb-2">
-                                        <span :class="['px-2 py-1 rounded text-[10px] font-bold uppercase', getStatusBadge(item.status).class]">
-                                            {{ getStatusBadge(item.status).label }}
-                                        </span>
+                <template #grid="slotProps">
+                    <div class="grid grid-cols-12 gap-4 p-2 w-full text-left"> 
+                        <div v-for="(item, index) in slotProps.items" :key="index" class="col-span-12 sm:col-span-6 lg:col-span-4 flex">
+                            <div :class="{'opacity-50 grayscale': item.status === 'CANCELLED'}">
+                                <div class="card border-1 surface-border p-3 border-round shadow-1 h-full flex flex-col justify-between">
+                                    <div class="flex-1">
+                                        <img :src="item.bannerImage || 'https://via.placeholder.com/400x200'" class="w-full h-10rem object-cover border-round mb-2" />
+                                        <div class="text-xl font-bold mt-2">{{ item.title }}</div>
+                                        <div class="mb-2">
+                                            <span :class="['px-2 py-1 rounded text-[10px] font-bold uppercase', getStatusBadge(item.status).class]">
+                                                {{ getStatusBadge(item.status).label }}
+                                            </span>
+                                        </div>
+                                        <div class="text-sm text-surface-500 my-1"><i class="pi pi-map-marker mr-1"></i> {{ item.location }}</div>
+                                        <div class="text-sm"><i class="pi pi-calendar mr-1"></i> Bắt Đầu: {{ new Date(item.startTime).toLocaleString() }}</div>
+                                        <div class="text-sm"><i class="pi pi-calendar mr-1"></i> Kết Thúc: {{ new Date(item.endTime).toLocaleString() }}</div>
+                                        <div class="text-sm font-semibold mt-1 text-red-500"><i class="pi pi-clock mr-1"></i> Hạn Đăng Kí: {{ new Date(item.registrationDeadline).toLocaleString() }}</div>
                                     </div>
-                                    <div class="text-sm text-surface-500 my-1"><i class="pi pi-map-marker mr-1"></i> {{ item.location }}</div>
-                                    <div class="text-sm"><i class="pi pi-calendar mr-1"></i> Bắt Đầu: {{ new Date(item.startTime).toLocaleString() }}</div>
-                                    <div class="text-sm"><i class="pi pi-calendar mr-1"></i> Kết Thúc: {{ new Date(item.endTime).toLocaleString() }}</div>
-                                    <div class="text-sm font-semibold mt-1 text-red-500"><i class="pi pi-clock mr-1"></i> Hạn Đăng Kí: {{ new Date(item.registrationDeadline).toLocaleString() }}</div>
-                                </div>
-                                
-                                <div class="mt-auto">
-                                    <div class="flex justify-between mt-2 border-top-1 surface-border pt-2 gap-2">
-                                        <div class="w-full"><span class="text-green-600 block text-xs font-bold">Sinh Viên: {{ item.currentParticipants }}/{{ item.maxParticipants }}</span></div>
-                                        <div class="w-full"><span class="text-blue-600 block text-xs font-bold">Tình Nguyện Viên: {{ item.staffCount }}/{{ item.maxStaffParticipants }}</span></div>
-                                    </div>
+                                    
+                                    <div class="mt-auto">
+                                        <div class="flex justify-between mt-2 border-top-1 surface-border pt-2 gap-2">
+                                            <div class="w-full"><span class="text-green-600 block text-xs font-bold">Sinh Viên: {{ item.currentParticipants }}/{{ item.maxParticipants }}</span></div>
+                                            <div class="w-full"><span class="text-blue-600 block text-xs font-bold">Tình Nguyện Viên: {{ item.staffCount }}/{{ item.maxStaffParticipants }}</span></div>
+                                        </div>
 
-                                    <div class="flex gap-2 mt-3">
-                                        <Button icon="pi pi-pencil" outlined size="small" :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" @click="openEditModal(item)" />
-                                        <Button icon="pi pi-trash" outlined severity="danger" size="small" :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" @click="deleteActivity(item.id)" />
+                                        <div class="flex gap-2 mt-3">
+                                            <Button icon="pi pi-pencil" outlined size="small" 
+                                                    :disabled="item.status === 'COMPLETED' || item.status === 'CANCELLED'" 
+                                                    @click="openEditModal(item)" />
+                                            <Button icon="pi pi-trash" outlined severity="danger" size="small" 
+                                                    :disabled="item.status === 'COMPLETED' || item.status === 'CANCELLED'" 
+                                                    @click="deleteActivity(item.id)" />
+                                            
+                                            <Button icon="pi pi-users" outlined severity="success" size="small" 
+                                                    @click="openRegistrationsModal(item.id, 'STUDENT')" title="Danh sách SV" />
+                                            <Button icon="pi pi-briefcase" outlined severity="info" size="small" 
+                                                    @click="openRegistrationsModal(item.id, 'STAFF')" title="Danh sách Staff" />
+                                        </div>
                                     </div>
                                 </div>
-
                             </div>
                         </div>
                     </div>
-                </div>
-            </template>
+                </template>
         </DataView>
 
         <DataTable v-else :value="activities" paginator :rows="rowsPerPage" :totalRecords="totalRecords" @page="onPageChange" responsiveLayout="scroll">
@@ -291,12 +334,19 @@ const validateForm = () => {
                     </div>
                 </template>
             </Column>
-
-            <Column header="Thao tác" class="text-center w-[120px]">
+           <Column header="Thao tác" class="text-center w-[120px]">
                 <template #body="s">
                     <div class="flex gap-2 justify-center">
-                        <Button icon="pi pi-pencil" outlined size="small" :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" @click="openEditModal(s.data)" />
-                        <Button icon="pi pi-trash" outlined severity="danger" size="small" :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" @click="deleteActivity(s.data.id)" />
+                        <Button icon="pi pi-pencil" outlined size="small" 
+                                :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" 
+                                @click="openEditModal(s.data)" />
+                        <Button icon="pi pi-trash" outlined severity="danger" size="small" 
+                                :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" 
+                                @click="deleteActivity(s.data.id)" />
+                        <Button icon="pi pi-users" severity="success" outlined 
+                                @click="openRegistrationsModal(s.data.id, 'STUDENT')" title="SV" />
+                        <Button icon="pi pi-briefcase" severity="info" outlined 
+                                @click="openRegistrationsModal(s.data.id, 'STAFF')" title="Staff" />
                     </div>
                 </template>
             </Column>
@@ -369,15 +419,29 @@ const validateForm = () => {
                         <InputNumber v-model="newActivity.maxStaffParticipants" :min="0" placeholder="Mặc định: 10" class="w-full" fluid />
                     </div>
                 </div>
-
             </div>
-
             <template #footer>
                 <div class="flex justify-end gap-2 mt-4 pt-2 border-t border-surface">
                     <Button label="Hủy bỏ" icon="pi pi-times" text severity="secondary" @click="displayModal = false" :disabled="loading" />
                     <Button :label="isEditing ? 'Cập nhật ngay' : 'Đăng tải hệ thống'" icon="pi pi-cloud-upload" class="bg-blue-600 text-white border-none hover:bg-blue-700" @click="handleSave" :loading="loading" />
                 </div>
             </template>
+        </Dialog>
+        <Dialog v-model:visible="displayListModal" :header="modalHeader" modal class="w-[80vw]" appendTo="body">
+                <DataTable :value="registeredStudents" lazy paginator :rows="10" :totalRecords="totalRegistrationRecords" @page="onRegistrationPageChange">
+                    <Column field="studentCode" header="Mã SV/Staff"></Column>
+                    <Column field="fullName" header="Họ tên"></Column>
+                    <Column field="classCode" header="Lớp"></Column>
+                    <Column field="gender" header="Giới tính"></Column>
+                    <Column field="email" header="Email"></Column>
+                    <Column field="birthDate" header="Ngày sinh"></Column>
+                    <Column field="registrationTime" header="Thời gian ĐK">
+                        <template #body="s">
+                            {{ new Date(s.data.registrationTime).toLocaleString('vi-VN') }}
+                        </template>
+                    </Column>
+                    <Column field="attendanceStatus" header="Trạng thái"></Column>
+                </DataTable>
         </Dialog>
     </div>
 </template>

@@ -2,6 +2,7 @@ package com.ctsv.backend.service;
 
 import com.ctsv.backend.dto.request.ActivityRequest;
 import com.ctsv.backend.dto.response.ActivityResponse;
+import com.ctsv.backend.dto.response.RegistrationDetailResponse;
 import com.ctsv.backend.entity.Activity;
 import com.ctsv.backend.entity.ActivityRegistration;
 import com.ctsv.backend.repository.ActivityRegistrationRepository;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -77,9 +79,7 @@ public class ActivityService {
         if (end.isBefore(start)) {
             throw new IllegalArgumentException("Thời gian kết thúc sự kiện phải diễn ra sau thời gian bắt đầu.");
         }
-
     }
-
     @Transactional
     public Page<ActivityResponse> getAllActivities(int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
@@ -189,5 +189,9 @@ public class ActivityService {
             throw new IllegalArgumentException("Vai trò không hợp lệ");
         }
         return activityRegistrationRepository.save(registration);
+    }
+    public Page<RegistrationDetailResponse> getRegistrationsByActivityId(Long activityId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("registrationTime").descending());
+        return activityRegistrationRepository.findDetailsByActivityId(activityId, pageable);
     }
 }

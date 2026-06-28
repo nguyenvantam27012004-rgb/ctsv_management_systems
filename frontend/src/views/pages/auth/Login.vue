@@ -3,22 +3,24 @@
 import img  from '@/assets/images/logo.png';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-
+import ForgotPasswordDialog from '@/views/pages/auth/ForgotPasswordDialog.vue';
+const showForgot = ref(false);
 const router = useRouter();
-
+const forgotDialogRef = ref(null);
 const username = ref('');
 const password = ref('');
 const checked = ref(false);
 const errorMessage = ref('');
+const openForgotDialog = () => {
+    showForgot.value = true;
+};
 const handleLogin = async () => {
     if (!username.value || !password.value) {
         errorMessage.value = 'Vui lòng nhập đầy đủ tài khoản và mật khẩu';
         return;
     }
-
     try {
-        errorMessage.value = '';
-        
+        errorMessage.value = '';   
         const response = await fetch('http://localhost:8080/auth/login', {
             method: 'POST',
             headers: {
@@ -91,8 +93,9 @@ const handleLogin = async () => {
                                 <Checkbox v-model="checked" id="rememberme1" binary class="mr-2"></Checkbox>
                                 <label for="rememberme1">Remember me</label>
                             </div>
-                            <span class="font-medium no-underline ml-2 text-right cursor-pointer text-primary">Forgot password?</span>
+                            <span class="font-medium no-underline ml-2 text-right cursor-pointer text-primary" @click="showForgot = true">Forgot password?</span>
                         </div>
+                        <ForgotPasswordDialog v-model:visible="showForgot" />
                         <Button label="Sign In" class="w-full" @click="handleLogin"></Button>
                     </div>
                 </div>
@@ -104,11 +107,8 @@ const handleLogin = async () => {
             <div
                 v-animateonscroll="{ enterClass: 'animate-enter fade-in-10 slide-in-from-l-8 animate-duration-1000', leaveClass: 'animate-leave fade-out-0' }"
                 class="card flex justify-center w-full max-w-none
-            >
-                 bg-surface-100"
-            >
+                 bg-surface-100">
                     <img src="@/assets/images/school.jpg" alt="image" width="1000" />
-
             </div>
             <div v-animateonscroll="{ enterClass: 'animate-enter fade-in-10 slide-in-from-l-8 animate-duration-1000', leaveClass: 'animate-leave fade-out-0' }"
                 class="flex flex-col border border-surface shadow-lg justify-center items-center max-w-80 rounded-2xl p-8 gap-4 bg-white">
