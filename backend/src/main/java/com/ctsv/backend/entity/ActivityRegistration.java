@@ -17,16 +17,16 @@ public class ActivityRegistration {
     @Column(name = "id")
     private Long id;
 
-    @Column(name = "leader_id", nullable = false)
+    @Column(name = "leader_id")
     private Long leaderId;
 
-    @Column(name = "member_id", nullable = false)
+    @Column(name = "member_id")
     private Long memberId;
 
-    @Column(name = "activity_id", nullable = false)
+    @Column(name = "activity_id")
     private Long activityId;
 
-    @Column(name = "student_id", nullable = false)
+    @Column(name = "student_id")
     private Long studentId;
 
     @Column(name = "registration_time")

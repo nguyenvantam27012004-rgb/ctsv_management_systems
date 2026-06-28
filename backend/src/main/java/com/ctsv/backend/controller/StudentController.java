@@ -1,5 +1,6 @@
 package com.ctsv.backend.controller;
 
+import com.ctsv.backend.dto.request.StudentUpdateProfileRequest;
 import com.ctsv.backend.dto.response.NotificationResponse;
 import com.ctsv.backend.dto.response.ProfileResponse;
 import com.ctsv.backend.entity.Student;
@@ -34,7 +35,7 @@ public class StudentController {
         errorMap.put("message", message);
         return errorMap;
     }
-    private final StudentService studentService;
+
     private final NotificationService notificationService;
 
     @GetMapping("/profile")
@@ -64,7 +65,6 @@ public class StudentController {
     public ResponseEntity<?> updateMyProfile(@RequestBody StudentUpdateProfileRequest request) {
         try {
             studentService.updateOwnProfile(request);
-
             Map<String, Object> successMap = new HashMap<>();
             successMap.put("status", "success");
             successMap.put("message", "Cập nhật thông tin cá nhân thành công!");
