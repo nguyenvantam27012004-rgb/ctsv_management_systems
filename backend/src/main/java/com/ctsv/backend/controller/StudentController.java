@@ -80,7 +80,6 @@ public class StudentController {
     public ResponseEntity<Page<NotificationResponse>> getStudentNotifications(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "6") int size) {
-
         Page<NotificationResponse> notificationsPage = notificationService.findNotificationsForStudent(page, size);
         return ResponseEntity.ok(notificationsPage);
     }

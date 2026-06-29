@@ -52,9 +52,14 @@ public class StudentActivityController {
             return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
         }
     }
-    @GetMapping("/{studentId}")
-    public ResponseEntity<List<MyActivityResponse>> getMyActivitiesForStudent(@PathVariable Long studentId) {
-        List<MyActivityResponse> activities = activityService.getMyActivitiesForStudent(studentId);
+    @GetMapping("/my-registrations")
+    public ResponseEntity<List<MyActivityResponse>> getMyActivitiesForStudent() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin người dùng"));
+        Student student = studentRepository.findByUser_Id(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Tài khoản này không phải là Sinh viên!"));
+        List<MyActivityResponse> activities = activityService.getMyActivitiesForStudent(student.getId());
         return ResponseEntity.ok(activities);
     }
 }

@@ -116,8 +116,8 @@ const router = createRouter({
                     component: () => import('@/views/uikit/NotificationList.vue')
                 },
                  {
-                    path: 'activities',
-                    name: 'activities',
+                    path: 'events',
+                    name: 'events',
                     component: () => import('@/views/uikit/ActivityList.vue')
                 },
                 {

@@ -23,11 +23,6 @@ const model = ref([
                 icon: 'pi pi-fw pi-id-card',
                 to: '/student/profile'
             },
-              {
-                label: 'My Events',
-                icon: 'pi pi-fw pi-calendar',
-                to: '/student/myevents'
-            },
             {
                 label: 'Register Activity',
                 icon: 'pi pi-fw pi-id-card',

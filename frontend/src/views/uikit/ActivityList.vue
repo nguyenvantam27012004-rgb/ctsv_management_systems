@@ -88,6 +88,36 @@ const openRegistrationsModal = async (activityId, type,page = 0, size = 10) => {
 const onRegistrationPageChange = (event) => {
     openRegistrationsModal(currentActivityId.value, currentType.value, event.page, event.rows);
 };
+const assignLeader = async (targetStaffId) => {
+    if (!confirm("Xác nhận phân công Staff này làm Nhóm trưởng (Leader)?")) return;
+    loading.value = true;
+    try {
+        const token = localStorage.getItem('token');
+        const allMemberIds = registeredStudents.value.map(s => s.staffId); 
+        
+        const payload = {
+            targetStaffId: targetStaffId,
+            memberIds: allMemberIds
+        };
+
+        const response = await fetch(`http://localhost:8080/admin/activities/${currentActivityId.value}/assign-leader`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (response.ok && result.success) {
+            toast.add({ severity: 'success', summary: 'Thành công', detail: result.message });
+            openRegistrationsModal(currentActivityId.value, 'STAFF'); // Refresh lại danh sách
+        } else {
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: result.message || 'Phân công thất bại' });
+        }
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Kết nối máy chủ thất bại' });
+    } finally {
+        loading.value = false;
+    }
+};
 let refreshInterval;
 onMounted(() => {
     loadActivities(currentPage.value, rowsPerPage.value);
@@ -441,6 +471,15 @@ const validateForm = () => {
                         </template>
                     </Column>
                     <Column field="attendanceStatus" header="Trạng thái"></Column>
+                    <Column v-if="currentType === 'STAFF'" header="Vai trò" alignFrozen="right">
+                    <template #body="s">
+                        <span v-if="s.data.leader" class="text-green-600 font-bold px-2 py-1 bg-green-100 rounded">
+                            <i class="pi pi-star-fill"></i> Nhóm Trưởng
+                        </span>
+                        <Button v-else label="Chọn Leader" icon="pi pi-user-plus" size="small" severity="warning" outlined
+                            @click="assignLeader(s.data.staffId)" />
+                    </template>
+                </Column>
                 </DataTable>
         </Dialog>
     </div>

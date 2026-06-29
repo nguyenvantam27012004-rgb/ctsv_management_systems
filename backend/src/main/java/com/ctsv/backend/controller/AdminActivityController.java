@@ -4,6 +4,7 @@ import com.ctsv.backend.dto.request.ActivityRequest;
 import com.ctsv.backend.dto.request.LeaderRequest;
 import com.ctsv.backend.dto.response.ActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
+import com.ctsv.backend.dto.response.StaffRegistrationResponse;
 import com.ctsv.backend.entity.User;
 import com.ctsv.backend.repository.UserRepository;
 import com.ctsv.backend.service.ActivityService;
@@ -31,14 +32,12 @@ public class AdminActivityController {
         errorMap.put("message", message);
         return errorMap;
     }
-
     @GetMapping
     public ResponseEntity<Page<ActivityResponse>> getAllActivities(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(activityService.getAllActivities(page, size));
     }
-
     @PostMapping("/create")
     public ResponseEntity<?> createActivity(@RequestBody ActivityRequest request) {
         try {
@@ -71,7 +70,6 @@ public class AdminActivityController {
             return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
         }
     }
-
     @GetMapping("/{activityId}/registrations/students")
     public ResponseEntity<Page<RegistrationDetailResponse>> getStudentRegistrations(
             @PathVariable Long activityId,
@@ -79,7 +77,13 @@ public class AdminActivityController {
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(activityService.getRegistrationsByActivityId(activityId, page, size));
     }
-
+    @GetMapping("/{activityId}/registrations/staffs")
+    public ResponseEntity<Page<StaffRegistrationResponse>> getStaffRegistrations(
+            @PathVariable Long activityId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(activityService.getStaffRegistrationsByActivityId(activityId, page, size));
+    }
     @PostMapping("/{activityId}/assign-leader")
     public ResponseEntity<?> assignLeader(
             @PathVariable Long activityId,

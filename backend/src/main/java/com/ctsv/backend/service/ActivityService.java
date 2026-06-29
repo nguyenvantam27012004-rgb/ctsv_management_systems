@@ -5,6 +5,7 @@ import com.ctsv.backend.dto.request.LeaderRequest;
 import com.ctsv.backend.dto.response.ActivityResponse;
 import com.ctsv.backend.dto.response.MyActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
+import com.ctsv.backend.dto.response.StaffRegistrationResponse;
 import com.ctsv.backend.entity.Activity;
 import com.ctsv.backend.entity.ActivityRegistration;
 import com.ctsv.backend.entity.Staff;
@@ -192,7 +193,6 @@ public class ActivityService {
             Student student=new Student();
             student.setId(userId);
             registration.setStudent(student);
-
             if (activityRegistrationRepository.existsByActivityIdAndStudentId(activityId, userId)) {
                 throw new IllegalArgumentException("Bạn đã đăng ký rồi");
             }
@@ -206,6 +206,10 @@ public class ActivityService {
         Pageable pageable = PageRequest.of(page, size, Sort.by("registrationTime").descending());
         return activityRegistrationRepository.findDetailsByActivityId(activityId, pageable);
     }
+    public Page<StaffRegistrationResponse> getStaffRegistrationsByActivityId(Long activityId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("registrationTime").descending());
+        return activityRegistrationRepository.findStaffDetailsByActivityId(activityId, pageable);
+    }
     @Transactional
     public List<MyActivityResponse> getMyActivitiesForStaff(Long staffId) {
 
@@ -216,12 +220,10 @@ public class ActivityService {
         // Truy xuất cơ sở dữ liệu để lấy danh sách sự kiện đã đăng ký của Sinh viên
         return activityRegistrationRepository.findMyActivitiesAsStudent(studentId);
     }
-
     @Transactional
     public void assignLeader(Long activityId, LeaderRequest request) {
         Staff leaderStaff = staffRepository.findById(request.getTargetStaffId())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy Staff mục tiêu."));
-
         ActivityRegistration leaderRegistration = activityRegistrationRepository
                 .findByActivityIdAndMemberIdAndAttendanceStatus(
                         activityId,
@@ -229,22 +231,18 @@ public class ActivityService {
                         ActivityRegistration.AttendanceStatus.REGISTERED
                 )
                 .orElseThrow(() -> new RuntimeException("Thao tác thất bại. Nhân sự này không còn trong danh sách đăng ký của sự kiện."));
-
         List<ActivityRegistration> memberRegistrations = activityRegistrationRepository
                 .findAllByActivityIdAndMemberIdInAndAttendanceStatus(
                         activityId,
                         request.getMemberIds(),
                         ActivityRegistration.AttendanceStatus.REGISTERED
                 );
-
         if (memberRegistrations.isEmpty()) {
             throw new RuntimeException("Không có thành viên nào hợp lệ để phân công.");
         }
-
         for (ActivityRegistration registration : memberRegistrations) {
             registration.setLeader(leaderStaff);
         }
         activityRegistrationRepository.saveAll(memberRegistrations);
-
     }
 }

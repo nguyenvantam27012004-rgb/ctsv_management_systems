@@ -2,6 +2,7 @@ package com.ctsv.backend.repository;
 
 import com.ctsv.backend.dto.response.MyActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
+import com.ctsv.backend.dto.response.StaffRegistrationResponse;
 import com.ctsv.backend.entity.ActivityRegistration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -33,6 +34,14 @@ public interface ActivityRegistrationRepository extends JpaRepository<ActivityRe
             "JOIN s.user u " +
             "WHERE r.activity.id = :activityId")
     Page<RegistrationDetailResponse> findDetailsByActivityId(@Param("activityId") Long activityId, Pageable pageable);
+    @Query("SELECT new com.ctsv.backend.dto.response.StaffRegistrationResponse(" +
+            "r.id, st.id, st.staffCode, u.fullName, u.email, CAST(u.gender AS string), u.birthDate, r.registrationTime, r.attendanceStatus, " +
+            "CASE WHEN r.leader.id = st.id THEN true ELSE false END) " +
+            "FROM ActivityRegistration r " +
+            "JOIN r.member st " +
+            "JOIN st.user u " +
+            "WHERE r.activity.id = :activityId")
+    Page<StaffRegistrationResponse> findStaffDetailsByActivityId(@Param("activityId") Long activityId, Pageable pageable);
     @Query("SELECT new com.ctsv.backend.dto.response.MyActivityResponse(" +
             "ar.activity.id, ar.activity.title, ar.activity.startTime, ar.activity.endTime, ar.activity.location, ar.attendanceStatus) " +
             "FROM ActivityRegistration ar " +
@@ -47,14 +56,12 @@ public interface ActivityRegistrationRepository extends JpaRepository<ActivityRe
             "WHERE ar.student.id = :studentId " +
             "ORDER BY ar.activity.startTime ASC")
     List<MyActivityResponse> findMyActivitiesAsStudent(@Param("studentId") Long studentId);
-
     // Tìm bản ghi đăng ký của 1 Staff cụ thể trong 1 sự kiện với trạng thái nhất định
     Optional<ActivityRegistration> findByActivityIdAndMemberIdAndAttendanceStatus(
             Long activityId,
             Long memberId,
             ActivityRegistration.AttendanceStatus status
     );
-
     // Tìm danh sách đăng ký của nhiều Staff trong 1 sự kiện với trạng thái nhất định
     List<ActivityRegistration> findAllByActivityIdAndMemberIdInAndAttendanceStatus(
             Long activityId,

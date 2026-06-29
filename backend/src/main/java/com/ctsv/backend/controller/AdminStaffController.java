@@ -25,7 +25,6 @@ public class AdminStaffController {
         errorMap.put("message", message);
         return errorMap;
     }
-
     @PostMapping
     public ResponseEntity<?> addStudent(@RequestBody StaffCreateRequest request){
         try{
