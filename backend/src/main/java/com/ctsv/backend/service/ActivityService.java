@@ -268,12 +268,15 @@ public class ActivityService {
         activityRegistrationRepository.save(registration);
     }
     @Transactional
-    public void checkinStudentByInputCode(Long activityId, String studentCode) {
-
+    public void checkinStudentByInputCode(Long activityId, Long leaderStaffId, String studentCode) {
+        boolean isLeader = activityRegistrationRepository
+                .existsByActivityIdAndLeaderId(activityId, leaderStaffId);
+        if (!isLeader) {
+            throw new IllegalArgumentException("Bạn không có quyền điểm danh thủ công! Chỉ có Leader của sự kiện mới được thực hiện.");
+        }
         ActivityRegistration registration = activityRegistrationRepository
                 .findByActivityIdAndStudentStudentCode(activityId, studentCode)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin đăng ký cho mã sinh viên này!"));
-
         if (registration.getAttendanceStatus() == ActivityRegistration.AttendanceStatus.ATTENDED) {
             throw new IllegalArgumentException("Sinh viên này đã được điểm danh từ trước!");
         }

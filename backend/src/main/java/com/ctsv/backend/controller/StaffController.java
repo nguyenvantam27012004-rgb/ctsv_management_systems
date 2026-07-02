@@ -107,11 +107,16 @@ public class StaffController {
             @RequestBody Map<String, String> payload) {
         try {
             String studentCode = payload.get("studentCode");
-
             if (studentCode == null || studentCode.trim().isEmpty()) {
                 throw new IllegalArgumentException("Vui lòng nhập Mã số sinh viên.");
             }
-            activityService.checkinStudentByInputCode(activityId, studentCode);
+            var auth = SecurityContextHolder.getContext().getAuthentication();
+            String username = auth.getName();
+            User user = userRepository.findByUsername(username)
+                    .orElseThrow(() -> new IllegalArgumentException("Lỗi xác thực người dùng."));
+            Staff currentStaff = staffRepository.findByUser_Id(user.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Tài khoản không hợp lệ hoặc không phải nhân sự quản lý."));
+            activityService.checkinStudentByInputCode(activityId, currentStaff.getId(),studentCode);
             return ResponseEntity.ok(Map.of(
                     "status", "success",
                     "message", "Điểm danh thủ công thành công!"

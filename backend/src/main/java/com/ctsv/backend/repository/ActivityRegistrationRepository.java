@@ -76,4 +76,5 @@ public interface ActivityRegistrationRepository extends JpaRepository<ActivityRe
             Long memberId,
             Long leaderId
     );
+    boolean existsByActivityIdAndLeaderId(Long activityId, Long leaderId);
 }
