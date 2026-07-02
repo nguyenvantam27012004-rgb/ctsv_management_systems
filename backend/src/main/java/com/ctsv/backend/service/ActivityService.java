@@ -99,6 +99,12 @@ public class ActivityService {
         return activityRepository.findByStatusNot(Activity.ActivityStatus.CANCELLED, pageable)
                 .map(this::mapToActivityResponse);
     }
+    @Transactional
+    public Page<ActivityResponse> getActivitiesForStaff(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        return activityRepository.findByStatusNot(Activity.ActivityStatus.CANCELLED, pageable)
+                .map(this::mapToActivityResponse);
+    }
 
     @Transactional
     public ActivityResponse createActivity (ActivityRequest request, Long adminId){

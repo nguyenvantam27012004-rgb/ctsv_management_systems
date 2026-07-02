@@ -3,11 +3,21 @@ import { ref } from 'vue';
 import AppMenuItem from '../AppMenuItem.vue';
 
 const model = ref([
+      {
+        label: 'Home',
+        items: [
+            {
+                label: 'Dashboard',
+                icon: 'pi pi-fw pi-home',
+                to: '/staff'
+            }
+        ]
+    },
     {
         label: 'Events Management',
         items: [
             {
-                label: 'Events',
+                label: 'Event',
                 icon: 'pi pi-fw pi-calendar-plus',
                 to: '/staff/events'
             }
@@ -158,7 +168,7 @@ const model = ref([
                     {
                         label: 'Submenu 1.1',
                         icon: 'pi pi-fw pi-align-left',
-                        path: '/staff /hierarchy/submenu_1_1',
+                        path: '/staff/hierarchy/submenu_1_1',
                         items: [
                             {
                                 label: 'Submenu 1.1.1',

@@ -12,27 +12,46 @@ const formData = ref({});
 const showDialog = ref(false);
 const selectedUsers = ref([]);
 const isSubmit = ref(false);
+const totalRecords = ref(0);
+const lazyParams = ref({ page: 0, rows: 10 });
+const loadLazyData = async () => {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`http://localhost:8080/admin/staff/all_staff?page=${lazyParams.value.page}&size=${lazyParams.value.rows}`, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.status === 401) {
+            toast.add({ severity: 'error', summary: 'Hết phiên đăng nhập', detail: 'Vui lòng đăng nhập lại' });
+            return;
+        }
+        const data = await response.json();
+        userList.value = data.content;
+        totalRecords.value = data.totalElements;
+    } catch (error) {
+        console.error(error);
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải danh sách' });
+    }
+};
+
+const onPage = (event) => {
+    lazyParams.value = event;
+    loadLazyData();
+};
 
 const filters = ref({
     global: { value: null, matchMode: FilterMatchMode.CONTAINS }
 });
-
 const genders = ref([
     { label: 'Nam', value: 'MALE' },
     { label: 'Nữ', value: 'FEMALE' },
     { label: 'Khác', value: 'OTHER' }
 ]);
-
-// Data fake mô phỏng JSON từ API trả về
-onMounted(() => {
-    userList.value = [
-        { id: 1, username: 'tuan.dinh',msvtn:'Dh52201784' ,email: 'tuandh@gmail.com', fullName: 'Đinh Hoàng Tuấn', phone: '0987123456', gender: 'MALE', birthDate: '1998-05-12' },
-        { id: 2, username: 'ngoc_tran22', msvtn:'Dh52201785', email: 'ngoctran.dev@yahoo.com', fullName: 'Trần Bích Ngọc', phone: '0909998877', gender: 'FEMALE', birthDate: '2000-11-25' },
-        { id: 3, username: 'haile_99', msvtn:'Dh52201786', email: 'hai.le@company.vn', fullName: 'Lê Thanh Hải', phone: '0933445566', gender: 'OTHER', birthDate: '1995-02-08' }
-    ];
-});
-
-
+onMounted(() => loadLazyData());
 const getGenderLabel = (val) => genders.value.find(g => g.value === val)?.label || val;
 
 
@@ -120,42 +139,43 @@ function confirmDelete(data) {
             </template>
         </Toolbar>
 
-        <DataTable :value="userList" v-model:selection="selectedUsers" dataKey="id" :paginator="true" :rows="10" :filters="filters" class="p-datatable-sm">
-            <Column selectionMode="multiple" style="width: 3rem"></Column>
-
-            <Column field="fullName" header="Họ và tên" sortable style="min-width: 16rem">
-                <template #body="{ data }">
-                    <div class="flex items-center gap-3">
-                        <div class="flex flex-col">
-                            <span class="font-semibold text-surface-900 dark:text-surface-0">{{ data.fullName }}</span>
-                            <span class="text-sm text-surface-500">@{{ data.username }}</span>
-                        </div>
-                    </div>
-                </template>
-            </Column>
-            <Column field="msvtn" header="Mã sinh viên" style="min-width: 14rem"></Column>
-            <Column field="email" header="Email" style="min-width: 14rem"></Column>
-            <Column field="phone" header="SĐT" style="min-width: 10rem"></Column>
-
-            <Column field="gender" header="Giới tính" style="min-width: 8rem">
-                <template #body="{ data }">
-                    <Tag :value="getGenderLabel(data.gender)" :severity="data.gender === 'MALE' ? 'info' : data.gender === 'FEMALE' ? 'danger' : 'secondary'" />
-                </template>
-            </Column>
-
-            <Column field="birthDate" header="Ngày sinh" style="min-width: 10rem">
-                <template #body="{ data }">
-                    {{ data.birthDate ? data.birthDate.split('-').reverse().join('/') : '---' }}
-                </template>
-            </Column>
-
-            <Column header="Thao tác" alignFrozen="right" frozen style="min-width: 8rem">
-                <template #body="{ data }">
-                    <div class="flex gap-2">
-                        <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" />
-                    </div>
-                </template>
-            </Column>
+                <DataTable :value="userList" :lazy="true" :paginator="true" :rows="lazyParams.rows" :totalRecords="totalRecords" :first="lazyParams.first" @page="onPage" dataKey="id"class="p-datatable-sm">
+                    <Column selectionMode="multiple" style="width: 3rem"></Column>
+                    <Column field="user.fullName" header="Họ và tên" sortable style="min-width: 16rem">
+                        <template #body="{ data }">
+                            <div class="flex items-center gap-3">
+                                <div class="flex flex-col">
+                                    <span class="font-semibold text-surface-900 dark:text-surface-0">{{ data.user.fullName }}</span>
+                                    <span class="text-sm text-surface-500">@{{ data.user.username }}</span>
+                                </div>
+                            </div>
+                        </template>
+                    </Column>
+                    <Column field="staffCode" header="Mã Staff" style="min-width: 10rem"></Column>
+                    <Column field="user.email" header="Email" style="min-width: 14rem">
+                        <template #body="{ data }">{{ data.user.email }}</template>
+                    </Column>
+                    <Column field="user.phone" header="SĐT" style="min-width: 10rem">
+                        <template #body="{ data }">{{ data.user.phone }}</template>
+                    </Column>
+                    <Column field="user.gender" header="Giới tính" style="min-width: 8rem">
+                        <template #body="{ data }">
+                            <Tag :value="getGenderLabel(data.user.gender)" 
+                                :severity="data.user.gender === 'MALE' ? 'info' : data.user.gender === 'FEMALE' ? 'danger' : 'secondary'" />
+                        </template>
+                    </Column>
+                    <Column field="user.birthDate" header="Ngày sinh" style="min-width: 10rem">
+                        <template #body="{ data }">
+                            {{ data.user.birthDate ? data.user.birthDate.split('-').reverse().join('/') : '---' }}
+                        </template>
+                    </Column>
+                    <Column header="Thao tác" alignFrozen="right" frozen style="min-width: 8rem">
+                        <template #body="{ data }">
+                            <div class="flex gap-2">
+                                <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" />
+                            </div>
+                        </template>
+                    </Column>
         </DataTable>
 
         <Dialog v-model:visible="showDialog" :style="{ width: '600px' }" :header="formData.id ? 'Sửa hồ sơ' : 'Tạo hồ sơ mới'" :modal="true" class="p-fluid">

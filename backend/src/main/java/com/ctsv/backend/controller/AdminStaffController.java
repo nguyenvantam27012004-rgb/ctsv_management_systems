@@ -2,14 +2,13 @@ package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.request.StaffCreateRequest;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
+import com.ctsv.backend.entity.Staff;
 import com.ctsv.backend.service.StaffService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -39,5 +38,11 @@ public class AdminStaffController {
         } catch (RuntimeException e) {
             return ResponseEntity.internalServerError().body(createErrorBody(e.getMessage()));
         }
+    }
+    @GetMapping("/all_staff")
+    public ResponseEntity<Page<Staff>> getAllStaff(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(staffService.getAllStaff(page, size));
     }
 }

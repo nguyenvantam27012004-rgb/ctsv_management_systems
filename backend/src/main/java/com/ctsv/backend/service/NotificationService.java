@@ -70,6 +70,18 @@ public class NotificationService {
             return res;
         });
     }
+    public Page<NotificationResponse> findNotificationsForStaff(int page, int size){
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<Notification> publishedPage = notificationRepository.findNotificationsForStudent(pageable);
+        return publishedPage.map(notification -> {
+            NotificationResponse res = convertToResponse(notification);
+            if (notification.getCreatedBy() != null) {
+                userRepository.findById(Long.valueOf(notification.getCreatedBy()))
+                        .ifPresent(user -> res.setCreatedByFullname(user.getFullName()));
+            }
+            return res;
+        });
+    }
 
     @Transactional
     public NotificationResponse createNotification(@Valid NotificationRequest request){

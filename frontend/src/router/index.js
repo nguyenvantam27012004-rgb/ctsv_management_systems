@@ -26,10 +26,15 @@ const router = createRouter({
             meta: { requiresAuth: true },
             children: [
                 {
-                    path: 'dashboard',
+                    path: '',
                     name: 'dashboard_Staff',
                     component: () => import('@/views/staff/Dashboard_Staff.vue')
                 },
+                {
+                    path: 'events',
+                    name: 'events',
+                    component: () => import('@/views/staff/RegistrationStaff_Activity.vue')
+                }
             ]
         },
         {
@@ -114,11 +119,6 @@ const router = createRouter({
                     path: 'notifications',
                     name: 'notifications',
                     component: () => import('@/views/uikit/NotificationList.vue')
-                },
-                 {
-                    path: 'events',
-                    name: 'events',
-                    component: () => import('@/views/uikit/ActivityList.vue')
                 },
                 {
                     path: 'tree',

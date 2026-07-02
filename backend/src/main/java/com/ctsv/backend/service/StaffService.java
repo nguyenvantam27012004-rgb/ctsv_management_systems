@@ -8,6 +8,10 @@ import com.ctsv.backend.repository.StaffRepository;
 import com.ctsv.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -87,5 +91,8 @@ public class StaffService {
     }
 
     @Transactional
-    public List<Staff> getAllStaff(){return staffRepository.findAll();}
+    public Page<Staff> getAllStaff(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        return staffRepository.findAllActiveStaff(pageable);
+    }
 }

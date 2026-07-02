@@ -24,5 +24,6 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     List<Student> searchStudents(@Param("keyword") String keyword);
 
     boolean existsByClassId(Long classId);
+
     Optional<Student> findByUser_Id(Long userId);
 }
