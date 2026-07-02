@@ -24,7 +24,7 @@ const loadLazyData = async () => {
                 'Content-Type': 'application/json'
             }
         });
-        
+
         if (response.status === 401) {
             toast.add({ severity: 'error', summary: 'Hết phiên đăng nhập', detail: 'Vui lòng đăng nhập lại' });
             return;
@@ -46,11 +46,19 @@ const onPage = (event) => {
 const filters = ref({
     global: { value: null, matchMode: FilterMatchMode.CONTAINS }
 });
+
 const genders = ref([
     { label: 'Nam', value: 'MALE' },
     { label: 'Nữ', value: 'FEMALE' },
     { label: 'Khác', value: 'OTHER' }
 ]);
+
+// Data fake mô phỏng JSON từ API trả về
+onMounted(() => {
+
+});
+
+
 onMounted(() => loadLazyData());
 const getGenderLabel = (val) => genders.value.find(g => g.value === val)?.label || val;
 
@@ -160,7 +168,7 @@ function confirmDelete(data) {
                     </Column>
                     <Column field="user.gender" header="Giới tính" style="min-width: 8rem">
                         <template #body="{ data }">
-                            <Tag :value="getGenderLabel(data.user.gender)" 
+                            <Tag :value="getGenderLabel(data.user.gender)"
                                 :severity="data.user.gender === 'MALE' ? 'info' : data.user.gender === 'FEMALE' ? 'danger' : 'secondary'" />
                         </template>
                     </Column>

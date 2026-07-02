@@ -73,6 +73,81 @@ public class StaffController {
         Page<NotificationResponse> notificationsPage = notificationService.findNotificationsForStaff(page, size);
         return ResponseEntity.ok(notificationsPage);
     }
+    @PostMapping("/activities/{activityId}/checkin")
+    public ResponseEntity<?> checkinStudentByQR(
+            @PathVariable Long activityId,
+            @RequestBody Map<String, String> payload) {
+
+        try {
+            String qrToken = payload.get("qrToken");
+            if (qrToken == null || qrToken.trim().isEmpty()) {
+                throw new IllegalArgumentException("Dữ liệu mã QR không được để trống.");
+            }
+            activityService.checkinStudentByQR(activityId, qrToken);
+            return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Điểm danh sinh viên thành công!"
+            ));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", "error",
+                    "message", e.getMessage()
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "status", "error",
+                    "message", "Đã có lỗi hệ thống xảy ra trong quá trình quét QR."
+            ));
+        }
+    }
+    @PostMapping("/activities/{activityId}/checkin/manual")
+    public ResponseEntity<?> checkinStudentByManual(
+            @PathVariable Long activityId,
+            @RequestBody Map<String, String> payload) {
+        try {
+            String studentCode = payload.get("studentCode");
+
+            if (studentCode == null || studentCode.trim().isEmpty()) {
+                throw new IllegalArgumentException("Vui lòng nhập Mã số sinh viên.");
+            }
+            activityService.checkinStudentByInputCode(activityId, studentCode);
+            return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Điểm danh thủ công thành công!"
+            ));
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("status", "error", "message", "Lỗi hệ thống."));
+        }
+    }
+    @PostMapping("/activities/{activityId}/members/{memberId}/checkin")
+    public ResponseEntity<?> checkinMemberByLeader(
+            @PathVariable Long activityId,
+            @PathVariable Long memberId) {
+        try {
+            var auth = SecurityContextHolder.getContext().getAuthentication();
+            String username = auth.getName();
+
+            User user = userRepository.findByUsername(username)
+                    .orElseThrow(() -> new IllegalArgumentException("Lỗi xác thực"));
+            Staff currentLeader = staffRepository.findByUser_Id(user.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Bạn không phải Tình nguyện viên"));
+
+            activityService.checkinMemberByLeader(activityId, currentLeader.getId(), memberId);
+
+            return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Đã điểm danh thành công cho thành viên!"
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("status", "error", "message", "Lỗi hệ thống."));
+        }
+    }
 }
 
 

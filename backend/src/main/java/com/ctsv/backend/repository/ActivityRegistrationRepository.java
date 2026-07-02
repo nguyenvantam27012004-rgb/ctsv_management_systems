@@ -68,4 +68,12 @@ public interface ActivityRegistrationRepository extends JpaRepository<ActivityRe
             List<Long> memberIds,
             ActivityRegistration.AttendanceStatus status
     );
+    // Tìm bản ghi đăng ký dựa vào ID Sự kiện và QR Token cá nhân của Sinh viên
+    Optional<ActivityRegistration> findByActivityIdAndStudentQrToken(Long activityId, String qrToken);
+    Optional<ActivityRegistration> findByActivityIdAndStudentStudentCode(Long activityId, String studentCode);
+    Optional<ActivityRegistration> findByActivityIdAndMemberIdAndLeaderId(
+            Long activityId,
+            Long memberId,
+            Long leaderId
+    );
 }

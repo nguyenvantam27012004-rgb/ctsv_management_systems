@@ -251,4 +251,55 @@ public class ActivityService {
         }
         activityRegistrationRepository.saveAll(memberRegistrations);
     }
+    @Transactional
+    public void checkinStudentByQR(Long activityId, String scannedQrToken) {
+        ActivityRegistration registration = activityRegistrationRepository
+                .findByActivityIdAndStudentQrToken(activityId, scannedQrToken)
+                .orElseThrow(() -> new IllegalArgumentException("Mã QR không hợp lệ hoặc Sinh viên này chưa đăng ký tham gia sự kiện!"));
+
+        if (registration.getAttendanceStatus() == ActivityRegistration.AttendanceStatus.ATTENDED) {
+            throw new IllegalArgumentException("Sinh viên này đã được điểm danh từ trước!");
+        }
+        if (registration.getAttendanceStatus() != ActivityRegistration.AttendanceStatus.REGISTERED) {
+            throw new IllegalArgumentException("Trạng thái đăng ký không hợp lệ (Sinh viên có thể đã hủy tham gia).");
+        }
+        registration.setCheckinTime(LocalDateTime.now());
+        registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.ATTENDED);
+        activityRegistrationRepository.save(registration);
+    }
+    @Transactional
+    public void checkinStudentByInputCode(Long activityId, String studentCode) {
+
+        ActivityRegistration registration = activityRegistrationRepository
+                .findByActivityIdAndStudentStudentCode(activityId, studentCode)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin đăng ký cho mã sinh viên này!"));
+
+        if (registration.getAttendanceStatus() == ActivityRegistration.AttendanceStatus.ATTENDED) {
+            throw new IllegalArgumentException("Sinh viên này đã được điểm danh từ trước!");
+        }
+        if (registration.getAttendanceStatus() != ActivityRegistration.AttendanceStatus.REGISTERED) {
+            throw new IllegalArgumentException("Trạng thái đăng ký không hợp lệ (Sinh viên có thể đã hủy tham gia).");
+        }
+        registration.setCheckinTime(LocalDateTime.now());
+        registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.ATTENDED);
+        activityRegistrationRepository.save(registration);
+    }
+    @Transactional
+    public void checkinMemberByLeader(Long activityId, Long leaderId, Long targetMemberId) {
+        ActivityRegistration registration = activityRegistrationRepository
+                .findByActivityIdAndMemberIdAndLeaderId(activityId, targetMemberId, leaderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thành viên, hoặc bạn không có quyền điểm danh cho nhân sự này!"));
+
+        if (registration.getAttendanceStatus() == ActivityRegistration.AttendanceStatus.ATTENDED) {
+            throw new IllegalArgumentException("Thành viên này đã được điểm danh từ trước!");
+        }
+        if (registration.getAttendanceStatus() != ActivityRegistration.AttendanceStatus.REGISTERED) {
+            throw new IllegalArgumentException("Trạng thái của thành viên không hợp lệ (Có thể đã hủy đăng ký).");
+        }
+
+        registration.setCheckinTime(LocalDateTime.now());
+        registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.ATTENDED);
+
+        activityRegistrationRepository.save(registration);
+    }
 }

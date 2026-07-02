@@ -90,20 +90,16 @@ public class AdminActivityController {
             @RequestBody LeaderRequest request) {
         try {
             activityService.assignLeader(activityId, request);
-
-            // Trả về thông báo thành công cho Admin
             return ResponseEntity.ok(Map.of(
                     "success", true,
                     "message", "Phân công Nhóm trưởng thành công"
             ));
         } catch (RuntimeException e) {
-            // Trả về thông báo lỗi nếu gặp ngoại lệ (Staff hủy ca, lỗi dữ liệu,...)
             return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
                     "message", e.getMessage()
             ));
         } catch (Exception e) {
-            // Xử lý lỗi hệ thống (Ngoại lệ 3)
             return ResponseEntity.internalServerError().body(Map.of(
                     "success", false,
                     "message", "Đã có lỗi hệ thống xảy ra. Vui lòng thử lại sau."

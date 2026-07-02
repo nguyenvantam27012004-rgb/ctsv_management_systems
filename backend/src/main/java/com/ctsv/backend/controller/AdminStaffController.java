@@ -2,6 +2,7 @@ package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.request.StaffCreateRequest;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
+import com.ctsv.backend.dto.response.ProfileResponse;
 import com.ctsv.backend.entity.Staff;
 import com.ctsv.backend.service.StaffService;
 import lombok.RequiredArgsConstructor;
@@ -45,4 +46,5 @@ public class AdminStaffController {
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(staffService.getAllStaff(page, size));
     }
+
 }

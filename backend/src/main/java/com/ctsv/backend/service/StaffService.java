@@ -2,12 +2,17 @@ package com.ctsv.backend.service;
 
 import com.ctsv.backend.dto.request.StaffCreateRequest;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
+import com.ctsv.backend.dto.response.ProfileResponse;
+import com.ctsv.backend.dto.response.StaffRegistrationResponse;
 import com.ctsv.backend.entity.*;
 import com.ctsv.backend.repository.RoleRepository;
 import com.ctsv.backend.repository.StaffRepository;
 import com.ctsv.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -44,6 +49,7 @@ public class StaffService {
         // Định dạng số thứ tự thành 3 chữ số (ví dụ: 1 -> 001)
         return String.format("%s%03d", prefix, nextNumber);
     }
+
     @Transactional
     public void createStaff(StaffCreateRequest request){
         String staffCode=generateNextStaffCode();
@@ -95,4 +101,5 @@ public class StaffService {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         return staffRepository.findAllActiveStaff(pageable);
     }
+
 }
