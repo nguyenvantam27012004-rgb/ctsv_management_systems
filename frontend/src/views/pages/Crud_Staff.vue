@@ -1,8 +1,8 @@
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useToast } from 'primevue/usetoast';
-import { useConfirm } from 'primevue/useconfirm';
 import { FilterMatchMode } from '@primevue/core/api';
+import { useConfirm } from 'primevue/useconfirm';
+import { useToast } from 'primevue/usetoast';
+import { onMounted, ref } from 'vue';
 
 const toast = useToast();
 const confirm = useConfirm();
@@ -20,7 +20,7 @@ const loadLazyData = async () => {
         const response = await fetch(`http://localhost:8080/admin/staff/all_staff?page=${lazyParams.value.page}&size=${lazyParams.value.rows}`, {
             method: 'GET',
             headers: {
-                'Authorization': `Bearer ${token}`,
+                Authorization: `Bearer ${token}`,
                 'Content-Type': 'application/json'
             }
         });
@@ -53,20 +53,12 @@ const genders = ref([
     { label: 'Khác', value: 'OTHER' }
 ]);
 
-// Data fake mô phỏng JSON từ API trả về
-onMounted(() => {
-
-});
-
-
 onMounted(() => loadLazyData());
-const getGenderLabel = (val) => genders.value.find(g => g.value === val)?.label || val;
+const getGenderLabel = (val) => genders.value.find((g) => g.value === val)?.label || val;
 
-
-const parseToDateObj = (dateStr) => dateStr ? new Date(dateStr) : null;
 const formatToISO = (dateObj) => {
     if (!dateObj) return null;
-    const d = new Date(dateObj.getTime() - (dateObj.getTimezoneOffset() * 60000));
+    const d = new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000);
     return d.toISOString().split('T')[0];
 };
 
@@ -81,32 +73,50 @@ function hideDialog() {
     isSubmit.value = false;
 }
 
-function editUser(data) {
-    formData.value = { ...data };
-    formData.value.birthDate = parseToDateObj(data.birthDate);
-    showDialog.value = true;
-}
-
-function saveUser() {
+async function saveUser() {
     isSubmit.value = true;
+
     if (!formData.value.username?.trim() || !formData.value.fullName?.trim() || !formData.value.email?.trim()) {
         return;
     }
 
     const payload = { ...formData.value };
     payload.birthDate = formatToISO(payload.birthDate);
+    payload.studentId = formData.value.username;
 
-    if (payload.id) {
-        const idx = userList.value.findIndex(u => u.id === payload.id);
-        userList.value[idx] = payload;
-        toast.add({ severity: 'success', summary: 'Ngon lành', detail: 'Đã cập nhật thông tin', life: 3000 });
-    } else {
-        payload.id = Date.now();
-        userList.value.unshift(payload);
-        toast.add({ severity: 'success', summary: 'Ngon lành', detail: 'Tạo user mới thành công', life: 3000 });
+    payload.username = formData.value.username;
+
+    try {
+        const token = localStorage.getItem('token');
+
+        if (payload.id) {
+            toast.add({ severity: 'info', summary: 'Thông báo', detail: 'Chức năng cập nhật đang được phát triển', life: 3000 });
+            showDialog.value = false;
+            return;
+        }
+        const response = await fetch('http://localhost:8080/admin/staff', {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+
+        if (response.ok && data.status === 'success') {
+            toast.add({ severity: 'success', summary: 'Thành công', detail: data.message || 'Tạo mới Tình nguyện viên thành công', life: 3000 });
+            showDialog.value = false;
+
+            lazyParams.value.page = 0;
+            loadLazyData();
+        } else {
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: data.message || 'Thêm mới thất bại', life: 4000 });
+        }
+    } catch (error) {
+        console.error(error);
+        toast.add({ severity: 'error', summary: 'Lỗi kết nối', detail: 'Không thể kết nối đến máy chủ', life: 3000 });
     }
-
-    showDialog.value = false;
 }
 
 function confirmDelete(data) {
@@ -118,7 +128,7 @@ function confirmDelete(data) {
         acceptLabel: 'Xóa luôn',
         acceptClass: 'p-button-danger',
         accept: () => {
-            userList.value = userList.value.filter(u => u.id !== data.id);
+            userList.value = userList.value.filter((u) => u.id !== data.id);
             toast.add({ severity: 'success', summary: 'Đã xóa', detail: 'Dữ liệu đã bốc hơi', life: 3000 });
         }
     });
@@ -147,48 +157,46 @@ function confirmDelete(data) {
             </template>
         </Toolbar>
 
-                <DataTable :value="userList" :lazy="true" :paginator="true" :rows="lazyParams.rows" :totalRecords="totalRecords" :first="lazyParams.first" @page="onPage" dataKey="id"class="p-datatable-sm">
-                    <Column selectionMode="multiple" style="width: 3rem"></Column>
-                    <Column field="user.fullName" header="Họ và tên" sortable style="min-width: 16rem">
-                        <template #body="{ data }">
-                            <div class="flex items-center gap-3">
-                                <div class="flex flex-col">
-                                    <span class="font-semibold text-surface-900 dark:text-surface-0">{{ data.user.fullName }}</span>
-                                    <span class="text-sm text-surface-500">@{{ data.user.username }}</span>
-                                </div>
-                            </div>
-                        </template>
-                    </Column>
-                    <Column field="staffCode" header="Mã Staff" style="min-width: 10rem"></Column>
-                    <Column field="user.email" header="Email" style="min-width: 14rem">
-                        <template #body="{ data }">{{ data.user.email }}</template>
-                    </Column>
-                    <Column field="user.phone" header="SĐT" style="min-width: 10rem">
-                        <template #body="{ data }">{{ data.user.phone }}</template>
-                    </Column>
-                    <Column field="user.gender" header="Giới tính" style="min-width: 8rem">
-                        <template #body="{ data }">
-                            <Tag :value="getGenderLabel(data.user.gender)"
-                                :severity="data.user.gender === 'MALE' ? 'info' : data.user.gender === 'FEMALE' ? 'danger' : 'secondary'" />
-                        </template>
-                    </Column>
-                    <Column field="user.birthDate" header="Ngày sinh" style="min-width: 10rem">
-                        <template #body="{ data }">
-                            {{ data.user.birthDate ? data.user.birthDate.split('-').reverse().join('/') : '---' }}
-                        </template>
-                    </Column>
-                    <Column header="Thao tác" alignFrozen="right" frozen style="min-width: 8rem">
-                        <template #body="{ data }">
-                            <div class="flex gap-2">
-                                <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" />
-                            </div>
-                        </template>
-                    </Column>
+        <DataTable :value="userList" :lazy="true" :paginator="true" :rows="lazyParams.rows" :totalRecords="totalRecords" :first="lazyParams.first" @page="onPage" dataKey="id" class="p-datatable-sm">
+            <Column selectionMode="multiple" style="width: 3rem"></Column>
+            <Column field="user.fullName" header="Họ và tên" sortable style="min-width: 16rem">
+                <template #body="{ data }">
+                    <div class="flex items-center gap-3">
+                        <div class="flex flex-col">
+                            <span class="font-semibold text-surface-900 dark:text-surface-0">{{ data.user.fullName }}</span>
+                            <span class="text-sm text-surface-500">@{{ data.user.username }}</span>
+                        </div>
+                    </div>
+                </template>
+            </Column>
+            <Column field="staffCode" header="Mã Staff" style="min-width: 10rem"></Column>
+            <Column field="user.email" header="Email" style="min-width: 14rem">
+                <template #body="{ data }">{{ data.user.email }}</template>
+            </Column>
+            <Column field="user.phone" header="SĐT" style="min-width: 10rem">
+                <template #body="{ data }">{{ data.user.phone }}</template>
+            </Column>
+            <Column field="user.gender" header="Giới tính" style="min-width: 8rem">
+                <template #body="{ data }">
+                    <Tag :value="getGenderLabel(data.user.gender)" :severity="data.user.gender === 'MALE' ? 'info' : data.user.gender === 'FEMALE' ? 'danger' : 'secondary'" />
+                </template>
+            </Column>
+            <Column field="user.birthDate" header="Ngày sinh" style="min-width: 10rem">
+                <template #body="{ data }">
+                    {{ data.user.birthDate ? data.user.birthDate.split('-').reverse().join('/') : '---' }}
+                </template>
+            </Column>
+            <Column header="Thao tác" alignFrozen="right" frozen style="min-width: 8rem">
+                <template #body="{ data }">
+                    <div class="flex gap-2">
+                        <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" />
+                    </div>
+                </template>
+            </Column>
         </DataTable>
 
         <Dialog v-model:visible="showDialog" :style="{ width: '600px' }" :header="formData.id ? 'Sửa hồ sơ' : 'Tạo hồ sơ mới'" :modal="true" class="p-fluid">
             <Fluid class="grid grid-cols-12 gap-4 mt-2">
-
                 <div class="col-span-12 md:col-span-6 flex flex-col gap-2">
                     <label for="username" class="font-medium">Mã sinh viên tình nguyện <span class="text-red-500">*</span></label>
                     <InputText id="username" v-model.trim="formData.username" :disabled="!!formData.id" :invalid="isSubmit && !formData.username" />
@@ -218,7 +226,6 @@ function confirmDelete(data) {
                     <label for="birthDate" class="font-medium">Ngày sinh</label>
                     <DatePicker id="birthDate" v-model="formData.birthDate" dateFormat="dd/mm/yy" :showIcon="true" />
                 </div>
-
             </Fluid>
 
             <template #footer>

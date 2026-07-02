@@ -235,7 +235,7 @@ onMounted(() => loadActivities());
                     <template #body="s">
                         <div class="flex gap-2 justify-center">
                             <Button icon="pi pi-qrcode" severity="help" size="small" v-tooltip.top="'Mở Camera Quét QR'" @click="openQRScanner(s.data.activityId)" />
-                            <!-- Nút nhập MSSV thủ công -->
+
                             <Button icon="pi pi-pencil" severity="secondary" size="small" v-tooltip.top="'Nhập MSSV thủ công'" @click="openManualCheckin(s.data.activityId)" />
                         </div>
                     </template>
@@ -247,7 +247,7 @@ onMounted(() => loadActivities());
             <div class="flex flex-col gap-2 mb-4">
                 <label for="mssv" class="font-semibold text-surface-900">Mã số sinh viên (MSSV)</label>
                 <!-- Thêm autofocus để Tình nguyện viên mở lên là gõ được luôn -->
-                <InputText id="mssv" v-model="studentCodeInput" placeholder="Ví dụ: 20110000" @keyup.enter="submitManualCheckin" autofocus />
+                <InputText id="mssv" v-model="studentCodeInput" placeholder="Ví dụ: DH522017.." @keyup.enter="submitManualCheckin" autofocus />
             </div>
             <template #footer>
                 <Button label="Hủy" icon="pi pi-times" text severity="secondary" @click="showManualDialog = false" />

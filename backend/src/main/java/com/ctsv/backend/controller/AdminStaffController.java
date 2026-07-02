@@ -26,7 +26,7 @@ public class AdminStaffController {
         return errorMap;
     }
     @PostMapping
-    public ResponseEntity<?> addStudent(@RequestBody StaffCreateRequest request){
+    public ResponseEntity<?> addStaff(@RequestBody StaffCreateRequest request){
         try{
             staffService.createStaff(request);
             Map<String, Object> successMap = new HashMap<>();
