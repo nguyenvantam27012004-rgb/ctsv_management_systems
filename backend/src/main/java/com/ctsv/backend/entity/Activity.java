@@ -66,6 +66,8 @@ public class Activity {
     public enum ActivityStatus {
         UPCOMING,ONGOING,COMPLETED,CANCELLED
     }
+    @Column(name = "semester")
+    private String semester;
 
     @PrePersist
     protected void onCreate() {

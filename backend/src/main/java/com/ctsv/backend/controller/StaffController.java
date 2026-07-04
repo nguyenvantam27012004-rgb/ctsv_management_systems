@@ -83,10 +83,10 @@ public class StaffController {
             if (qrToken == null || qrToken.trim().isEmpty()) {
                 throw new IllegalArgumentException("Dữ liệu mã QR không được để trống.");
             }
-            activityService.checkinStudentByQR(activityId, qrToken);
+            String studentCode = activityService.checkinStudentByQR(activityId, qrToken);
             return ResponseEntity.ok(Map.of(
                     "status", "success",
-                    "message", "Điểm danh sinh viên thành công!"
+                    "message", "Điểm danh sinh viên thành công!" + studentCode
             ));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of(

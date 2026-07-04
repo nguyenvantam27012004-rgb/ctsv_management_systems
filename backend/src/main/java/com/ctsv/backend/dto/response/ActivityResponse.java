@@ -21,4 +21,5 @@ public class ActivityResponse {
     private long  staffCount;
     private String status;
     private String checkinToken;
+    private String semester;
 }

@@ -156,7 +156,8 @@ const onDetect = async (detectedCodes) => {
             const data = await response.json();
 
             if (response.ok && data.status === 'success') {
-                toast.add({ severity: 'success', summary: 'Thành công', detail: 'Quét QR và điểm danh thành công!', life: 3000 });
+                toast.add({ severity: 'success', summary: 'Thành công', detail: data.message, life: 3000 });
+                loadMyActivities();
             } else {
                 toast.add({ severity: 'error', summary: 'Thất bại', detail: data.message || 'QR không hợp lệ', life: 4000 });
             }
@@ -246,8 +247,8 @@ onMounted(() => loadActivities());
             <span class="text-surface-500 dark:text-surface-400 block mb-4"> Sử dụng trong trường hợp mã QR bị hỏng hoặc lỗi thiết bị. </span>
             <div class="flex flex-col gap-2 mb-4">
                 <label for="mssv" class="font-semibold text-surface-900">Mã số sinh viên (MSSV)</label>
-                <!-- Thêm autofocus để Tình nguyện viên mở lên là gõ được luôn -->
-                <InputText id="mssv" v-model="studentCodeInput" placeholder="Ví dụ: DH522017.." @keyup.enter="submitManualCheckin" autofocus />
+
+                <InputText id="mssv" v-model="studentCodeInput" placeholder="Ví dụ: DH522017.." @keyup.enter="submitManualCheckin" />
             </div>
             <template #footer>
                 <Button label="Hủy" icon="pi pi-times" text severity="secondary" @click="showManualDialog = false" />

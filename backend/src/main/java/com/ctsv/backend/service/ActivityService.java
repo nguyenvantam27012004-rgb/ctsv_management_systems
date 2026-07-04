@@ -6,12 +6,10 @@ import com.ctsv.backend.dto.response.ActivityResponse;
 import com.ctsv.backend.dto.response.MyActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
 import com.ctsv.backend.dto.response.StaffRegistrationResponse;
-import com.ctsv.backend.entity.Activity;
-import com.ctsv.backend.entity.ActivityRegistration;
-import com.ctsv.backend.entity.Staff;
-import com.ctsv.backend.entity.Student;
+import com.ctsv.backend.entity.*;
 import com.ctsv.backend.repository.ActivityRegistrationRepository;
 import com.ctsv.backend.repository.ActivityRepository;
+import com.ctsv.backend.repository.CtxhHistoryRepository;
 import com.ctsv.backend.repository.StaffRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +30,7 @@ public class ActivityService {
     private final ActivityRepository activityRepository;
     private final ActivityRegistrationRepository activityRegistrationRepository;
     private final StaffRepository staffRepository;
-
+    private final CtxhHistoryRepository ctxhHistoryRepository;
     public ActivityResponse mapToActivityResponse(Activity activity) {
         ActivityResponse response = new ActivityResponse();
         response.setId(activity.getId());
@@ -47,6 +45,7 @@ public class ActivityService {
         response.setMaxStaffParticipants(activity.getMaxStaffParticipants());
         response.setMaxParticipants(activity.getMaxParticipants());
         response.setCheckinToken(activity.getCheckinToken());
+        response.setSemester(activity.getSemester());
         //thực hiện tính toán trạng thái động
         LocalDateTime now = LocalDateTime.now();
         String calculatedStatus = activity.getStatus().name();// này là t.thái gốc trong database
@@ -77,6 +76,7 @@ public class ActivityService {
         activity.setRegistrationDeadline(request.getRegistrationDeadline());
         activity.setMaxStaffParticipants(request.getMaxStaffParticipants());
         activity.setMaxParticipants(request.getMaxParticipants());
+        activity.setSemester(request.getSemester());
     }
 
     private void validateActivityTime(LocalDateTime start, LocalDateTime end, LocalDateTime deadline) {
@@ -126,6 +126,7 @@ public class ActivityService {
         activity.setMaxParticipants(request.getMaxParticipants());
         activity.setStatus(Activity.ActivityStatus.UPCOMING);
         activity.setCheckinToken(UUID.randomUUID().toString());
+        activity.setSemester(request.getSemester());
         Activity savedCheckinToken=activityRepository.save(activity);
         return mapToActivityResponse(savedCheckinToken);
     }
@@ -252,7 +253,7 @@ public class ActivityService {
         activityRegistrationRepository.saveAll(memberRegistrations);
     }
     @Transactional
-    public void checkinStudentByQR(Long activityId, String scannedQrToken) {
+    public String checkinStudentByQR(Long activityId, String scannedQrToken) {
         ActivityRegistration registration = activityRegistrationRepository
                 .findByActivityIdAndStudentQrToken(activityId, scannedQrToken)
                 .orElseThrow(() -> new IllegalArgumentException("Mã QR không hợp lệ hoặc Sinh viên này chưa đăng ký tham gia sự kiện!"));
@@ -266,6 +267,16 @@ public class ActivityService {
         registration.setCheckinTime(LocalDateTime.now());
         registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.ATTENDED);
         activityRegistrationRepository.save(registration);
+
+        CtxhHistory history = new CtxhHistory();
+        history.setStudent(registration.getStudent());
+        history.setActivity(registration.getActivity());
+        history.setPointsEarned(registration.getActivity().getPointReward());
+        history.setReason("Sự kiện: " + registration.getActivity().getTitle());
+        history.setSemester(registration.getActivity().getSemester());
+
+        ctxhHistoryRepository.save(history);
+        return registration.getStudent().getStudentCode();
     }
     @Transactional
     public void checkinStudentByInputCode(Long activityId, Long leaderStaffId, String studentCode) {
@@ -286,6 +297,15 @@ public class ActivityService {
         registration.setCheckinTime(LocalDateTime.now());
         registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.ATTENDED);
         activityRegistrationRepository.save(registration);
+
+        CtxhHistory history = new CtxhHistory();
+        history.setStudent(registration.getStudent());
+        history.setActivity(registration.getActivity());
+        history.setPointsEarned(registration.getActivity().getPointReward());
+        history.setReason("Sự kiện: " + registration.getActivity().getTitle());
+        history.setSemester(registration.getActivity().getSemester());
+
+        ctxhHistoryRepository.save(history);
     }
     @Transactional
     public void checkinMemberByLeader(Long activityId, Long leaderId, Long targetMemberId) {
