@@ -88,7 +88,6 @@ public class StaffController {
                     "status", "success",
                     "message", "Điểm danh sinh viên thành công!"
             ));
-
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of(
                     "status", "error",

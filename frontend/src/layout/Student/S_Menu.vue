@@ -24,11 +24,6 @@ const model = ref([
                 to: '/student/profile'
             },
             {
-                label: 'Register Activity',
-                icon: 'pi pi-fw pi-id-card',
-                to: '/student/register_Activity'
-            },
-            {
                 label: 'Login',
                 icon: 'pi pi-fw pi-sign-in',
                 to: '/student/login'
@@ -43,6 +38,30 @@ const model = ref([
                 icon: 'pi pi-fw pi-lock',
                 to: '/student/access'
             }
+        ]
+    },
+    {
+        label: 'Event',
+        icon: 'pi pi-fw pi-user',
+        path: '/student',
+        items: [
+             {
+                label: 'Register Activity',
+                icon: 'pi pi-fw pi-id-card',
+                to: '/student/register_Activity'
+            },
+        ]
+    },
+     {
+        label: 'Administrative Request',
+        icon: 'pi pi-fw pi-user',
+        path: '/student',
+        items: [
+             {
+                label: 'Administrative Request',
+                icon: 'pi pi-fw pi-id-card',
+                to: '/student/administrative_Request'
+            },
         ]
     },
     {

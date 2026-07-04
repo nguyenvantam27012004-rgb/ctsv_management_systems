@@ -1,0 +1,24 @@
+package com.ctsv.backend.repository;
+
+import com.ctsv.backend.entity.AdministrativeRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import java.util.Optional;
+
+@Repository
+public interface AdministrativeRequestRepository extends JpaRepository<AdministrativeRequest, Long> {
+    @Query("SELECT r FROM AdministrativeRequest r WHERE r.student.id = :studentId AND r.isDeleted = false")
+    Page<AdministrativeRequest> findByStudentIdActive(@Param("studentId") Long studentId, Pageable pageable);
+    @Query("SELECT r FROM AdministrativeRequest r WHERE r.id = :id AND r.student.id = :studentId AND r.isDeleted = false")
+    Optional<AdministrativeRequest> findByIdAndStudentIdActive(@Param("id") Long id, @Param("studentId") Long studentId);
+    @Query("SELECT r FROM AdministrativeRequest r WHERE r.isDeleted = false")
+    Page<AdministrativeRequest> findAllActive(Pageable pageable);
+    @Query("SELECT r FROM AdministrativeRequest r WHERE r.status = :status AND r.isDeleted = false")
+    Page<AdministrativeRequest> findByStatusActive(@Param("status") String status, Pageable pageable);
+    @Query("SELECT r FROM AdministrativeRequest r WHERE r.id = :id AND r.isDeleted = false")
+    Optional<AdministrativeRequest> findByIdActive(@Param("id") Long id);
+}

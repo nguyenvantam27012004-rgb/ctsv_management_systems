@@ -119,7 +119,7 @@ const model = ref([
             {
                 label: 'Crud',
                 icon: 'pi pi-fw pi-pencil',
-                to: '/admin/events'
+                to: '/admin/activities'
             }
         ]
     },

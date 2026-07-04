@@ -57,7 +57,12 @@ const router = createRouter({
                     path: 'register_Activity',
                     name: 'register_Activity',
                     component: () => import('@/views/student/Register_Activity.vue')
-                }
+                },
+                {
+                    path: 'administrative_Request',
+                    name: 'administrative_Request',
+                    component: () => import('@/views/student/AdministrativeRequest.vue')
+                },
             ]
         },
         {
@@ -84,6 +89,11 @@ const router = createRouter({
                     path: 'classes',
                     name: 'classes',
                     component: () => import('@/views/pages/Class.vue')
+                },
+                {
+                    path: 'activities',
+                    name: 'activities',
+                    component: () => import('@/views/uikit/ActivityList.vue')
                 },
                 {
                     path: 'formlayout',
