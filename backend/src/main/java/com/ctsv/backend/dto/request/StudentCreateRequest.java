@@ -23,4 +23,5 @@ public class StudentCreateRequest {
     private LocalDate birthDate;
 
     private Long classId;
+    private Long academicYearId;
 }

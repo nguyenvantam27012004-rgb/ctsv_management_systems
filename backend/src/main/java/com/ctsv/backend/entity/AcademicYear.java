@@ -20,17 +20,32 @@ public class AcademicYear {
     private Long id;
 
     @Column(name = "name", unique = true, nullable = false, length = 50)
-    private String name; // Ví dụ: "2023 - 2027"
+    private String name; // 2023 - 2027"
 
     @Column(name = "start_year", nullable = false)
-    private Integer startYear; // Ví dụ: 2023
+    private Integer startYear;
 
     @Column(name = "end_year", nullable = false)
-    private Integer endYear; // Ví dụ: 2027
+    private Integer endYear;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private AcademicYearStatus status = AcademicYearStatus.UPCOMING;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    public enum AcademicYearStatus {
+        UPCOMING,ACTIVE,CONCLUDED;
+    }
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        if (this.status == null) {
+            this.status = AcademicYearStatus.UPCOMING;
+        }
+    }
 }

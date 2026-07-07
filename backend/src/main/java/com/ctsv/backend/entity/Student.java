@@ -32,7 +32,7 @@ public class Student {
     private SchoolClass classId;
 
     @ManyToOne
-    @JoinColumn(name = "academic_year_id") // Tên cột khóa ngoại trong DB
+    @JoinColumn(name = "academic_year_id")
     private AcademicYear academicYear;
 
     @Enumerated(EnumType.STRING)

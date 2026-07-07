@@ -1,5 +1,6 @@
 package com.ctsv.backend.service;
 
+import com.ctsv.backend.dto.request.AcademicYearCreateRequest;
 import com.ctsv.backend.dto.request.StudentUpdateProfileRequest;
 import com.ctsv.backend.dto.request.StudentUpdateRequest;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
@@ -53,6 +54,7 @@ public class StudentService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final CtxhHistoryRepository ctxhHistoryRepository;
+    private final SchoolAcademicYearRepository academicYearRepository;
     //create sv
     @Transactional
     public void createStudent(StudentCreateRequest request){
@@ -87,14 +89,52 @@ public class StudentService {
 
         SchoolClass schoolClass = classRepository.findById(request.getClassId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Lớp học!"));
-        //add table student
+
+        if (request.getAcademicYearId() == null) {
+            throw new IllegalArgumentException("Vui lòng chọn niên khóa cho sinh viên!");
+        }
+        AcademicYear academicYear = academicYearRepository.findById(request.getAcademicYearId())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Niên khóa hợp lệ!"));
+
         Student newStudent=new Student();
         newStudent.setUser(saveUser);
         newStudent.setStudentCode(request.getStudentCode());
         newStudent.setClassId(schoolClass);
+        newStudent.setAcademicYear(academicYear);
         newStudent.setAcademicStatus(Student.AcademicStatus.STUDYING);
         newStudent.setQrToken(UUID.randomUUID().toString());
         studentRepository.save(newStudent);
+    }
+    @Transactional
+    public void createAcademicYear(AcademicYearCreateRequest request) {
+        if (request.getStartYear() == null) {
+            throw new IllegalArgumentException("Năm bắt đầu không được để trống!");
+        }
+
+        int calculatedEndYear = request.getStartYear() + 4;
+
+        String generatedName = request.getStartYear() + " - " + calculatedEndYear;
+
+        if (academicYearRepository.findByName(generatedName).isPresent()) {
+            throw new IllegalArgumentException("Niên khóa " + generatedName + " này đã tồn tại!");
+        }
+
+        AcademicYear ay = new AcademicYear();
+        ay.setName(generatedName);
+        ay.setStartYear(request.getStartYear());
+        ay.setEndYear(calculatedEndYear);
+
+        if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
+            try {
+                ay.setStatus(AcademicYear.AcademicYearStatus.valueOf(request.getStatus().toUpperCase().trim()));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Trạng thái không hợp lệ! Vui lòng chọn UPCOMING, ACTIVE hoặc CONCLUDED.");
+            }
+        } else {
+            ay.setStatus(AcademicYear.AcademicYearStatus.UPCOMING);
+        }
+
+        academicYearRepository.save(ay);
     }
     @Transactional
     public void importStudentFromExcel(MultipartFile file){

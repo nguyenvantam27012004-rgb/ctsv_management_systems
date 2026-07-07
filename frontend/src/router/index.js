@@ -101,9 +101,9 @@ const router = createRouter({
                     component: () => import('@/views/uikit/AdminAdministrativeRequest.vue')
                 },
                 {
-                    path: 'formlayout',
-                    name: 'formlayout',
-                    component: () => import('@/views/uikit/FormLayout.vue')
+                    path: 'academicyears',
+                    name: 'academicyears',
+                    component: () => import('@/views/pages/Academicyear.vue')
                 },
                 {
                     path: 'input',

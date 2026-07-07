@@ -34,9 +34,9 @@ const model = ref([
                 to: '/admin/classes'
             },
             {
-                label: 'Input',
-                icon: 'pi pi-fw pi-check-square',
-                to: '/admin/input'
+                label: 'Academic Year',
+                icon: 'pi pi-fw pi-graduation-cap',
+                to: '/admin/academicyears'
             },
             {
                 label: 'Form Layout',
