@@ -14,7 +14,6 @@ public class RegistrationDetailResponse {
     private String fullName;
     private String studentCode;
     private String email;
-    private String classCode;
     private String gender;
     private LocalDate birthDate;
     private LocalDateTime registrationTime;

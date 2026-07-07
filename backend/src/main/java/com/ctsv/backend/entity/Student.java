@@ -27,7 +27,6 @@ public class Student {
     @Column(name = "student_code", unique = true, length = 30)
     private String studentCode;
 
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "class_id", nullable = false)
     private SchoolClass classId;
@@ -52,5 +51,4 @@ public class Student {
     public enum AcademicStatus {
         STUDYING, GRADUATED, SUSPENDED, DROPPED_OUT
     }
-
 }

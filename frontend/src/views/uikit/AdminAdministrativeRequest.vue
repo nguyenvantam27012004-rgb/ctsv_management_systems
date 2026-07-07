@@ -187,7 +187,12 @@ const triggerPrintRequest = (request) => {
     let addressStr = 'Chưa cập nhật';
     let pureReason = '---';
     let birthDateStr = request.birthDate ? new Date(request.birthDate).toLocaleDateString('vi-VN') : '08/02/2004';
-    let genderStr = request.gender === 'FEMALE' ? 'Nữ' : 'Nam'; // Lấy động từ API nếu có
+    let genderStr = request.gender === 'FEMALE' ? 'Nữ' : 'Nam';
+
+    let academicYearStr = '2023-2027'; 
+    let currentSemesterStr = '2';
+    let schoolYearStr = '2025-2026';
+    let currentYearStr = '3';
     
     let idCardStr = '---';
     let idCardDateStr = '---';
@@ -225,7 +230,12 @@ const triggerPrintRequest = (request) => {
             if (p.startsWith('SĐT:')) phoneStr = p.replace('SĐT:', '').trim();
             if (p.startsWith('Địa chỉ:')) addressStr = p.replace('Địa chỉ:', '').trim();
             if (p.startsWith('Ngày sinh:')) birthDateStr = p.replace('Ngày sinh:', '').trim();
-            if (p.startsWith('Giới tính:')) genderStr = p.replace('Giới tính:', '').trim();
+            
+            // 🌟 ĐOẠN ĐỔI MỚI: Bóc tách trực tiếp Khóa học, Học kỳ, Năm học thật
+            if (p.startsWith('Khóa học:')) academicYearStr = p.replace('Khóa học:', '').trim();
+            if (p.startsWith('Học kỳ:')) currentSemesterStr = p.replace('Học kỳ:', '').trim();
+            if (p.startsWith('Năm học:')) schoolYearStr = p.replace('Năm học:', '').trim();
+            
             if (p.startsWith('Lý do hoãn NVQS:')) pureReason = p.replace('Lý do hoãn NVQS:', '').trim();
             if (p.startsWith('Nội dung yêu cầu:')) pureReason = p.replace('Nội dung yêu cầu:', '').trim();
             
@@ -246,47 +256,28 @@ const triggerPrintRequest = (request) => {
                 orphanStr = p.replace('Đối tượng:', '').trim() === 'ORPHAN' ? 'Mồ côi' : 'Không mồ côi';
             }
         });
+
+        // 🌟 TỰ ĐỘNG TÍNH TOÁN SINH VIÊN NĂM THỨ MẤY DỰA VÀO NĂM HỌC VÀ KHÓA HỌC THẬT ĐÃ BÓC TÁCH
+        try {
+            const startYear = parseInt(academicYearStr.split('-')[0]); // Ví dụ: 2023
+            const currentSchoolYearStart = parseInt(schoolYearStr.split('-')[0]); // Ví dụ: 2025
+            let calcYear = currentSchoolYearStart - startYear + 1;
+            if (calcYear >= 1 && calcYear <= 4) {
+                currentYearStr = String(calcYear);
+            }
+        } catch (e) {
+            currentYearStr = '3';
+        }
     } else {
         pureReason = reasonRaw;
         if (pureReason.includes(' - ')) pureReason = pureReason.split(' - ').slice(1).join(' - ');
     }
 
-    // =========================================================================
-    // BỘ TỰ ĐỘNG TÍNH TOÁN NIÊN KHÓA / HỌC KỲ / NĂM HỌC THEO THỜI GIAN THỰC ĐƠN
-    // =========================================================================
-    let startYear = 2023; 
-    const matchYear = upperClass.match(/D(\d{2})/);
-    if (matchYear && matchYear[1]) {
-        startYear = 2000 + parseInt(matchYear[1]);
-    }
-    const endYear = startYear + 4;
-    const academicYearStr = `${startYear}-${endYear}`; 
-    const admissionDateStr = `25/08/${startYear}`; 
-    const graduationDateStr = `Tháng 06 Năm ${endYear}`; 
-
-    const targetDate = request.createdAt ? new Date(request.createdAt) : new Date();
-    const currentRealYear = targetDate.getFullYear();
-    const currentRealMonth = targetDate.getMonth() + 1;
-    
-    let schoolYearStart = currentRealYear;
-    let currentSemesterStr = "1";
-    
-    if (currentRealMonth >= 2 && currentRealMonth <= 6) {
-        schoolYearStart = currentRealYear - 1;
-        currentSemesterStr = "2";
-    } else if (currentRealMonth === 7 || currentRealMonth === 8) {
-        schoolYearStart = currentRealYear - 1;
-        currentSemesterStr = "3";
-    } else if (currentRealMonth >= 9) {
-        schoolYearStart = currentRealYear;
-        currentSemesterStr = "1";
-    }
-    const schoolYearStr = `${schoolYearStart}-${schoolYearStart + 1}`;
-
-    let calculatedYearNum = schoolYearStart - startYear + 1;
-    if (calculatedYearNum < 1) calculatedYearNum = 1;
-    if (calculatedYearNum > 4) calculatedYearNum = 4;
-    const currentYearStr = String(calculatedYearNum);
+    // Tự động tính toán ngày nhập học và tốt nghiệp động dựa theo Khóa học bóc tách được
+    let startYearNum = 2023;
+    try { startYearNum = parseInt(academicYearStr.split('-')[0]); } catch(e){}
+    const admissionDateStr = `25/08/${startYearNum}`; 
+    const graduationDateStr = `Tháng 06 Năm ${startYearNum + 4}`;
 
     const today = new Date();
     const currentDay = String(today.getDate()).padStart(2, '0');
@@ -311,11 +302,8 @@ const triggerPrintRequest = (request) => {
 
                 <table class="table-data">
                     <tr>
-                        <td style="width: 55%;">Họ và tên: <span class="uppercase font-bold">${request.studentName || '---'}</span></td>
-                        <td style="width: 45%;">Sinh ngày: ${birthDateStr} &nbsp;&nbsp;&nbsp; Giới tính: ${genderStr}</td>
-                    </tr>
-                    <tr>
-                        <td colspan="2">Hộ khẩu thường trú: ${addressStr}</td>
+                        <td style="width: 50%;">Họ và tên: <span class="uppercase font-bold">${request.studentName || '---'}</span></td>
+                        <td style="width: 50%;">Sinh ngày: ${birthDateStr} &nbsp;&nbsp;&nbsp; Giới tính: ${genderStr}</td>
                     </tr>
                     <tr>
                         <td>Số điện thoại: ${phoneStr}</td>
@@ -328,6 +316,9 @@ const triggerPrintRequest = (request) => {
                     <tr>
                         <td>Khóa học: ${academicYearStr}</td>
                         <td>Loại hình đào tạo: Chính quy</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">Hộ khẩu thường trú: ${addressStr}</td>
                     </tr>
                     <tr>
                         <td colspan="2">Khoa: <span class="font-bold">${facultyName}</span></td>
@@ -531,15 +522,28 @@ const triggerPrintRequest = (request) => {
 
     const styleTrack = document.createElement('style');
     styleTrack.innerHTML = `
-        @media screen { #dynamic-print-section { display: none !important; } }
+        @media screen { 
+            #dynamic-print-section { display: none !important; } 
+        }
         @media print {
-            body * { display: none !important; }
-            #dynamic-print-section, #dynamic-print-section * { display: block !important; }
+            /* 1. Ẩn tất cả các khối giao diện chính của Admin */
+            body > :not(#dynamic-print-section) { 
+                display: none !important; 
+            }
+            
+            /* 2. Định dạng vùng in hiển thị chuẩn cấu hình bảng */
             #dynamic-print-section {
-                display: block !important; position: absolute; left: 0; top: 0; width: 100%;
+                display: block !important;
+                position: absolute; left: 0; top: 0; width: 100%;
                 font-family: "Times New Roman", Times, serif !important; color: #000 !important; background: #fff !important;
                 padding: 10px 30px !important; box-sizing: border-box; font-size: 13.5px !important; line-height: 1.5 !important;
             }
+            
+            /* Khôi phục cấu trúc bảng tự nhiên cho các thẻ con bên trong */
+            #dynamic-print-section table { display: table !important; width: 100% !important; border-collapse: collapse !important; }
+            #dynamic-print-section tr { display: table-row !important; }
+            #dynamic-print-section td { display: table-cell !important; vertical-align: middle !important; padding: 5px 0 !important; }
+            
             .text-center { text-align: center !important; }
             .text-right { text-align: right !important; }
             .text-justify { text-align: justify !important; }
@@ -549,14 +553,6 @@ const triggerPrintRequest = (request) => {
             .text-red { color: #b91c1c !important; }
             .print-line { width: 130px; margin: 4px auto 0 auto; border-top: 1px solid #000; }
             .dash-line { border-top: 1px dashed #888; margin: 15px 0; }
-            
-            .table-layout { width: 100% !important; display: table !important; border-collapse: collapse; margin: 0 !important; }
-            .table-layout tr { display: table-row !important; }
-            .table-layout td { display: table-cell !important; padding: 4px 0 !important; white-space: nowrap; vertical-align: middle; }
-            
-            .table-data { width: 100% !important; display: table !important; border-collapse: collapse; margin-top: 5px; }
-            .table-data tr { display: table-row !important; }
-            .table-data td { display: table-cell !important; padding: 5px 0 !important; vertical-align: middle; }
             
             .border-box { display: inline-block !important; border: 1px solid #000 !important; padding: 1px 8px !important; text-align: center !important; margin: 0 4px !important; font-weight: bold !important; background: #fff !important; }
             
@@ -585,7 +581,7 @@ onMounted(() => loadRequests());
         <div class="flex flex-col md:flex-row justify-between items-center mb-6 border-b pb-4">
             <h2 class="text-xl font-bold text-surface-900 mb-4 md:mb-0">Xét Duyệt Thủ Tục Hành Chính</h2>
             <div class="flex flex-wrap gap-2">
-                <Button v-for="tab in statusFilters" :key="tab.value":severity="activeTab === tab.value ? 'info' : 'secondary'":outlined="activeTab !== tab.value":label="tab.label"size="small"
+                <Button v-for="tab in statusFilters" :key="tab.value" :severity="activeTab === tab.value ? 'info' : 'secondary'" :outlined="activeTab !== tab.value" :label="tab.label"size="small"
                         @click="switchTab(tab.value)" />
             </div>
         </div>

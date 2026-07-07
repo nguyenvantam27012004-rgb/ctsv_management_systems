@@ -28,7 +28,7 @@ public interface ActivityRegistrationRepository extends JpaRepository<ActivityRe
     boolean existsByActivityIdAndStaffId(@Param("activityId") Long activityId, @Param("staffId") Long staffId);
 
     @Query("SELECT new com.ctsv.backend.dto.response.RegistrationDetailResponse(" +
-            "r.id, u.fullName, s.studentCode, u.email, s.classCode, CAST(u.gender AS string), u.birthDate, r.registrationTime, r.attendanceStatus) " +
+            "r.id, u.fullName, s.studentCode, u.email, CAST(u.gender AS string), u.birthDate, r.registrationTime, r.attendanceStatus) " +
             "FROM ActivityRegistration r " +
             "JOIN r.student s " +
             "JOIN s.user u " +

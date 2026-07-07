@@ -191,7 +191,6 @@ public class StudentService {
     private ProfileResponse convertToProfileResponse(Student student){
         User user=student.getUser();
         String classCode = (student.getClassId() != null) ? student.getClassId().getClassCode() : null;
-
         return new ProfileResponse(
                 student.getId(),
                 student.getStudentCode(),

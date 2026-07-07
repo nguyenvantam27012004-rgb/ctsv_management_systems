@@ -35,7 +35,9 @@ public class AdministrativeRequestService {
         res.setId(request.getId());
         res.setStudentCode(request.getStudent().getStudentCode());
         res.setStudentName(request.getStudent().getUser().getFullName());
-        res.setClassCode(request.getStudent().getClassCode());
+        if (request.getStudent().getClassId() != null) {
+            res.setClassCode(request.getStudent().getClassId().getClassCode());
+        }
         res.setTypeCode(request.getRequestType().getTypeCode());
         res.setTitle(request.getTitle());
         res.setReason(request.getReason());

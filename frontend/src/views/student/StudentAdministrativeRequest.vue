@@ -224,7 +224,7 @@ const validateForm = () => {
         toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền đầy đủ Ngày / Tháng / Năm làm đơn ở cuối văn bản!' });
         return false;
     }
-    const regexOnlyLetters = /^[p{L}\s]+$/u;
+    const regexOnlyLetters = /^[\p{L}\s]+$/u;
     const regexOnlyNumbers = /^\d+$/;
     const regexCccd = /^\d{12}$/;
     if (activeTabCode.value.includes('nghĩa vụ quân sự')) {
@@ -263,12 +263,14 @@ const validateForm = () => {
             toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Tên ngành học chỉ được chứa ký tự chữ, không chứa chữ số!' });
             return false;
         }
+        const cleanTuition = formExtraData.value.tuitionFee ? String(formExtraData.value.tuitionFee).trim() : '';
         if (!cleanTuition) {
             toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền số tiền học phí hàng tháng!' });
             return false;
         }
-        if (!regexOnlyNumbers.test(cleanTuition)) {
-            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Số tiền học phí bắt buộc phải nhập ký tự số!' });
+        const rawNumbersOnly = cleanTuition.replace(/[\.,\sđđ]/g, ''); 
+        if (!/^\d+$/.test(rawNumbersOnly)) {
+            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Số tiền học phí bắt buộc phải là ký tự số!' });
             return false;
         }
     } 
@@ -308,15 +310,15 @@ const openEditModal = (request) => {
 const handleSaveRequest = async () => {
     if (!validateForm()) return;
     const baseDateString = `[Ngày làm đơn: ${formExtraData.value.currentDay}/${formExtraData.value.currentMonth}/${formExtraData.value.currentYear}]`;
-    if (activeTabCode.value.includes('nghĩa vụ quân sự')) {
-        const birthDateValue = studentProfile.value.birthDate 
+     const birthDateValue = studentProfile.value.birthDate 
         ? new Date(studentProfile.value.birthDate).toLocaleDateString('vi-VN') 
         : '';
-        newRequest.value.reason = `${baseDateString} | SĐT: ${formExtraData.value.phone.trim()} | Địa chỉ: ${formExtraData.value.permanentAddress.trim()} | Ngày sinh: ${birthDateValue} | Lý do hoãn NVQS: ${formExtraData.value.reasonNVQS.trim()}`;
+    if (activeTabCode.value.includes('nghĩa vụ quân sự')) {
+        newRequest.value.reason = `${baseDateString} | SĐT: ${formExtraData.value.phone.trim()} | Địa chỉ: ${formExtraData.value.permanentAddress.trim()} | Ngày sinh: ${birthDateValue} | Khóa học: ${studentProfile.value.academicYear} | Học kỳ: ${studentProfile.value.currentSemester} | Năm học: ${studentProfile.value.schoolYear} | Lý do hoãn NVQS: ${formExtraData.value.reasonNVQS.trim()}`;
     } else if (activeTabCode.value.includes('vay vốn')) {
-        newRequest.value.reason = `${baseDateString} | CCCD: ${formExtraData.value.idCard.trim()} | Ngày cấp: ${formExtraData.value.idCardDate} | Nơi cấp: ${formExtraData.value.idCardPlace.trim()} | Ngành: ${formExtraData.value.major.trim()} | Học phí: ${formExtraData.value.tuitionFee.trim()} | Diện: ${formExtraData.value.policyType} | Đối tượng: ${formExtraData.value.orphanStatus} | Ngày sinh: ${birthDateValue}`;
+        newRequest.value.reason = `${baseDateString} | CCCD: ${formExtraData.value.idCard.trim()} | Ngày cấp: ${formExtraData.value.idCardDate} | Nơi cấp: ${formExtraData.value.idCardPlace.trim()} | Ngành: ${formExtraData.value.major.trim()} | Học phí: ${formExtraData.value.tuitionFee.trim()} | Diện: ${formExtraData.value.policyType} | Đối tượng: ${formExtraData.value.orphanStatus} | Ngày sinh: ${birthDateValue} | Khóa học: ${studentProfile.value.academicYear} | Học kỳ: ${studentProfile.value.currentSemester} | Năm học: ${studentProfile.value.schoolYear}`;
     } else {
-        newRequest.value.reason = `${baseDateString} | Địa chỉ: ${formExtraData.value.permanentAddress.trim()} | Ngày sinh: ${birthDateValue} | Nội dung yêu cầu: ${formExtraData.value.otherReason.trim()}`;
+        newRequest.value.reason = `${baseDateString} | Địa chỉ: ${formExtraData.value.permanentAddress.trim()} | Ngày sinh: ${birthDateValue} | Khóa học: ${studentProfile.value.academicYear} | Học kỳ: ${studentProfile.value.currentSemester} | Năm học: ${studentProfile.value.schoolYear} | Nội dung yêu cầu: ${formExtraData.value.otherReason.trim()}`;
     }
     loading.value = true; 
     try {
@@ -444,7 +446,7 @@ onMounted(() => {
                 <Column header="Thao tác" class="text-center w-[120px]">
                     <template #body="s">
                         <div class="flex gap-2 justify-center">
-                            <Button icon="pi pi-pencil" severity="secondary" size="small" outlined 
+                            <Button v-if="s.data.status === 'PENDING'" icon="pi pi-pencil" severity="secondary" size="small" outlined 
                                 @click="openEditModal(s.data)" title="Xem & Chỉnh sửa nội dung" />
                             <Button v-if="s.data.status === 'PENDING'" icon="pi pi-trash" severity="danger" size="small" outlined 
                                 @click="handleDeleteStudentRequest(s.data.id)" title="Hủy đơn vĩnh viễn" />
