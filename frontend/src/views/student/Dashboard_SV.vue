@@ -63,13 +63,11 @@ function formatDate(dateStr) {
 
 <template>
     <div class="card bg-white dark:bg-surface-900 p-6 rounded-xl border border-surface shadow-sm w-full">
-        
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-surface pb-4">
             <div class="font-bold text-xl text-surface-900 dark:text-surface-0 flex items-center">
                 <i class="pi pi-megaphone mr-3 text-blue-600 text-2xl"></i>
                 Bảng Tin & Thông Báo Sinh Viên
             </div>
-            
             <div class="flex justify-end w-full sm:w-auto">
                 <SelectButton v-model="layout" :options="options" :allowEmpty="false">
                     <template #option="{ option }">

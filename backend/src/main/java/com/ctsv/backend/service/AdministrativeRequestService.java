@@ -120,10 +120,10 @@ public class AdministrativeRequestService {
         return requestRepository.findAllActive(pageable).map(this::convertToResponse);
     }
     @Transactional
-    public Page<AdministrativeRequestResponse> getRequestsByStatusForAdmin(String status, int page, int size) {
+    public Page<AdministrativeRequestResponse> getRequestsByStatusForAdmin(String statusStr, int page, int size) {
+        AdministrativeRequest.RequestStatus status = AdministrativeRequest.RequestStatus.valueOf(statusStr.toUpperCase());
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        return requestRepository.findByStatusActive(status.toUpperCase(), pageable)
-                .map(this::convertToResponse);
+        return requestRepository.findByStatusActive(status, pageable).map(this::convertToResponse);
     }
     @Transactional
     public AdministrativeRequestResponse processRequestByAdmin(String adminUsername, Long requestId, AdminProcessRequest processDTO) {
@@ -131,10 +131,10 @@ public class AdministrativeRequestService {
                 .orElseThrow(() -> new IllegalArgumentException("Đơn không tồn tại hoặc đã bị ẩn"));
         User admin = userRepository.findByUsername(adminUsername)
                 .orElseThrow(() -> new IllegalArgumentException("Cán bộ xử lý không hợp lệ"));
-        if (processDTO.getDueDate() == null) {
+        AdministrativeRequest.RequestStatus targetStatus = AdministrativeRequest.RequestStatus.valueOf(processDTO.getStatus().toUpperCase());
+        if (targetStatus != AdministrativeRequest.RequestStatus.REJECTED && processDTO.getDueDate() == null) {
             throw new IllegalArgumentException("Bắt buộc phải thiết lập ngày hẹn trả kết quả chính thức cho sinh viên!");
         }
-        AdministrativeRequest.RequestStatus targetStatus = AdministrativeRequest.RequestStatus.valueOf(processDTO.getStatus().toUpperCase());
         request.setStatus(targetStatus);
         request.setAdminNote(processDTO.getAdminNote());
         request.setDueDate(processDTO.getDueDate());
@@ -155,12 +155,17 @@ public class AdministrativeRequestService {
         }
         User admin = userRepository.findByUsername(adminUsername)
                 .orElseThrow(() -> new IllegalArgumentException("Cán bộ xử lý không hợp lệ"));
-        if (processDTO.getDueDate() == null) {
+        AdministrativeRequest.RequestStatus targetStatus = AdministrativeRequest.RequestStatus.valueOf(processDTO.getStatus().toUpperCase());
+        if (targetStatus != AdministrativeRequest.RequestStatus.REJECTED && processDTO.getDueDate() == null) {
             throw new IllegalArgumentException("Bắt buộc phải thiết lập ngày hẹn trả kết quả chính thức cho sinh viên!");
         }
-        AdministrativeRequest.RequestStatus targetStatus = AdministrativeRequest.RequestStatus.valueOf(processDTO.getStatus().toUpperCase());
         request.setStatus(targetStatus);
         request.setAdminNote(processDTO.getAdminNote());
+        if (targetStatus == AdministrativeRequest.RequestStatus.REJECTED) {
+            request.setDueDate(null);
+        } else {
+            request.setDueDate(processDTO.getDueDate());
+        }
         request.setDueDate(processDTO.getDueDate());
         request.setProcessedBy(admin);
         request.setProcessedAt(LocalDateTime.now());

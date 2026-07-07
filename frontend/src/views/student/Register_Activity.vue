@@ -91,7 +91,6 @@ onMounted(() => loadActivities());
 
 <template>
     <div class="card p-4">
-        <Toast />
         <div class="flex flex-col md:flex-row justify-between items-center mb-6 border-b pb-4">
             <h2 class="text-xl font-bold text-surface-900 mb-4 md:mb-0">Hoạt Động - Sự Kiện</h2>
             

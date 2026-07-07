@@ -61,7 +61,7 @@ const router = createRouter({
                 {
                     path: 'administrative_Request',
                     name: 'administrative_Request',
-                    component: () => import('@/views/student/AdministrativeRequest.vue')
+                    component: () => import('@/views/student/StudentAdministrativeRequest.vue')
                 },
             ]
         },
@@ -94,6 +94,11 @@ const router = createRouter({
                     path: 'activities',
                     name: 'activities',
                     component: () => import('@/views/uikit/ActivityList.vue')
+                },
+                  {
+                    path: 'administrative_Requestt',
+                    name: 'administrative_Requestt',
+                    component: () => import('@/views/uikit/AdminAdministrativeRequest.vue')
                 },
                 {
                     path: 'formlayout',

@@ -148,6 +148,18 @@ const model = ref([
         ]
     },
     {
+        label: 'Administrative Request Management ',
+        path: '/admin',
+        items:
+        [
+            {
+                label: 'Administrative Request',
+                icon: 'pi pi-fw pi-list',
+                to: '/admin/administrative_Requestt'
+            }
+        ]
+    },
+    {
         label: 'Pages',
         icon: 'pi pi-fw pi-briefcase',
         path: '/pages',

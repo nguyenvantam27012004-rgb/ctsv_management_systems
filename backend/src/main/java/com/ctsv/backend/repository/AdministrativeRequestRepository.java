@@ -18,7 +18,7 @@ public interface AdministrativeRequestRepository extends JpaRepository<Administr
     @Query("SELECT r FROM AdministrativeRequest r WHERE r.isDeleted = false")
     Page<AdministrativeRequest> findAllActive(Pageable pageable);
     @Query("SELECT r FROM AdministrativeRequest r WHERE r.status = :status AND r.isDeleted = false")
-    Page<AdministrativeRequest> findByStatusActive(@Param("status") String status, Pageable pageable);
+    Page<AdministrativeRequest> findByStatusActive(@Param("status") AdministrativeRequest.RequestStatus status, Pageable pageable);
     @Query("SELECT r FROM AdministrativeRequest r WHERE r.id = :id AND r.isDeleted = false")
     Optional<AdministrativeRequest> findByIdActive(@Param("id") Long id);
 }
