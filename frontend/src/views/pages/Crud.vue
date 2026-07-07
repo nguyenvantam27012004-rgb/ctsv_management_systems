@@ -218,6 +218,19 @@ async function saveStudent() {
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Vui lòng điền đầy đủ thông tin bắt buộc.', life: 3000 });
         return;
     }
+    // 2. Kiểm tra định dạng Mã Sinh Viên (Bắt đầu bằng DH, CD, LT và theo sau là 8 số)
+    const studentCodeRegex = /^(DH|CD|LT)\d{8}$/;
+    if (!studentCodeRegex.test(Student.value.studentCode)) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mã SV phải bắt đầu bằng DH, CD, hoặc LT kèm 8 chữ số (VD: DH12345678).', life: 4000 });
+        return;
+    }
+
+    // 3. Kiểm tra định dạng Email
+    // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // if (!emailRegex.test(Student.value.email)) {
+    //     toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Vui lòng nhập đúng định dạng email.', life: 3000 });
+    //     return;
+    // }
     const token = localStorage.getItem('token');
 
     let formattedDate = null;
@@ -232,7 +245,8 @@ async function saveStudent() {
         phone: Student.value.phone,
         classId: Student.value.classId,
         birthDate: formattedDate,
-        gender: Student.value.gender
+        gender: Student.value.gender,
+        academicStatus: Student.value.academicStatus
     };
 
     try {
@@ -266,8 +280,8 @@ async function saveStudent() {
                     phone: Student.value.phone,
                     classCode: displayClassCode,
                     birthDate: formattedDate,
-                    academicStatus: 'STUDYING',
-                    academicStatusText: 'Đang học',
+                    academicStatus: Student.value.academicStatus,
+                    academicStatusText: Student.value.academicStatus === 'STUDYING' ? 'Đang học' : Student.value.academicStatus === 'GRADUATED' ? 'Tốt nghiệp' : 'Khác',
                     genderText: Student.value.gender === 'MALE' ? 'Nam' : Student.value.gender === 'FEMALE' ? 'Nữ' : 'Khác'
                 };
                 students.value = [newFeStudent, ...students.value];
@@ -545,9 +559,9 @@ function confirmDeleteSelected() {
                 </div>
 
                 <div class="flex flex-col gap-2">
-                    <label for="email" class="font-bold">Email <span class="text-red-500">*</span></label>
-                    <InputText id="email" type="email" v-model.trim="Student.email" required="true" :invalid="submitted && !Student.email" placeholder="example@school.edu.vn" />
-                    <small v-if="submitted && !Student.email" class="text-red-500">Vui lòng nhập email.</small>
+                    <label for="email" class="font-bold">Email</label>
+                    <InputText id="email" type="email" v-model.trim="Student.email" placeholder="Nhập email"  />
+
                 </div>
 
                 <div class="flex flex-col gap-2">

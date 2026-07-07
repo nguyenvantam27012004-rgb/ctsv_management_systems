@@ -79,13 +79,16 @@ async function saveUser() {
     if (!formData.value.username?.trim() || !formData.value.fullName?.trim() || !formData.value.email?.trim()) {
         return;
     }
-
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailPattern.test(formData.value.email.trim())) {
+        toast.add({ severity: 'error', summary: 'Lỗi nhập liệu', detail: 'Định dạng Email không hợp lệ!', life: 4000 });
+        return;
+    }
     const payload = { ...formData.value };
     payload.birthDate = formatToISO(payload.birthDate);
     payload.studentId = formData.value.username;
-
-    payload.username = formData.value.username;
-
+     payload.username = formData.value.username;
+ 
     try {
         const token = localStorage.getItem('token');
 
@@ -121,15 +124,49 @@ async function saveUser() {
 
 function confirmDelete(data) {
     confirm.require({
-        message: `Chắc chắn muốn xóa tài khoản [${data.username}] chứ?`,
+        message: `Chắc chắn muốn xóa tài khoản [${data.user.username}] chứ?`,
         header: 'Xóa dữ liệu',
         icon: 'pi pi-info-circle',
         rejectLabel: 'Hủy',
         acceptLabel: 'Xóa luôn',
         acceptClass: 'p-button-danger',
-        accept: () => {
-            userList.value = userList.value.filter((u) => u.id !== data.id);
-            toast.add({ severity: 'success', summary: 'Đã xóa', detail: 'Dữ liệu đã bốc hơi', life: 3000 });
+        accept: async () => {
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch(`http://localhost:8080/admin/staff/delete/${data.user.id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    toast.add({
+                        severity: 'success',
+                        summary: 'Đã xóa',
+                        detail: 'Nhân viên đã được chuyển sang trạng thái ngưng hoạt động',
+                        life: 3000
+                    });
+                    loadLazyData();
+                } else {
+                    const errorData = await response.json();
+                    toast.add({
+                        severity: 'error',
+                        summary: 'Lỗi',
+                        detail: errorData.message || 'Xóa thất bại',
+                        life: 4000
+                    });
+                }
+            } catch (error) {
+                console.error('Lỗi khi xóa nhân viên:', error);
+                toast.add({
+                    severity: 'error',
+                    summary: 'Lỗi kết nối',
+                    detail: 'Không thể kết nối đến máy chủ',
+                    life: 3000
+                });
+            }
         }
     });
 }

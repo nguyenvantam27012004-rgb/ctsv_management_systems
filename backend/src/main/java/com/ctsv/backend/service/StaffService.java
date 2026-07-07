@@ -52,11 +52,15 @@ public class StaffService {
 
     @Transactional
     public void createStaff(StaffCreateRequest request){
+        if (request.getStudentId() != null && !request.getStudentId().trim().isEmpty()) {
+            if (staffRepository.existsByStudentId(request.getStudentId().trim())) {
+                throw new IllegalArgumentException("Mã sinh viên tình nguyện '" + request.getStudentId() + "' đã tồn tại trên hệ thống!");
+            }
+        }
         String staffCode=generateNextStaffCode();
         if(userRepository.existsByEmail(request.getEmail())){
             throw new IllegalArgumentException("Email bi trung");
         }
-
         Role roleStaff=roleRepository.findByRoleName("ROLE_STAFF").orElseThrow(()->new RuntimeException("Loi he thong:Khong tim thay Role"));
 
         User newUser= new User();

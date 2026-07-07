@@ -19,18 +19,18 @@ const model = ref([
         items:
         [
              {
-                label: 'Crud',
+                label: 'Students',
                 icon: 'pi pi-fw pi-pencil',
                 to: '/admin/crud'
             },
             {
-                label: 'Khoa',
+                label: 'Faculty',
                 icon: 'pi pi-fw pi-building',
                 to: '/admin/faculty'
             },
             {
-                label: 'Lớp',
-                icon: 'pi pi-fw pi-table',
+                label: 'Classes',
+                icon: 'pi pi-fw pi-users',
                 to: '/admin/classes'
             },
             {
@@ -117,7 +117,7 @@ const model = ref([
         items:
         [
             {
-                label: 'Crud',
+                label: 'Activities',
                 icon: 'pi pi-fw pi-pencil',
                 to: '/admin/activities'
             }
@@ -129,7 +129,7 @@ const model = ref([
         items:
         [
             {
-                label: 'Staff',
+                label: 'Staffs',
                 icon: 'pi pi-fw pi-pencil',
                 to: '/admin/staff'
             }

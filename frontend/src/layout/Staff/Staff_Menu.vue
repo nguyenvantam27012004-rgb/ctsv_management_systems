@@ -4,12 +4,12 @@ import AppMenuItem from '../AppMenuItem.vue';
 
 const model = ref([
       {
-        label: 'Home',
+        label: 'Notification',
         items: [
             {
-                label: 'Dashboard',
-                icon: 'pi pi-fw pi-home',
-                to: '/staff'
+                label: 'News',
+                icon: 'pi pi-fw pi-bell',
+                to: '/staff/news'
             }
         ]
     },

@@ -10,8 +10,8 @@ onMounted(() => {
     fetchFaculties();
 });
 const toast = useToast();
-const totalRecords = ref(0); 
-const rows = ref(10);        
+const totalRecords = ref(0);
+const rows = ref(10);
 const first = ref(0);
 const classes = ref([]);
 const faculties = ref([]);
@@ -44,13 +44,14 @@ const fetchFaculties = async () => {
         const response = await fetch('http://localhost:8080/admin/faculty', {
             method: 'GET',
             headers: {
-                'Authorization': `Bearer ${token}`,
+                Authorization: `Bearer ${token}`,
                 'Content-Type': 'application/json'
-    }
+            }
         });
 
         if (response.ok) {
-            faculties.value = await response.json();
+            const data = await response.json();
+            faculties.value = data.content;
         }
     } catch (error) {
         console.error('Lỗi tải danh sách khoa:', error);
@@ -106,7 +107,7 @@ const saveClass = async () => {
             });
 
             classDialog.value = false;
-            await fetchClasses(0, row.value);
+            await fetchClasses(0, rows.value);
         } else {
             toast.add({
                 severity: 'error',
@@ -126,6 +127,49 @@ const saveClass = async () => {
         });
     }
 };
+const deleteClass = async (id) => {
+    // Hiển thị hộp thoại xác nhận trước khi xóa (bạn có thể thay bằng ConfirmDialog của PrimeVue nếu muốn)
+    if (!confirm('Bạn có chắc chắn muốn xóa lớp học này không?')) {
+        return;
+    }
+
+    const token = localStorage.getItem('token');
+
+    try {
+        const response = await fetch(`http://localhost:8080/admin/classes/delete/${id}`, {
+            method: 'DELETE',
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+        const result = await response.json();
+
+        if (response.ok) {
+            toast.add({
+                severity: 'success',
+                summary: 'Thành công',
+                detail: result.message || 'Xóa lớp thành công!',
+                life: 3000
+            });
+            await fetchClasses(Math.floor(first.value / rows.value), rows.value);
+        } else {
+            toast.add({
+                severity: 'error',
+                summary: 'Lỗi',
+                detail: result.message || 'Không thể xóa lớp này.',
+                life: 3000
+            });
+        }
+    } catch (error) {
+        console.error('Lỗi khi xóa lớp:', error);
+        toast.add({
+            severity: 'error',
+            summary: 'Lỗi',
+            detail: 'Không thể kết nối máy chủ',
+            life: 3000
+        });
+    }
+};
 </script>
 
 <template>
@@ -136,8 +180,7 @@ const saveClass = async () => {
             </template>
         </Toolbar>
 
-        <DataTable :value="classes" :lazy="true" :paginator="true" :rows="rows" :totalRecords="totalRecords" :first="first" 
-            @page="onPage" responsiveLayout="scroll">
+        <DataTable :value="classes" :lazy="true" :paginator="true" :rows="rows" :totalRecords="totalRecords" :first="first" @page="onPage" responsiveLayout="scroll">
             <Column field="classCode" header="Mã lớp" />
 
             <Column field="className" header="Tên lớp" />
@@ -153,33 +196,39 @@ const saveClass = async () => {
                     {{ slotProps.data.faculty?.facultyName }}
                 </template>
             </Column>
+            <Column header="Hành động" headerStyle="width: 8rem; text-align: center" bodyStyle="text-align: center; overflow: visible">
+                <template #body="slotProps">
+                    <Button icon="pi pi-trash" class="p-button-rounded p-button-danger text-red-500" @click="deleteClass(slotProps.data.id)" v-tooltip="'Xóa lớp'" />
+                </template>
+            </Column>
         </DataTable>
 
         <Dialog v-model:visible="classDialog" header="Thông Tin Lớp" :modal="true" :style="{ width: '500px' }">
-            <div class="field mb-3">
-                <label class="font-bold block mb-2"> Khoa <span class="text-red-500">*</span> </label>
+            <div class="p-fluid">
+                <div class="field mb-3">
+                    <label class="font-bold block mb-2"> Khoa <span class="text-red-500">*</span> </label>
 
-                <Dropdown v-model="classData.facultyId" :options="faculties" optionLabel="facultyName" optionValue="id" placeholder="-- Chọn khoa --" class="w-full" />
+                    <Dropdown v-model="classData.facultyId" :options="faculties" optionLabel="facultyName" optionValue="id" placeholder="-- Chọn khoa --" class="w-full" />
+                </div>
+
+                <div class="field mb-3">
+                    <label class="font-bold block mb-2"> Hệ đào tạo <span class="text-red-500">*</span> </label>
+
+                    <Dropdown v-model="classData.educationLevel" :options="['D', 'C']" placeholder="-- Chọn hệ đào tạo --" class="w-full" :invalid="submitted && !classData.educationLevel" />
+                </div>
+
+                <div class="field mb-3">
+                    <label class="font-bold block mb-2"> Khóa <span class="text-red-500">*</span> </label>
+
+                    <InputNumber v-model="classData.cohort" class="w-full" :invalid="submitted && !classData.cohort" />
+                </div>
+
+                <div class="field mb-3">
+                    <label class="font-bold block mb-2"> Số lớp <span class="text-red-500">*</span> </label>
+
+                    <InputNumber v-model="classData.classNumber" class="w-full" :invalid="submitted && !classData.classNumber" />
+                </div>
             </div>
-
-            <div class="field mb-3">
-                <label class="font-bold block mb-2"> Hệ đào tạo <span class="text-red-500">*</span> </label>
-
-                <Dropdown v-model="classData.educationLevel" :options="['D', 'C']" placeholder="-- Chọn hệ đào tạo --" class="w-full" :invalid="submitted && !classData.educationLevel" />
-            </div>
-
-            <div class="field mb-3">
-                <label class="font-bold block mb-2"> Khóa <span class="text-red-500">*</span> </label>
-
-                <InputNumber v-model="classData.cohort" class="w-full" :invalid="submitted && !classData.cohort" />
-            </div>
-
-            <div class="field mb-3">
-                <label class="font-bold block mb-2"> Số lớp <span class="text-red-500">*</span> </label>
-
-                <InputNumber v-model="classData.classNumber" class="w-full" :invalid="submitted && !classData.classNumber" />
-            </div>
-
             <template #footer>
                 <Button label="Hủy" text @click="classDialog = false" />
 

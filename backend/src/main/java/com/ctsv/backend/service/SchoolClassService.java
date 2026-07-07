@@ -57,10 +57,12 @@ public class SchoolClassService {
         return classRepository.findAll(pageable);
     }
     public void deleteClasses(Long Id){
-      SchoolClass schoolClass=classRepository.findById(Id).orElseThrow(()-> new IllegalArgumentException("Không tìm thấy lớp"));
-      if(studentRepository.existsByClassId(Id)){
-          throw  new IllegalArgumentException ("Vẫn còn sinh viên trong lớp không thể xóa");
-      }
-      classRepository.delete(schoolClass);
+        if (!classRepository.existsById(Id)) {
+            throw new IllegalArgumentException("Không tìm thấy lớp học cần xóa");
+        }
+        if (studentRepository.existsByClassId(Id)) {
+            throw new IllegalArgumentException("Vẫn còn sinh viên trong lớp không thể xóa");
+        }
+        classRepository.deleteById(Id);
     }
 }

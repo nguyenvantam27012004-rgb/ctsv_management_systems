@@ -23,7 +23,7 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
             "AND u.deletedAt IS NULL")
     List<Student> searchStudents(@Param("keyword") String keyword);
 
-    boolean existsByClassId(Long classId);
-
+    @Query("SELECT COUNT(s) > 0 FROM Student s WHERE s.classId.id = :classId")
+    boolean existsByClassId(@Param("classId") Long classId);
     Optional<Student> findByUser_Id(Long userId);
 }

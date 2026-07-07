@@ -5,6 +5,7 @@ import com.ctsv.backend.dto.request.StudentCreateRequest;
 import com.ctsv.backend.dto.response.ProfileResponse;
 import com.ctsv.backend.entity.Staff;
 import com.ctsv.backend.service.StaffService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +27,7 @@ public class AdminStaffController {
         return errorMap;
     }
     @PostMapping
-    public ResponseEntity<?> addStaff(@RequestBody StaffCreateRequest request){
+    public ResponseEntity<?> addStaff(@Valid @RequestBody StaffCreateRequest request){
         try{
             staffService.createStaff(request);
             Map<String, Object> successMap = new HashMap<>();
@@ -45,6 +46,15 @@ public class AdminStaffController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(staffService.getAllStaff(page, size));
+    }
+    @DeleteMapping("/delete/{userId}")
+    public ResponseEntity<?> deleteStaff(@PathVariable Long userId) {
+        try {
+            staffService.deleteStaff(userId);
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Xóa nhân viên thành công!"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
+        }
     }
 
 }

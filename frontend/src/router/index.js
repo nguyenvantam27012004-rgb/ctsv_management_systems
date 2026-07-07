@@ -6,11 +6,6 @@ const router = createRouter({
     history: createWebHistory(),
     routes: [
         {
-            path: '/test',
-            name: 'test',
-            component: () => import('@/views/pages/test.vue')
-        },
-        {
             path: '/',
             name: 'landing',
             component: () => import('@/views/pages/Landing.vue')
@@ -26,7 +21,7 @@ const router = createRouter({
             meta: { requiresAuth: true },
             children: [
                 {
-                    path: '',
+                    path: 'news',
                     name: 'dashboard_Staff',
                     component: () => import('@/views/staff/Dashboard_Staff.vue')
                 },
@@ -52,6 +47,11 @@ const router = createRouter({
                     path: 'profile',
                     name: 'profile_SV',
                     component: () => import('@/views/student/Profile_SV.vue')
+                },
+                {
+                    path: 'affairs_Points',
+                    name: 'affairs_Points',
+                    component: () => import('@/views/student/Affairs_Points.vue')
                 },
                 {
                     path: 'register_Activity',

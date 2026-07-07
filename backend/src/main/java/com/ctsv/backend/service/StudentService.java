@@ -3,15 +3,10 @@ package com.ctsv.backend.service;
 import com.ctsv.backend.dto.request.StudentUpdateProfileRequest;
 import com.ctsv.backend.dto.request.StudentUpdateRequest;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
+import com.ctsv.backend.dto.response.CtxhResponse;
 import com.ctsv.backend.dto.response.ProfileResponse;
-import com.ctsv.backend.entity.Role;
-import com.ctsv.backend.entity.SchoolClass;
-import com.ctsv.backend.entity.Student;
-import com.ctsv.backend.entity.User;
-import com.ctsv.backend.repository.RoleRepository;
-import com.ctsv.backend.repository.SchoolClassRepository;
-import com.ctsv.backend.repository.StudentRepository;
-import com.ctsv.backend.repository.UserRepository;
+import com.ctsv.backend.entity.*;
+import com.ctsv.backend.repository.*;
 import com.fasterxml.jackson.core.format.DataFormatMatcher;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +40,9 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -55,6 +52,7 @@ public class StudentService {
     private  final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CtxhHistoryRepository ctxhHistoryRepository;
     //create sv
     @Transactional
     public void createStudent(StudentCreateRequest request){
@@ -93,7 +91,6 @@ public class StudentService {
         Student newStudent=new Student();
         newStudent.setUser(saveUser);
         newStudent.setStudentCode(request.getStudentCode());
-        newStudent.setClassCode(schoolClass.getClassCode());
         newStudent.setClassId(schoolClass);
         newStudent.setAcademicStatus(Student.AcademicStatus.STUDYING);
         newStudent.setQrToken(UUID.randomUUID().toString());
@@ -138,11 +135,11 @@ public class StudentService {
                 request.setEmail(email);
                 request.setPhone(phone);
                 request.setGender(gender);// MALE, FEMALE, OTHER
-                request.setClassCode(classCode);
-
-                SchoolClass classId=classRepository.findByClassCode(request.getClassCode())
-                        .orElseThrow(()->new IllegalArgumentException("Không tìm thấy lớp học có id trùng với mã lớp "));
-                request.setClassId(classId.getId());
+//                request.setClassCode(classCode);
+//
+//                SchoolClass classId=classRepository.findByClassCode(request.getClassCode())
+//                        .orElseThrow(()->new IllegalArgumentException("Không tìm thấy lớp học có id trùng với mã lớp "));
+//                request.setClassId(classId.getId());
                 createStudent(request);
             }
         }catch (IOException e){
@@ -164,6 +161,7 @@ public class StudentService {
         if (!user.getEmail().equals(request.getEmail()) && (userRepository.existsByEmail(request.getEmail()))){
             throw new IllegalArgumentException("Email nay da duoc su dung boi tai khoan khac");
         }
+        user.setEmail(request.getEmail());
         user.setFullName(request.getFullName());
         user.setPhone(request.getPhone());
         user.setBirthDate(request.getBirthDate());
@@ -174,8 +172,11 @@ public class StudentService {
                 throw new IllegalArgumentException("Gioi tinh khong hop le");
             }
         }
-
-        student.setClassCode(request.getClassCode());
+        if (request.getClassId() != null) {
+            SchoolClass schoolClass = classRepository.findById(request.getClassId())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Lớp học!"));
+            student.setClassId(schoolClass);
+        }
         if (request.getAcademicStatus()!=null){
             try{
                 student.setAcademicStatus(Student.AcademicStatus.valueOf(request.getAcademicStatus().toUpperCase()));
@@ -189,10 +190,12 @@ public class StudentService {
 
     private ProfileResponse convertToProfileResponse(Student student){
         User user=student.getUser();
+        String classCode = (student.getClassId() != null) ? student.getClassId().getClassCode() : null;
+
         return new ProfileResponse(
                 student.getId(),
                 student.getStudentCode(),
-                student.getClassCode(),
+                classCode,
                 student.getQrToken(),
                 student.getAcademicStatus(),
                 user.getEmail(),
@@ -338,5 +341,41 @@ public class StudentService {
         } catch (Exception ex ) {
             return "failResult";
         }
+    }
+    @Transactional
+    public CtxhResponse getStudentCtxhSummary(Long studentId) {
+        List<CtxhHistory> histories = ctxhHistoryRepository.findAllByStudentIdOrderByCreatedAtDesc(studentId);
+        CtxhResponse response = new CtxhResponse();
+        double total = histories.stream().mapToDouble(CtxhHistory::getPointsEarned).sum();
+        response.setTotalPoints(total);
+
+        Map<String, Double> groupedBySemester = histories.stream()
+                .filter(h -> h.getSemester() != null)
+                .collect(Collectors.groupingBy(
+                        CtxhHistory::getSemester,
+                        Collectors.summingDouble(CtxhHistory::getPointsEarned)//tinh tong tung nhom
+                ));
+        response.setPointsBySemester(groupedBySemester);
+
+        List<CtxhResponse.HistoryDetail> details = histories.stream().map(h -> {
+            CtxhResponse.HistoryDetail detail = new CtxhResponse.HistoryDetail();
+            detail.setActivityTitle(h.getActivity() != null ? h.getActivity().getTitle() : "Hoạt động tự do");
+            detail.setPointsEarned(h.getPointsEarned());
+            detail.setSemester(h.getSemester());
+            detail.setReason(h.getReason());
+            detail.setCheckinTime(h.getCreatedAt());
+            return detail;
+        }).collect(Collectors.toList());
+
+        response.setHistoryDetails(details);
+
+        return response;
+    }
+    @Transactional
+    public CtxhResponse getMyCtxhSummary() {
+        Authentication authentication = checkAuthentication();
+        String username = extractUsername(authentication);
+        Student student = fetchStudentProfile(username);
+        return getStudentCtxhSummary(student.getId());
     }
 }

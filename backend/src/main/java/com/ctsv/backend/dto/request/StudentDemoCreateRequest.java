@@ -11,8 +11,6 @@ import lombok.Setter;
 public class StudentDemoCreateRequest {
     @NotBlank(message = "Ten sinh vien khong duoc de trong")
     private String name;
-
-    @NotBlank(message = "Email khong duoc de trong")
     @Email(message = "Sai dinh dang email")
     private String email;
 

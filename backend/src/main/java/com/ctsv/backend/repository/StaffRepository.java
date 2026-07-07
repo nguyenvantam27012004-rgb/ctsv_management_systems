@@ -16,6 +16,7 @@ public interface StaffRepository extends JpaRepository<Staff,Long> {
 
     Optional<Staff> findByStaffCode(String staffcode);
     boolean existsByStaffCode(String staffcode);
+    boolean existsByStudentId(String studentId);
     @Query("SELECT MAX(s.staffCode) FROM Staff s WHERE s.staffCode LIKE :prefix")
     String findMaxStaffCodeByPrefix(@Param("prefix") String prefix);
     @Query("SELECT u FROM User u WHERE u.deletedAt IS NULL")

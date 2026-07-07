@@ -7,6 +7,7 @@ import com.ctsv.backend.entity.Student;
 import com.ctsv.backend.repository.StudentRepository;
 import com.ctsv.backend.service.QRCodeService;
 import com.ctsv.backend.service.StudentService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
@@ -34,7 +35,7 @@ public class AdminStudentController {
     }
 
     @PostMapping
-    public ResponseEntity<?> addStudent(@RequestBody StudentCreateRequest request){
+    public ResponseEntity<?> addStudent(@Valid @RequestBody StudentCreateRequest request){
         try{
             studentService.createStudent(request);
             Map<String, Object> successMap = new HashMap<>();
@@ -80,7 +81,7 @@ public class AdminStudentController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateStudent(@PathVariable("id") Long id,@RequestBody StudentUpdateRequest request){
+    public ResponseEntity<?> updateStudent(@Valid @PathVariable("id") Long id,@RequestBody StudentUpdateRequest request){
         try{
             studentService.updateStudent(id,request);
             Map<String, Object> successMap = new HashMap<>();

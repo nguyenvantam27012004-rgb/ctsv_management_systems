@@ -1,6 +1,7 @@
 package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.request.StudentUpdateProfileRequest;
+import com.ctsv.backend.dto.response.CtxhResponse;
 import com.ctsv.backend.dto.response.NotificationResponse;
 import com.ctsv.backend.dto.response.ProfileResponse;
 import com.ctsv.backend.entity.Student;
@@ -13,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -82,5 +85,17 @@ public class StudentController {
             @RequestParam(defaultValue = "6") int size) {
         Page<NotificationResponse> notificationsPage = notificationService.findNotificationsForStudent(page, size);
         return ResponseEntity.ok(notificationsPage);
+    }
+    @GetMapping("/me/ctxh")
+    public ResponseEntity<CtxhResponse> getMyCtxhSummary() {
+        try {
+            CtxhResponse summary = studentService.getMyCtxhSummary();
+            return ResponseEntity.ok(summary);
+        } catch (org.springframework.web.server.ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(null);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body(null);
+        }
     }
 }

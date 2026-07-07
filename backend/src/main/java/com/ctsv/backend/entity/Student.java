@@ -24,15 +24,17 @@ public class Student {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
-    @Column(name = "student_code", nullable = false, unique = true, length = 30)
+    @Column(name = "student_code", unique = true, length = 30)
     private String studentCode;
 
-    @Column(name = "class_code", nullable = false, length = 30)
-    private String classCode;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "class_id", nullable = false)
     private SchoolClass classId;
+
+    @ManyToOne
+    @JoinColumn(name = "academic_year_id") // Tên cột khóa ngoại trong DB
+    private AcademicYear academicYear;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "academic_status", columnDefinition = "enum('STUDYING','GRADUATED','SUSPENDED','DROPPED_OUT') DEFAULT 'STUDYING'")
