@@ -8,6 +8,7 @@ const onPage = (event) => {
 onMounted(() => {
     fetchClasses();
     fetchFaculties();
+    fetchAcademicYears();
 });
 const toast = useToast();
 const totalRecords = ref(0);
@@ -15,14 +16,16 @@ const rows = ref(10);
 const first = ref(0);
 const classes = ref([]);
 const faculties = ref([]);
+const academicYears = ref([]);
 
 const classDialog = ref(false);
 const submitted = ref(false);
 
 const classData = ref({
+    
     facultyId: null,
     educationLevel: '',
-    cohort: null,
+    academicYearId: null,
     classNumber: null
 });
 
@@ -30,7 +33,7 @@ const openNew = () => {
     classData.value = {
         facultyId: null,
         educationLevel: '',
-        cohort: null,
+        academicYearId: null,
         classNumber: null
     };
 
@@ -57,6 +60,26 @@ const fetchFaculties = async () => {
         console.error('Lỗi tải danh sách khoa:', error);
     }
 };
+const fetchAcademicYears = async () => {
+    const token = localStorage.getItem('token');
+    try {
+        const response = await fetch('http://localhost:8080/admin/academicyears/latest-10', {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        if (response.ok) {
+            const data = await response.json();
+            academicYears.value = data;
+        } else {
+            console.error('Lỗi khi lấy danh sách niên khóa');
+        }
+    } catch (error) {
+        console.error('Lỗi kết nối API niên khóa:', error);
+    }
+};
 const fetchClasses = async (page = 0, size = 10) => {
     const token = localStorage.getItem('token');
 
@@ -80,7 +103,7 @@ const fetchClasses = async (page = 0, size = 10) => {
 const saveClass = async () => {
     submitted.value = true;
 
-    if (!classData.value.facultyId || !classData.value.educationLevel || !classData.value.cohort || !classData.value.classNumber) {
+    if (!classData.value.facultyId || !classData.value.educationLevel || !classData.value.academicYearId || !classData.value.classNumber) {
         return;
     }
 
@@ -128,7 +151,6 @@ const saveClass = async () => {
     }
 };
 const deleteClass = async (id) => {
-    // Hiển thị hộp thoại xác nhận trước khi xóa (bạn có thể thay bằng ConfirmDialog của PrimeVue nếu muốn)
     if (!confirm('Bạn có chắc chắn muốn xóa lớp học này không?')) {
         return;
     }
@@ -187,9 +209,11 @@ const deleteClass = async (id) => {
 
             <Column field="educationLevel" header="Hệ" />
 
-            <Column field="cohort" header="Khóa" />
-
-            <Column field="academicYear" header="Niên khóa" />
+            <Column field="academicYear" header="Niên khóa" >
+                <template #body="slotProps">
+                    {{ slotProps.data.academicYear?.name }}
+                </template>
+            </Column>
 
             <Column field="faculty.facultyName" header="Khoa">
                 <template #body="slotProps">
@@ -218,9 +242,9 @@ const deleteClass = async (id) => {
                 </div>
 
                 <div class="field mb-3">
-                    <label class="font-bold block mb-2"> Khóa <span class="text-red-500">*</span> </label>
+                    <label class="font-bold block mb-2"> Niên khóa <span class="text-red-500">*</span> </label>
 
-                    <InputNumber v-model="classData.cohort" class="w-full" :invalid="submitted && !classData.cohort" />
+                    <Dropdown v-model="classData.academicYearId" :options="academicYears" optionLabel="name" optionValue="id" placeholder="-- Chọn niên khóa --" class="w-full" :invalid="submitted && !classData.academicYearId" />
                 </div>
 
                 <div class="field mb-3">

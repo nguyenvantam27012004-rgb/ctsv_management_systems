@@ -5,11 +5,12 @@ import AppMenuItem from '../AppMenuItem.vue';
 const model = ref([
     {
         label: 'Announcement',
+        path: '/student',
         items: [
             {
                 label: 'News',
                 icon: 'pi pi-fw pi-bell',
-                to: '/news'
+                to: '/student'
             }
         ]
     },

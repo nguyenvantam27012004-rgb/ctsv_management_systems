@@ -38,7 +38,7 @@ const openNew = () => {
 const fetchAcademicYears = async (page = 0, size = 10) => {
     const token = localStorage.getItem('token');
     try {
-        const response = await fetch(`http://localhost:8080/api/admin/academic-years?page=${page}&size=${size}`, {
+        const response = await fetch(`http://localhost:8080/admin/academicyears?page=${page}&size=${size}`, {
             method: 'GET',
             headers: {
                 Authorization: `Bearer ${token}`
@@ -63,7 +63,7 @@ const saveAcademicYear = async () => {
 
     const token = localStorage.getItem('token');
     try {
-        const response = await fetch('http://localhost:8080/api/admin/academic-years', {
+        const response = await fetch('http://localhost:8080/admin/academicyears', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -113,8 +113,11 @@ const saveAcademicYear = async () => {
 
         <DataTable :value="academicYears" :lazy="true" :paginator="true" :rows="rows" :totalRecords="totalRecords" :first="first" @page="onPage" responsiveLayout="scroll">
             <Column field="name" header="Tên niên khóa" />
+
             <Column field="startYear" header="Năm bắt đầu" />
+
             <Column field="endYear" header="Năm kết thúc" />
+
             <Column field="status" header="Trạng thái" />
         </DataTable>
 

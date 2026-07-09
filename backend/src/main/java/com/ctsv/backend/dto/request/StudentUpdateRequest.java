@@ -19,5 +19,6 @@ public class StudentUpdateRequest {
     private LocalDate birthDate;
 
     private Long classId;
+    private Long academicYearId;
     private String academicStatus;
 }

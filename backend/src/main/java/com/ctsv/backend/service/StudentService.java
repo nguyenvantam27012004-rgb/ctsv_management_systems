@@ -1,9 +1,6 @@
 package com.ctsv.backend.service;
 
-import com.ctsv.backend.dto.request.AcademicYearCreateRequest;
-import com.ctsv.backend.dto.request.StudentUpdateProfileRequest;
-import com.ctsv.backend.dto.request.StudentUpdateRequest;
-import com.ctsv.backend.dto.request.StudentCreateRequest;
+import com.ctsv.backend.dto.request.*;
 import com.ctsv.backend.dto.response.CtxhResponse;
 import com.ctsv.backend.dto.response.ProfileResponse;
 import com.ctsv.backend.entity.*;
@@ -64,12 +61,23 @@ public class StudentService {
         if (userRepository.existsByUsername(request.getStudentCode())){
             throw new IllegalArgumentException("Ma sinh vien bi trung");
         }
+        if (request.getAcademicYearId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập niên khóa!");
+        }
         Role studentRole =roleRepository.findByRoleName("ROLE_STUDENT").orElseThrow(()->new RuntimeException("Loi he thong:Khong tim thay Role"));
         //them vao bang user
         User newUser= new User();
         newUser.setUsername(request.getStudentCode());
         newUser.setPassword(passwordEncoder.encode("123456"));
-        newUser.setEmail(request.getEmail());
+
+        String emailToSave = request.getEmail();
+        if (emailToSave == null || emailToSave.trim().isEmpty()) {
+            emailToSave = request.getStudentCode() + "@student.stu.edu.vn";
+        }
+        if (userRepository.existsByEmail(emailToSave)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email " + emailToSave + " đã tồn tại trong hệ thống!");
+        }
+        newUser.setEmail(emailToSave);
         newUser.setFullName(request.getFullName());
         newUser.setPhone(request.getPhone());
         newUser.setBirthDate(request.getBirthDate());
@@ -106,84 +114,78 @@ public class StudentService {
         studentRepository.save(newStudent);
     }
     @Transactional
-    public void createAcademicYear(AcademicYearCreateRequest request) {
-        if (request.getStartYear() == null) {
-            throw new IllegalArgumentException("Năm bắt đầu không được để trống!");
-        }
-
-        int calculatedEndYear = request.getStartYear() + 4;
-
-        String generatedName = request.getStartYear() + " - " + calculatedEndYear;
-
-        if (academicYearRepository.findByName(generatedName).isPresent()) {
-            throw new IllegalArgumentException("Niên khóa " + generatedName + " này đã tồn tại!");
-        }
-
-        AcademicYear ay = new AcademicYear();
-        ay.setName(generatedName);
-        ay.setStartYear(request.getStartYear());
-        ay.setEndYear(calculatedEndYear);
-
-        if (request.getStatus() != null && !request.getStatus().trim().isEmpty()) {
-            try {
-                ay.setStatus(AcademicYear.AcademicYearStatus.valueOf(request.getStatus().toUpperCase().trim()));
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Trạng thái không hợp lệ! Vui lòng chọn UPCOMING, ACTIVE hoặc CONCLUDED.");
-            }
-        } else {
-            ay.setStatus(AcademicYear.AcademicYearStatus.UPCOMING);
-        }
-
-        academicYearRepository.save(ay);
-    }
-    @Transactional
     public void importStudentFromExcel(MultipartFile file){
         DataFormatter formatter=new DataFormatter();
         try( InputStream is=file.getInputStream() ){
             Workbook workbook=new XSSFWorkbook(is);
             Sheet sheet=workbook.getSheetAt(0);
             Iterator<Row> rows= sheet.iterator(); //duyetej qua tung dogn
-            boolean isFirstRow=true;
-            while (rows.hasNext()){
-                Row currentRow= rows.next();
-                if (isFirstRow){
-                    isFirstRow=false;
-                    continue;
-                }
-                if (currentRow.getCell(0) == null || formatter.formatCellValue(currentRow.getCell(0)).trim().isEmpty()) {
-                    continue;
+
+            if (rows.hasNext()) rows.next();
+
+            while (rows.hasNext()) {
+                Row row = rows.next();
+
+                String mssv = formatter.formatCellValue(row.getCell(1)).trim();
+                if (mssv.isEmpty()) {
+                    throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Mã sinh viên không được để trống!");
                 }
 
-                // Đọc từng ô
-                String studentCode = formatter.formatCellValue(currentRow.getCell(1)).trim();
-                String fullName = formatter.formatCellValue(currentRow.getCell(2)).trim();
-                String email = formatter.formatCellValue(currentRow.getCell(3)).trim();
-                String phone = formatter.formatCellValue(currentRow.getCell(4)).trim();
-                String gender = formatter.formatCellValue(currentRow.getCell(5)).trim();
-                String birthDateStr = formatter.formatCellValue(currentRow.getCell(6)).trim();
-                String classCode= formatter.formatCellValue(currentRow.getCell(7)).trim();
+                StudentCreateRequest req = new StudentCreateRequest();
+                req.setStudentCode(mssv);
 
-                StudentCreateRequest request=new StudentCreateRequest();
-                DateTimeFormatter strictFormatter = DateTimeFormatter.ofPattern("[dd/MM/yyyy][d/M/yyyy]");
+                String hoDem = formatter.formatCellValue(row.getCell(2)).trim();
+                String ten = formatter.formatCellValue(row.getCell(3)).trim();
+                req.setFullName(hoDem + " " + ten);
+
+
+                String birthDate = formatter.formatCellValue(row.getCell(4)).trim();
                 try {
-                    request.setBirthDate(LocalDate.parse(birthDateStr, strictFormatter));
-                } catch (DateTimeParseException e) {
-                    throw new RuntimeException("Dòng lỗi (MSSV: " + studentCode + "): Ngày sinh '" + birthDateStr + "' không hợp lệ. Vui lòng nhập đúng định dạng ngày/tháng/năm.");
+                    req.setBirthDate(LocalDate.parse(birthDate, DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+                } catch (Exception e) {
+                    throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Sai định dạng ngày sinh (yêu cầu dd/MM/yyyy)!");
                 }
-                request.setStudentCode(studentCode);
-                request.setFullName(fullName);
-                request.setEmail(email);
-                request.setPhone(phone);
-                request.setGender(gender);// MALE, FEMALE, OTHER
-//                request.setClassCode(classCode);
-//
-//                SchoolClass classId=classRepository.findByClassCode(request.getClassCode())
-//                        .orElseThrow(()->new IllegalArgumentException("Không tìm thấy lớp học có id trùng với mã lớp "));
-//                request.setClassId(classId.getId());
-                createStudent(request);
+
+                String classCode = formatter.formatCellValue(row.getCell(5)).trim();
+                SchoolClass sc = classRepository.findByClassCode(classCode)
+                        .orElseThrow(() -> new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Không tìm thấy lớp " + classCode));
+                req.setClassId(sc.getId());
+
+                String nienKhoaStr = formatter.formatCellValue(row.getCell(8)).trim();
+                if (nienKhoaStr.isEmpty()) {
+                    throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Cột niên khóa không được để trống!");
+                }
+                int startYear = Integer.parseInt(nienKhoaStr.split("-")[0].trim());
+                AcademicYear academicYear = academicYearRepository.findByStartYear(startYear)
+                        .orElseThrow(() -> new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Không tìm thấy niên khóa bắt đầu từ năm " + startYear));
+                req.setAcademicYearId(academicYear.getId());
+
+                createStudent(req);
             }
-        }catch (IOException e){
+
+        }
+        catch (IllegalArgumentException e) {
+            throw e;}
+        catch (IOException e){
             throw new IllegalArgumentException("Lỗi đọc file "+e.getMessage());
+        }
+    }
+
+    @Transactional
+    public void autoCheckOverdueStudents() {
+        int currentYear = LocalDate.now().getYear();
+
+        List<Student> activeStudents = studentRepository.findAllByAcademicStatus(Student.AcademicStatus.STUDYING);
+
+        for (Student student : activeStudents) {
+            if (student.getAcademicYear() != null) {
+                int startYear = student.getAcademicYear().getStartYear();
+
+                if (currentYear - startYear > 6) {
+                    student.setAcademicStatus(Student.AcademicStatus.DROPPED_OUT);
+                    studentRepository.save(student);
+                }
+            }
         }
     }
     private Authentication checkAuthentication() {
@@ -223,6 +225,11 @@ public class StudentService {
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException("Trạng thái học tập không hợp lệ");
             }
+        }
+        if (request.getAcademicYearId() != null) {
+            AcademicYear academicYear = academicYearRepository.findById(request.getAcademicYearId())
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Niên khóa hợp lệ!"));
+            student.setAcademicYear(academicYear);
         }
         userRepository.save(user);
         studentRepository.save(student);

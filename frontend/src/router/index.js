@@ -21,7 +21,7 @@ const router = createRouter({
             meta: { requiresAuth: true },
             children: [
                 {
-                    path: 'news',
+                    path: 'news_staff',
                     name: 'dashboard_Staff',
                     component: () => import('@/views/staff/Dashboard_Staff.vue')
                 },
@@ -38,10 +38,10 @@ const router = createRouter({
             meta: { requiresAuth: true },
             children: [
                 {
-                    path: '',
+                    path: '/student',
                     alias: 'dashboard',
                     name: 'dashboard_SV',
-                    component: () => import('@/views/student/Dashboard_SV.vue')
+                    component: () => import('@/views/student/New_SV.vue')
                 },
                 {
                     path: 'profile',
@@ -71,7 +71,7 @@ const router = createRouter({
             meta: { requiresAuth: true },
             children: [
                 {
-                    path: '',
+                    path: 'news',
                     name: 'admin-dashboard',
                     component: () => import('@/views/Dashboard.vue')
                 },

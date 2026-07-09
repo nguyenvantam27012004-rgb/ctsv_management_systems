@@ -5,9 +5,11 @@ import com.ctsv.backend.entity.SchoolClass;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
-
+@Repository
 public interface SchoolClassRepository extends JpaRepository<SchoolClass,Long> {
     boolean existsByClassCode(String classCode);
     boolean existsById(Long classId);
@@ -15,4 +17,5 @@ public interface SchoolClassRepository extends JpaRepository<SchoolClass,Long> {
     Optional<SchoolClass> findById(Long id);
     Optional<SchoolClass> findByClassCode(String classcode);
     Page<SchoolClass> findAll(Pageable pageable);
+    List<SchoolClass> findByAcademicYearId(Long academicYearId);
 }

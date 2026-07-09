@@ -21,14 +21,13 @@ public class SchoolClass {
     @ManyToOne
     @JoinColumn(name = "faculty_id")
     private Faculty faculty;
+    @ManyToOne
+    @JoinColumn(name = "academic_year_id")
+    private AcademicYear academicYear;
     @Column(name = "education_level")
     private String educationLevel;
-    @Column(name = "cohort")
-    private Integer cohort;
     @Column(name = "class_number")
     private Integer classNumber;
-    @Column(name = "academic_year")
-    private String academicYear;
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

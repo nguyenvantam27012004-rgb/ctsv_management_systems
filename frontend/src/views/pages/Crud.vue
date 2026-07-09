@@ -6,8 +6,33 @@ import { onMounted, ref } from 'vue';
 onMounted(() => {
     fetchStudentsFromBackend();
     fetchClasses();
+    fetchAcademicYears();
 });
 const classList = ref([]);
+const academicYears = ref([]);
+const fetchAcademicYears = async () => {
+    const token = localStorage.getItem('token');
+    const response = await fetch('http://localhost:8080/admin/academicyears/latest-10', {
+        headers: { Authorization: `Bearer ${token}` }
+    });
+    academicYears.value = await response.json();
+};
+const onClassChange = () => {
+    const selectedClass = classList.value.find((c) => c.id === Student.value.classId);
+    if (selectedClass && selectedClass.classCode) {
+        const match = selectedClass.classCode.match(/\d{2}/);
+
+        if (match) {
+            const startYear = 2000 + parseInt(match[0]);
+
+            const foundYear = academicYears.value.find((y) => y.startYear === startYear);
+
+            if (foundYear) {
+                Student.value.academicYearId = foundYear.id;
+            }
+        }
+    }
+};
 const fetchClasses = async () => {
     const token = localStorage.getItem('token');
     try {
@@ -26,6 +51,7 @@ const fetchClasses = async () => {
         console.error('Lỗi kết nối:', error);
     }
 };
+
 const totalRecords = ref(0);
 const loading = ref(false);
 const lazyParams = ref({ page: 0, rows: 25 });
@@ -181,8 +207,8 @@ const unlockStudentAccount = async (studentData) => {
         } else if (data.status === 'successResult') {
             toast.add({ severity: 'success', summary: 'Thành công', detail: data.message, life: 3000 });
             studentData.userStatus = 'ACTIVE';
-            if(studentData.user) {
-                studentData.userStatus ='ACTIVE';
+            if (studentData.user) {
+                studentData.userStatus = 'ACTIVE';
             }
         } else if (data.status === 'failResult') {
             toast.add({ severity: 'error', summary: 'Thất bại', detail: data.message, life: 3000 });
@@ -191,13 +217,6 @@ const unlockStudentAccount = async (studentData) => {
         console.error('Lỗi thực thi mở khóa:', error);
         toast.add({ severity: 'error', summary: 'Lỗi hệ thống', detail: 'Không thể kết nối đến máy chủ để thực hiện mở khóa.', life: 3000 });
     }
-};
-const handleLogoutProcessing = () => {
-    localStorage.removeItem('token');
-    toast.add({ severity: 'info', summary: 'Đăng xuất', detail: 'Bạn đã đăng xuất thành công', life: 3000 });
-    setTimeout(() => {
-        window.location.href = '/login';
-    }, 500);
 };
 
 function openNew() {
@@ -218,19 +237,10 @@ async function saveStudent() {
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Vui lòng điền đầy đủ thông tin bắt buộc.', life: 3000 });
         return;
     }
-    // 2. Kiểm tra định dạng Mã Sinh Viên (Bắt đầu bằng DH, CD, LT và theo sau là 8 số)
-    const studentCodeRegex = /^(DH|CD|LT)\d{8}$/;
-    if (!studentCodeRegex.test(Student.value.studentCode)) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mã SV phải bắt đầu bằng DH, CD, hoặc LT kèm 8 chữ số (VD: DH12345678).', life: 4000 });
+    if (!Student.value.academicYearId) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Vui lòng chọn lớp để tự động xác định niên khóa!', life: 3000 });
         return;
     }
-
-    // 3. Kiểm tra định dạng Email
-    // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    // if (!emailRegex.test(Student.value.email)) {
-    //     toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Vui lòng nhập đúng định dạng email.', life: 3000 });
-    //     return;
-    // }
     const token = localStorage.getItem('token');
 
     let formattedDate = null;
@@ -241,9 +251,10 @@ async function saveStudent() {
     const studentPayload = {
         studentCode: Student.value.studentCode,
         fullName: Student.value.fullname,
-        email: Student.value.email,
+        email: Student.value.email && Student.value.email.trim() !== '' ? Student.value.email : null,
         phone: Student.value.phone,
         classId: Student.value.classId,
+        academicYearId: Student.value.academicYearId, // <-- Bổ sung dòng này
         birthDate: formattedDate,
         gender: Student.value.gender,
         academicStatus: Student.value.academicStatus
@@ -269,7 +280,7 @@ async function saveStudent() {
             if (!isUpdate) {
                 let displayClassCode = '';
                 if (classList.value) {
-                    const foundClass = classList.value.find(c => c.id === Student.value.classId);
+                    const foundClass = classList.value.find((c) => c.id === Student.value.classId);
                     if (foundClass) {
                         displayClassCode = foundClass.classCode;
                     }
@@ -318,6 +329,15 @@ function editStudent(studentData) {
         const foundClass = classList.value.find((c) => c.classCode === studentData.classCode);
         if (foundClass) {
             Student.value.classId = foundClass.id;
+
+            const match = foundClass.classCode.match(/\d{2}/);
+            if (match) {
+                const startYear = 2000 + parseInt(match[0]);
+                const foundYear = academicYears.value.find((y) => y.startYear === startYear);
+                if (foundYear) {
+                    Student.value.academicYearId = foundYear.id;
+                }
+            }
         }
     }
 
@@ -369,16 +389,13 @@ const handleFileUpload = async (event) => {
     formData.append('file', file);
 
     try {
-        const response = await fetch(
-        'http://localhost:8080/admin/students/import',
-        {
+        const response = await fetch('http://localhost:8080/admin/students/import', {
             method: 'POST',
             headers: {
                 Authorization: `Bearer ${token}`
             },
             body: formData
-        }
-        );
+        });
 
         const result = await response.json();
 
@@ -412,33 +429,14 @@ const handleFileUpload = async (event) => {
 
     event.target.value = '';
 };
-function findIndexById(id) {
-    let index = -1;
-    for (let i = 0; i < students.value.length; i++) {
-        if (students.value[i].studentCode === id) {
-            index = i;
-            break;
-        }
-    }
-    return index;
-}
-
-function createId() {
-    let id = '';
-    var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    for (var i = 0; i < 5; i++) {
-        id += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return id;
-}
 
 function confirmDeleteSelected() {
     deleteStudentsDialog.value = true;
 }
 
- async function deleteSelectedStudents() {
+async function deleteSelectedStudents() {
     const token = localStorage.getItem('token');
-    const codesToDelete = selectedStudents.value.map(s => s.studentCode);
+    const codesToDelete = selectedStudents.value.map((s) => s.studentCode);
 
     try {
         const response = await fetch('http://localhost:8080/admin/students/delete-multiple', {
@@ -474,13 +472,7 @@ function confirmDeleteSelected() {
 
                 <template #end>
                     <input type="file" ref="fileInput" @change="handleFileUpload" accept=".csv, .xlsx, .xls" class="hidden" />
-                    <Button
-                        label="Import Excel"
-                        icon="pi pi-file-import"
-                        severity="info"
-                        class="mr-2"
-                        @click="$refs.fileInput.click()"
-                    />
+                    <Button label="Import Excel" icon="pi pi-file-import" severity="info" class="mr-2" @click="$refs.fileInput.click()" />
                 </template>
             </Toolbar>
 
@@ -531,13 +523,17 @@ function confirmDeleteSelected() {
                 <Column :exportable="false" style="min-width: 14rem">
                     <template #body="slotProps">
                         <div class="flex items-center justify-center gap-2">
-                        <Button icon="pi pi-pencil" outlined rounded class="!m-0" @click="editStudent(slotProps.data)" />
-                        <Button icon="pi pi-trash" outlined rounded severity="danger" @click="confirmDeleteStudent(slotProps.data)" />
-                        <Button :icon="slotProps.data.userStatus === 'LOCKED' ? 'pi pi-unlock' : 'pi pi-lock'" outlined rounded class="!m-0"
-                        :severity="slotProps.data.userStatus === 'LOCKED' ? 'success' : 'warn'"
-                        v-tooltip.top="slotProps.data.userStatus === 'LOCKED' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'"
-                        @click="slotProps.data.userStatus === 'LOCKED' ? unlockStudentAccount(slotProps.data) : lockStudentAccount(slotProps.data)"
-                        />
+                            <Button icon="pi pi-pencil" outlined rounded class="!m-0" @click="editStudent(slotProps.data)" />
+                            <Button icon="pi pi-trash" outlined rounded severity="danger" @click="confirmDeleteStudent(slotProps.data)" />
+                            <Button
+                                :icon="slotProps.data.userStatus === 'LOCKED' ? 'pi pi-unlock' : 'pi pi-lock'"
+                                outlined
+                                rounded
+                                class="!m-0"
+                                :severity="slotProps.data.userStatus === 'LOCKED' ? 'success' : 'warn'"
+                                v-tooltip.top="slotProps.data.userStatus === 'LOCKED' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'"
+                                @click="slotProps.data.userStatus === 'LOCKED' ? unlockStudentAccount(slotProps.data) : lockStudentAccount(slotProps.data)"
+                            />
                         </div>
                     </template>
                 </Column>
@@ -560,8 +556,7 @@ function confirmDeleteSelected() {
 
                 <div class="flex flex-col gap-2">
                     <label for="email" class="font-bold">Email</label>
-                    <InputText id="email" type="email" v-model.trim="Student.email" placeholder="Nhập email"  />
-
+                    <InputText id="email" type="email" v-model.trim="Student.email" placeholder="Nhập email" />
                 </div>
 
                 <div class="flex flex-col gap-2">
@@ -576,6 +571,7 @@ function confirmDeleteSelected() {
                         :options="classList"
                         optionLabel="className"
                         optionValue="id"
+                        @change="onClassChange"
                         placeholder="-- Tìm kiếm theo mã lớp --"
                         :filter="true"
                         filterPlaceholder="Gõ mã lớp (VD: D23_TH01)..."
@@ -591,7 +587,11 @@ function confirmDeleteSelected() {
                     </Dropdown>
                     <small v-if="submitted && !Student.classId" class="text-red-500">Vui lòng chọn lớp học.</small>
                 </div>
-
+                <div class="flex flex-col gap-2 md:col-span-2">
+                    <label class="font-bold">Niên khóa <span class="text-red-500">*</span></label>
+                    <Dropdown v-model="Student.academicYearId" :options="academicYears" optionLabel="startYear" optionValue="id" placeholder="-- Chọn niên khóa --" class="w-full" :invalid="submitted && !Student.academicYearId" />
+                    <small v-if="submitted && !Student.academicYearId" class="text-red-500">Vui lòng chọn hoặc điền thông tin niên khóa.</small>
+                </div>
                 <div class="flex flex-col gap-2">
                     <label for="dob" class="font-bold">Ngày sinh</label>
                     <DatePicker id="dob" v-model="Student.birthDate" dateFormat="dd/mm/yy" showIcon placeholder="Chọn ngày sinh" fluid />

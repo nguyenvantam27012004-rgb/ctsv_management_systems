@@ -27,7 +27,7 @@ public class User {
     @Column(nullable = false, length = 255)
     private String password;
 
-    @Column(name="email",unique = true, nullable = false, length = 150)
+    @Column(name="email", unique = true,nullable = false, length = 150)
     private String email;
 
     @ManyToOne(fetch = FetchType.EAGER)
