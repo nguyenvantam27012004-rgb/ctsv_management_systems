@@ -343,10 +343,10 @@ const triggerPrintRequest = (request) => {
                     </tr>
                 </table>
 
-                <div class="dash-line" style="margin: 25px 0 15px 0;"></div>
+                <div class="dash-line" style="margin: 10px 0;"></div>
 
-                <div class="text-center font-bold text-13 uppercase" style="margin-bottom: 15px;">XÁC NHẬN CỦA TRƯỜNG ĐẠI HỌC CÔNG NGHỆ SÀI GÒN</div>
-                <div style="margin-bottom: 8px;">Xác nhận sinh viên: <span class="font-bold uppercase">${request.studentName || '---'}</span></div>
+                <div class="text-center font-bold text-13 uppercase" style="margin-bottom: 10px;">XÁC NHẬN CỦA TRƯỜNG ĐẠI HỌC CÔNG NGHỆ SÀI GÒN</div>
+                <div style="margin-bottom: 5px;">Xác nhận sinh viên: <span class="font-bold uppercase">${request.studentName || '---'}</span></div>
                 
                 <table class="table-layout" style="margin-top: 5px;">
                     <tr>
@@ -357,17 +357,17 @@ const triggerPrintRequest = (request) => {
                     </tr>
                 </table>
                 
-                <table class="table-layout" style="margin-top: 8px;">
+                <table class="table-layout" style="margin-top: 5px;">
                     <tr>
                         <td style="width: 35%;">MSSV: <span class="border-box" style="min-width:100px;">${request.studentCode || '---'}</span></td>
                         <td style="width: 65%;">Khoa: <span class="border-box" style="min-width:200px;">${facultyName}</span></td>
                     </tr>
                     <tr>
-                        <td colspan="2" style="padding-top: 8px;">Hệ đào tạo: <span class="border-box" style="min-width:80px;">Chính quy</span> của Trường Đại học Công nghệ Sài Gòn.</td>
+                        <td colspan="2" style="padding-top: 5px;">Hệ đào tạo: <span class="border-box" style="min-width:80px;">Chính quy</span> của Trường Đại học Công nghệ Sài Gòn.</td>
                     </tr>
                 </table>
 
-                <div class="text-right italic" style="margin-top: 25px;">Tp.Hồ Chí Minh, ngày ..... tháng ..... năm 2026</div>
+                <div class="text-right italic" style="margin-top: 10px;">Tp.Hồ Chí Minh, ngày ..... tháng ..... năm 2026</div>
                 
                 <table class="table-layout" style="margin-top: 5px;">
                     <tr>
@@ -375,7 +375,7 @@ const triggerPrintRequest = (request) => {
                         <td style="width: 50%; text-align: center; vertical-align: top;">
                             <b class="uppercase">HIỆU TRƯỞNG</b><br>
                             <span class="text-11 italic">(Hoặc người thừa lệnh ký duyệt)</span>
-                            <div style="height: 60px;"></div>
+                            <div style="height: 45px;"></div>
                             <span class="font-bold">PGS. TS. Cao Hào Thi</span>
                         </td>
                     </tr>
@@ -530,16 +530,12 @@ const triggerPrintRequest = (request) => {
             body > :not(#dynamic-print-section) { 
                 display: none !important; 
             }
-            
-            /* 2. Định dạng vùng in hiển thị chuẩn cấu hình bảng */
             #dynamic-print-section {
                 display: block !important;
                 position: absolute; left: 0; top: 0; width: 100%;
                 font-family: "Times New Roman", Times, serif !important; color: #000 !important; background: #fff !important;
                 padding: 10px 30px !important; box-sizing: border-box; font-size: 13.5px !important; line-height: 1.5 !important;
             }
-            
-            /* Khôi phục cấu trúc bảng tự nhiên cho các thẻ con bên trong */
             #dynamic-print-section table { display: table !important; width: 100% !important; border-collapse: collapse !important; }
             #dynamic-print-section tr { display: table-row !important; }
             #dynamic-print-section td { display: table-cell !important; vertical-align: middle !important; padding: 5px 0 !important; }
@@ -561,6 +557,22 @@ const triggerPrintRequest = (request) => {
             .text-14 { font-size: 14px !important; }
             .text-15 { font-size: 15px !important; }
             .text-16 { font-size: 16px !important; }
+            #dynamic-print-section {
+                display: block !important;
+                position: absolute; left: 0; top: 0; width: 100%;
+                font-family: "Times New Roman", Times, serif !important; color: #000 !important; background: #fff !important;
+                padding: 10px 30px !important; box-sizing: border-box; font-size: 13px !important; line-height: 1.4 !important; /* Giảm nhẹ line-height */
+            }
+            #dynamic-print-section table { 
+                display: table !important; 
+                width: 100% !important; 
+                border-collapse: collapse !important; 
+                page-break-inside: avoid !important; /* Không cho phép ngắt bảng làm đôi sang trang mới */
+            }
+            #dynamic-print-section tr { display: table-row !important; page-break-inside: avoid !important; }
+            #dynamic-print-section td { display: table-cell !important; vertical-align: middle !important; padding: 3px 0 !important; } /* Giảm padding ô */
+            
+            .dash-line { border-top: 1px dashed #888; margin: 10px 0; }
         }
     `;
 
