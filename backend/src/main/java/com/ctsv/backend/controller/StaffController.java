@@ -35,37 +35,6 @@ public class StaffController {
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(activityService.getActivitiesForStaff(page, size));
     }
-    @GetMapping("/my-registrations")
-    public ResponseEntity<List<MyActivityResponse>> getMyActivitiesForStaff() {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin người dùng"));
-        Staff staff = staffRepository.findByUser_Id(user.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Tài khoản này không phải là nhân viên!"));
-        List<MyActivityResponse> activities = activityService.getMyActivitiesForStaff(staff.getId());
-        return ResponseEntity.ok(activities);
-    }
-    @PostMapping("activities/{activityId}/register")
-    public ResponseEntity<?> registerForActivity(@PathVariable Long activityId) {
-        try {
-            var auth = SecurityContextHolder.getContext().getAuthentication();
-            String username = auth.getName();
-            String role = auth.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_STAFF") || a.getAuthority().equals("ROLE_ADMIN"))
-                    ? "STAFF" : "STUDENT";
-            User user = userRepository.findByUsername(username)
-                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin người dùng"));
-            Staff staff = staffRepository.findByUser_Id(user.getId())
-                    .orElseThrow(() -> new IllegalArgumentException("Tài khoản này không phải là Tình nguyện viên!"));
-            activityService.registerActivity(activityId, staff.getId(), role);
-            return ResponseEntity.ok(Map.of(
-                    "status", "success",
-                    "message", "Đăng ký tham gia thành công!"
-            ));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
-        }
-    }
     @GetMapping
     public ResponseEntity<Page<NotificationResponse>> getStudentNotifications(
             @RequestParam(defaultValue = "0") int page,
@@ -127,31 +96,16 @@ public class StaffController {
             return ResponseEntity.internalServerError().body(Map.of("status", "error", "message", "Lỗi hệ thống."));
         }
     }
-    @PostMapping("/activities/{activityId}/members/{memberId}/checkin")
-    public ResponseEntity<?> checkinMemberByLeader(
-            @PathVariable Long activityId,
-            @PathVariable Long memberId) {
-        try {
-            var auth = SecurityContextHolder.getContext().getAuthentication();
-            String username = auth.getName();
-
-            User user = userRepository.findByUsername(username)
-                    .orElseThrow(() -> new IllegalArgumentException("Lỗi xác thực"));
-            Staff currentLeader = staffRepository.findByUser_Id(user.getId())
-                    .orElseThrow(() -> new IllegalArgumentException("Bạn không phải Tình nguyện viên"));
-
-            activityService.checkinMemberByLeader(activityId, currentLeader.getId(), memberId);
-
-            return ResponseEntity.ok(Map.of(
-                    "status", "success",
-                    "message", "Đã điểm danh thành công cho thành viên!"
-            ));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("status", "error", "message", "Lỗi hệ thống."));
-        }
+    @GetMapping("/activities/assigned")
+    public ResponseEntity<List<ActivityResponse>> getAssignedActivities() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin người dùng"));
+        Staff staff = staffRepository.findByUser_Id(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Tài khoản này không phải là nhân viên!"));
+        return ResponseEntity.ok(activityService.getAssignedActivitiesForStaff(staff.getId()));
     }
+
 }
 
 

@@ -16,10 +16,9 @@ const errors = ref({});
 const toast = useToast();
 const displayListModal = ref(false);
 const registeredStudents = ref([]);
-const modalHeader = ref('');
-const totalRegistrationRecords = ref(0);
 const currentActivityId = ref(null);
 const currentType = ref('STUDENT');
+const modalHeader = ref('');
 const newActivity = ref({
     title: '',
     bannerImage: '',
@@ -30,8 +29,8 @@ const newActivity = ref({
     endTime: null,
     registrationDeadline: null,
     maxParticipants: 300,
-    maxStaffParticipants: 10,
-    isUnlimited: false
+    isUnlimited: false,
+    assignedStaffId: null
 });
 const openCreateModal = () => {
     isEditing.value = false;
@@ -46,11 +45,26 @@ const openCreateModal = () => {
         endTime: null,
         registrationDeadline: null,
         maxParticipants: 300,
-        maxStaffParticipants: 10,
         semester: null,
         isUnlimited: false
     };
     displayModal.value = true;
+};
+const staffList = ref([]);
+const loadStaffList = async () => {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch('http://localhost:8080/admin/activities/staffs', { 
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        staffList.value = data.map(s => ({
+            id: s.id,
+            fullName: s.user ? s.user.fullName : 'Không tên'
+        }));
+    } catch (e) {
+        console.error("Lỗi tải danh sách Staff:", e);
+    }
 };
 const semestersList = ref([
     { label: 'Không thuộc học kỳ nào', value: null },
@@ -118,40 +132,11 @@ const openRegistrationsModal = async (activityId, type, page = 0, size = 10) => 
 const onRegistrationPageChange = (event) => {
     openRegistrationsModal(currentActivityId.value, currentType.value, event.page, event.rows);
 };
-const assignLeader = async (targetStaffId) => {
-    if (!confirm('Xác nhận phân công Staff này làm Nhóm trưởng (Leader)?')) return;
-    loading.value = true;
-    try {
-        const token = localStorage.getItem('token');
-        const allMemberIds = registeredStudents.value.map((s) => s.staffId);
-
-        const payload = {
-            targetStaffId: targetStaffId,
-            memberIds: allMemberIds
-        };
-
-        const response = await fetch(`http://localhost:8080/admin/activities/${currentActivityId.value}/assign-leader`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify(payload)
-        });
-        const result = await response.json();
-        if (response.ok && result.success) {
-            toast.add({ severity: 'success', summary: 'Thành công', detail: result.message });
-            openRegistrationsModal(currentActivityId.value, 'STAFF'); // Refresh lại danh sách
-        } else {
-            toast.add({ severity: 'error', summary: 'Lỗi', detail: result.message || 'Phân công thất bại' });
-        }
-    } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Kết nối máy chủ thất bại' });
-    } finally {
-        loading.value = false;
-    }
-};
 let refreshInterval;
 onMounted(() => {
     generateSchoolYears();
     loadActivities(currentPage.value, rowsPerPage.value);
+    loadStaffList();
     refreshInterval = setInterval(() => {
         loadActivities(currentPage.value, rowsPerPage.value);
     }, 60000); //tự động load lại sau mỗi 60s
@@ -180,6 +165,7 @@ const handleSave = async () => {
     try {
         const payload = {
             ...newActivity.value,
+            assignedStaffId: newActivity.value.assignedStaffId,
             pointReward: parseFloat(newActivity.value.pointReward),
             startTime: newActivity.value.startTime ? new Date(newActivity.value.startTime).toISOString() : null,
             endTime: newActivity.value.endTime ? new Date(newActivity.value.endTime).toISOString() : null,
@@ -337,16 +323,15 @@ const validateForm = () => {
                                             <span class="text-green-600 block text-xs font-bold">Sinh Viên: {{ item.isUnlimited ? 'Tự do (Vô hạn)' : (item.currentParticipants + '/' + item.maxParticipants)}}</span>
                                         </div>
                                         <div class="w-full">
-                                            <span class="text-blue-600 block text-xs font-bold">Tình Nguyện Viên: {{ item.staffCount }}/{{ item.maxStaffParticipants }}</span>
+                                            <span class="text-blue-600 block text-xs font-bold">Tình Nguyện Viên: {{ item.assignedStaffName || 'Chưa gán' }}</span>
                                         </div>
                                     </div>
 
                                     <div class="flex gap-2 mt-3">
                                         <Button icon="pi pi-pencil" outlined size="small" :disabled="item.status === 'COMPLETED' || item.status === 'CANCELLED'" @click="openEditModal(item)" />
                                         <Button icon="pi pi-trash" outlined severity="danger" size="small" :disabled="item.status === 'COMPLETED' || item.status === 'CANCELLED'" @click="deleteActivity(item.id)" />
-
                                         <Button icon="pi pi-users" outlined severity="success" size="small" @click="openRegistrationsModal(item.id, 'STUDENT')" title="Danh sách SV" />
-                                        <Button icon="pi pi-briefcase" outlined severity="info" size="small" @click="openRegistrationsModal(item.id, 'STAFF')" title="Danh sách Staff" />
+                                        
                                     </div>
                                 </div>
                             </div>
@@ -404,12 +389,11 @@ const validateForm = () => {
                 </template>
             </Column>
 
-            <Column header="Số lượng (SV/Staff)">
+            <Column header="Thông tin (SV / Staff)">
                 <template #body="s">
                     <div class="text-xs font-medium">
-                        <span class="text-green-600">SV: {{ s.data.currentParticipants || 0 }}/{{ s.data.maxParticipants }}</span
-                        ><br />
-                        <span class="text-blue-600">Staff: {{ s.data.staffCount || 0 }}/{{ s.data.maxStaffParticipants }}</span>
+                        <span class="text-green-600">SV: {{ s.data.isUnlimited ? 'Vô hạn' : s.data.currentParticipants + '/' + s.data.maxParticipants }}</span><br />
+                        <span class="text-blue-600">Staff: {{ s.data.assignedStaffName || 'Chưa gán' }}</span>
                     </div>
                 </template>
             </Column>
@@ -491,9 +475,11 @@ const validateForm = () => {
                         <InputNumber v-model="newActivity.maxParticipants" :min="1" :disabled="newActivity.isUnlimited" placeholder="Mặc định: 300" class="w-full" fluid />
                         <small v-if="errors.maxParticipants" class="text-red-500 text-xs flex items-center mt-0.5"> <i class="pi pi-times-circle mr-1"></i> {{ errors.maxParticipants }} </small>
                     </div>
-                    <div class="flex flex-col gap-1">
-                        <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Số lượng Staff tối đa</label>
-                        <InputNumber v-model="newActivity.maxStaffParticipants" :min="0" placeholder="Mặc định: 10" class="w-full" fluid />
+                    <div class="flex flex-col gap-1 w-full">
+                        <label class="text-sm font-semibold">Chọn Staff phụ trách điểm danh</label>
+                        <Select v-model="newActivity.assignedStaffId" :options="staffList" 
+                                optionLabel="fullName" optionValue="id" 
+                                placeholder="Chọn nhân viên..." class="w-full" />
                     </div>
                 </div>
             </div>
@@ -515,13 +501,6 @@ const validateForm = () => {
                 <Column field="registrationTime" header="Thời gian ĐK">
                     <template #body="s">
                         {{ new Date(s.data.registrationTime).toLocaleString('vi-VN') }}
-                    </template>
-                </Column>
-                <Column field="attendanceStatus" header="Trạng thái"></Column>
-                <Column v-if="currentType === 'STAFF'" header="Vai trò" alignFrozen="right">
-                    <template #body="s">
-                        <span v-if="s.data.leader" class="text-green-600 font-bold px-2 py-1 bg-green-100 rounded"> <i class="pi pi-star-fill"></i> Nhóm Trưởng </span>
-                        <Button v-else label="Chọn Leader" icon="pi pi-user-plus" size="small" severity="warning" outlined @click="assignLeader(s.data.staffId)" />
                     </template>
                 </Column>
             </DataTable>

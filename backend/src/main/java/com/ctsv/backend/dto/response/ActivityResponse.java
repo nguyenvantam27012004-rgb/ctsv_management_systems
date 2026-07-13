@@ -22,4 +22,6 @@ public class ActivityResponse {
     private String checkinToken;
     private String semester;
     private Boolean isUnlimited;
+    private Long assignedStaffId;
+    private String assignedStaffName;
 }

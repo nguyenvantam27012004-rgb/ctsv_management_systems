@@ -34,16 +34,12 @@ public class StudentActivityController {
     @PostMapping("/{activityId}/register")
     public ResponseEntity<?> registerForActivity(@PathVariable Long activityId) {
         try {
-            var auth = SecurityContextHolder.getContext().getAuthentication();
-            String username = auth.getName();
-            String role = auth.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_STAFF") || a.getAuthority().equals("ROLE_ADMIN"))
-                    ? "STAFF" : "STUDENT";
+            String username = SecurityContextHolder.getContext().getAuthentication().getName();
             User user = userRepository.findByUsername(username)
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin người dùng"));
             Student student = studentRepository.findByUser_Id(user.getId())
                     .orElseThrow(() -> new IllegalArgumentException("Tài khoản này không phải là Sinh viên!"));
-            activityService.registerActivity(activityId, student.getId(), role);
+            activityService.registerActivity(activityId, student.getId(), "STUDENT");
             return ResponseEntity.ok(Map.of(
                     "status", "success",
                     "message", "Đăng ký tham gia thành công!"

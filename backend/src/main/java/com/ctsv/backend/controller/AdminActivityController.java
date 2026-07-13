@@ -5,7 +5,9 @@ import com.ctsv.backend.dto.request.LeaderRequest;
 import com.ctsv.backend.dto.response.ActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
 import com.ctsv.backend.dto.response.StaffRegistrationResponse;
+import com.ctsv.backend.entity.Staff;
 import com.ctsv.backend.entity.User;
+import com.ctsv.backend.repository.StaffRepository;
 import com.ctsv.backend.repository.UserRepository;
 import com.ctsv.backend.service.ActivityService;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +27,7 @@ import java.util.Map;
 public class AdminActivityController {
     private final ActivityService activityService;
     private final UserRepository userRepository;
-
+    private final StaffRepository staffRepository;
     private Map<String, String> createErrorBody(String message) {
         Map<String, String> errorMap = new HashMap<>();
         errorMap.put("status", "error");
@@ -77,33 +79,18 @@ public class AdminActivityController {
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(activityService.getRegistrationsByActivityId(activityId, page, size));
     }
-    @GetMapping("/{activityId}/registrations/staffs")
-    public ResponseEntity<Page<StaffRegistrationResponse>> getStaffRegistrations(
-            @PathVariable Long activityId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(activityService.getStaffRegistrationsByActivityId(activityId, page, size));
-    }
-    @PostMapping("/{activityId}/assign-leader")
-    public ResponseEntity<?> assignLeader(
-            @PathVariable Long activityId,
-            @RequestBody LeaderRequest request) {
+    @PostMapping("/{activityId}/assign-staff")
+    public ResponseEntity<?> assignStaff(@PathVariable Long activityId, @RequestBody Map<String, Long> payload) {
         try {
-            activityService.assignLeader(activityId, request);
-            return ResponseEntity.ok(Map.of(
-                    "success", true,
-                    "message", "Phân công Nhóm trưởng thành công"
-            ));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "success", false,
-                    "message", e.getMessage()
-            ));
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of(
-                    "success", false,
-                    "message", "Đã có lỗi hệ thống xảy ra. Vui lòng thử lại sau."
-            ));
+            Long staffId = payload.get("staffId");
+            activityService.assignStaffToActivity(activityId, staffId);
+            return ResponseEntity.ok(Map.of("success", true, "message", "Phân công Staff phụ trách thành công!"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
         }
+    }
+    @GetMapping("/staffs")
+    public ResponseEntity<List<Staff>> getAllStaffs() {
+        return ResponseEntity.ok(staffRepository.findAll());
     }
 }
