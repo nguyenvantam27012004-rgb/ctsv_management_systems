@@ -20,5 +20,7 @@ public class StudentUpdateRequest {
 
     private Long classId;
     private Long academicYearId;
-    private String academicStatus;
+
+    private Integer schoolYear;
+    private Integer group;
 }

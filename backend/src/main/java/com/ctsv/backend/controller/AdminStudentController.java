@@ -4,6 +4,7 @@ import com.ctsv.backend.dto.request.StudentCreateRequest;
 import com.ctsv.backend.dto.request.StudentUpdateRequest;
 import com.ctsv.backend.dto.response.ProfileResponse;
 import com.ctsv.backend.entity.Student;
+import com.ctsv.backend.entity.StudentGroupHistory;
 import com.ctsv.backend.repository.StudentRepository;
 import com.ctsv.backend.service.QRCodeService;
 import com.ctsv.backend.service.StudentService;
@@ -16,6 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -128,31 +130,36 @@ public class AdminStudentController {
         return ResponseEntity.ok("Đã xóa thành công các sinh viên đã chọn.");
     }
     @PutMapping("/{userId}/lock")
-    public ResponseEntity<?> lockUserAccount(@PathVariable Long userId) {
-        String result = studentService.lockUser(userId);
-        switch (result) {
-            case "alreadyLocked":
-                return ResponseEntity.ok(Map.of("status", "alreadyLocked", "message", "Tài khoản đã bị khóa trước đó rồi!"));
-            case "successResult":
-                return ResponseEntity.ok(Map.of("status", "successResult", "message", "Khóa tài khoản sinh viên thành công"));
-            case "failResult":
-                return ResponseEntity.badRequest().body(Map.of("status", "failResult", "message", "Thao tác cập nhật cơ sở dữ liệu thất bại"));
-            default:
-                return ResponseEntity.status(404).body(Map.of("status", "notFound", "message", "Tài khoản không tồn tại trên hệ thống"));
+    public ResponseEntity<?> lockUserAccount(@PathVariable Long userId,@RequestParam String reason) {
+        String result = studentService.lockUser(userId, reason);
+        if ("successResult".equals(result)) {
+            return ResponseEntity.ok("Khóa tài khoản và cập nhật trạng thái thành công!");
+        } else if ("alreadyLocked".equals(result)) {
+            return ResponseEntity.badRequest().body("Tài khoản này đã bị khóa từ trước!");
+        } else if ("notfound".equals(result)) {
+            return ResponseEntity.badRequest().body("Không tìm thấy sinh viên hoặc tài khoản!");
+        } else {
+            return ResponseEntity.badRequest().body("Lỗi hệ thống: Không thể khóa tài khoản!");
         }
+    }
+    @GetMapping("/academic-statuses")
+    public ResponseEntity<List<String>> getAcademicStatuses() {
+        List<String> statuses = Arrays.stream(StudentGroupHistory.AcademicStatus.values())
+                .map(Enum::name)
+                .toList();
+        return ResponseEntity.ok(statuses);
     }
     @PutMapping("/{userId}/unlock")
     public ResponseEntity<?> unlockUserAccount(@PathVariable Long userId) {
         String result = studentService.unlockUser(userId);
-        switch (result) {
-            case "alreadyActive":
-                return ResponseEntity.ok(Map.of("status", "alreadyActive", "message", "Tài khoản đang hoạt động, không cần mở lại!"));
-            case "successResult":
-                return ResponseEntity.ok(Map.of("status", "successResult", "message", " Mở khóa tài khoản sinh viên thành công"));
-            case "failResult":
-                return ResponseEntity.badRequest().body(Map.of("status", "failResult", "message", "Thao tác cập nhật cơ sở dữ liệu thất bại"));
-            default:
-                return ResponseEntity.status(404).body(Map.of("status", "notFound", "message", "Tài khoản không tồn tại trên hệ thống"));
+        if ("successResult".equals(result)) {
+            return ResponseEntity.ok("Mở khóa tài khoản thành công!");
+        } else if ("alreadyActive".equals(result)) {
+            return ResponseEntity.badRequest().body("Tài khoản này đang hoạt động bình thường!");
+        } else if ("notfound".equals(result)) {
+            return ResponseEntity.badRequest().body("Không tìm thấy tài khoản trong hệ thống!");
+        } else {
+            return ResponseEntity.badRequest().body("Lỗi hệ thống: Không thể mở khóa tài khoản!");
         }
     }
 

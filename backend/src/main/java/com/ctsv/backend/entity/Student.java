@@ -35,10 +35,6 @@ public class Student {
     @JoinColumn(name = "academic_year_id")
     private AcademicYear academicYear;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "academic_status", columnDefinition = "enum('STUDYING','GRADUATED','SUSPENDED','DROPPED_OUT') DEFAULT 'STUDYING'")
-    private AcademicStatus academicStatus = AcademicStatus.STUDYING;
-
     @Column(name = "created_at", insertable = false, updatable = false, columnDefinition = "timestamp DEFAULT CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
 
@@ -48,7 +44,4 @@ public class Student {
     @Column(name = "qr_token", unique = true)
     private String qrToken;
 
-    public enum AcademicStatus {
-        STUDYING, GRADUATED, SUSPENDED, DROPPED_OUT
-    }
 }

@@ -24,4 +24,6 @@ public class StudentCreateRequest {
 
     private Long classId;
     private Long academicYearId;
+    private Integer schoolYear;
+    private Integer group;
 }

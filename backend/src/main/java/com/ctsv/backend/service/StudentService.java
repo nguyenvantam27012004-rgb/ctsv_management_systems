@@ -36,10 +36,7 @@ import java.time.LocalDateTime;
 
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -52,6 +49,7 @@ public class StudentService {
     private final PasswordEncoder passwordEncoder;
     private final CtxhHistoryRepository ctxhHistoryRepository;
     private final SchoolAcademicYearRepository academicYearRepository;
+    private final StudentGroupHistoryRepository studentGroupHistoryRepository;
     //create sv
     @Transactional
     public void createStudent(StudentCreateRequest request){
@@ -109,9 +107,16 @@ public class StudentService {
         newStudent.setStudentCode(request.getStudentCode());
         newStudent.setClassId(schoolClass);
         newStudent.setAcademicYear(academicYear);
-        newStudent.setAcademicStatus(Student.AcademicStatus.STUDYING);
         newStudent.setQrToken(UUID.randomUUID().toString());
-        studentRepository.save(newStudent);
+        Student savedStudent = studentRepository.save(newStudent);
+
+        StudentGroupHistory groupHistory = new StudentGroupHistory();
+        groupHistory.setStudent(savedStudent);
+        groupHistory.setSchoolYear(request.getSchoolYear() != null ? request.getSchoolYear() : LocalDate.now().getYear());
+        groupHistory.setAcademicStatus(StudentGroupHistory.AcademicStatus.STUDYING);
+        groupHistory.setGroup(request.getGroup());
+
+        studentGroupHistoryRepository.save(groupHistory);
     }
     @Transactional
     public void importStudentFromExcel(MultipartFile file){
@@ -119,7 +124,7 @@ public class StudentService {
         try( InputStream is=file.getInputStream() ){
             Workbook workbook=new XSSFWorkbook(is);
             Sheet sheet=workbook.getSheetAt(0);
-            Iterator<Row> rows= sheet.iterator(); //duyetej qua tung dogn
+            Iterator<Row> rows= sheet.iterator();
 
             if (rows.hasNext()) rows.next();
 
@@ -131,36 +136,69 @@ public class StudentService {
                     throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Mã sinh viên không được để trống!");
                 }
 
-                StudentCreateRequest req = new StudentCreateRequest();
-                req.setStudentCode(mssv);
+                String nhomStr = formatter.formatCellValue(row.getCell(6)).trim();
+                Integer groupVal = nhomStr.isEmpty() ? null : Integer.parseInt(nhomStr);
 
-                String hoDem = formatter.formatCellValue(row.getCell(2)).trim();
-                String ten = formatter.formatCellValue(row.getCell(3)).trim();
-                req.setFullName(hoDem + " " + ten);
+                int currentSchoolYear = LocalDate.now().getYear();
 
+                Optional<Student> existingStudent = studentRepository.findByStudentCode(mssv);
 
-                String birthDate = formatter.formatCellValue(row.getCell(4)).trim();
-                try {
-                    req.setBirthDate(LocalDate.parse(birthDate, DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-                } catch (Exception e) {
-                    throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Sai định dạng ngày sinh (yêu cầu dd/MM/yyyy)!");
+                if (existingStudent.isPresent()) {
+                    Student student = existingStudent.get();
+                    StudentGroupHistory history = studentGroupHistoryRepository
+                            .findByStudentIdAndSchoolYear(student.getId(), currentSchoolYear)
+                            .orElse(new StudentGroupHistory());
+                    if (history.getId() == null) {
+                        history.setAcademicStatus(StudentGroupHistory.AcademicStatus.STUDYING);
+                    }
+                    history.setStudent(student);
+                    history.setSchoolYear(currentSchoolYear);
+                    history.setGroup(groupVal);
+                    studentGroupHistoryRepository.save(history);
                 }
+                else {
+                    StudentCreateRequest req = new StudentCreateRequest();
+                    req.setStudentCode(mssv);
 
-                String classCode = formatter.formatCellValue(row.getCell(5)).trim();
-                SchoolClass sc = classRepository.findByClassCode(classCode)
-                        .orElseThrow(() -> new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Không tìm thấy lớp " + classCode));
-                req.setClassId(sc.getId());
+                    String fullName = formatter.formatCellValue(row.getCell(2)).trim();
+                    req.setFullName(fullName);
 
-                String nienKhoaStr = formatter.formatCellValue(row.getCell(8)).trim();
-                if (nienKhoaStr.isEmpty()) {
-                    throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Cột niên khóa không được để trống!");
+
+                    org.apache.poi.ss.usermodel.Cell dateCell = row.getCell(3);
+                    LocalDate parsedBirthDate = null;
+
+                    if (dateCell != null && dateCell.getCellType() == org.apache.poi.ss.usermodel.CellType.NUMERIC && org.apache.poi.ss.usermodel.DateUtil.isCellDateFormatted(dateCell)) {
+                        parsedBirthDate = dateCell.getDateCellValue().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+                    } else if (dateCell != null && !formatter.formatCellValue(dateCell).trim().isEmpty()) {
+                        String dateStr = formatter.formatCellValue(dateCell).trim();
+                        for (String f : new String[]{"dd/MM/yyyy", "MM/dd/yyyy", "d/M/yyyy", "M/d/yyyy", "yyyy-MM-dd"}) {
+                            try { parsedBirthDate = LocalDate.parse(dateStr, DateTimeFormatter.ofPattern(f)); break; } catch (Exception ignored) {}
+                        }
+                    }
+
+                    if (parsedBirthDate == null) {
+                        throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Sai định dạng hoặc để trống ngày sinh!");
+                    }
+                    req.setBirthDate(parsedBirthDate);
+
+                    String classCode = formatter.formatCellValue(row.getCell(4)).trim();
+                    SchoolClass sc = classRepository.findByClassCode(classCode)
+                            .orElseThrow(() -> new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Không tìm thấy lớp " + classCode));
+                    req.setClassId(sc.getId());
+
+                    String nienKhoaStr = formatter.formatCellValue(row.getCell(5)).trim();
+                    if (nienKhoaStr.isEmpty()) {
+                        throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Cột niên khóa không được để trống!");
+                    }
+                    int startYear = Integer.parseInt(nienKhoaStr.split("-")[0].trim());
+                    AcademicYear academicYear = academicYearRepository.findByStartYear(startYear)
+                            .orElseThrow(() -> new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Không tìm thấy niên khóa bắt đầu từ năm " + startYear));
+                    req.setAcademicYearId(academicYear.getId());
+                    req.setSchoolYear(currentSchoolYear);
+                    req.setGroup(groupVal);
+
+                    createStudent(req);
                 }
-                int startYear = Integer.parseInt(nienKhoaStr.split("-")[0].trim());
-                AcademicYear academicYear = academicYearRepository.findByStartYear(startYear)
-                        .orElseThrow(() -> new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Không tìm thấy niên khóa bắt đầu từ năm " + startYear));
-                req.setAcademicYearId(academicYear.getId());
-
-                createStudent(req);
             }
 
         }
@@ -171,23 +209,6 @@ public class StudentService {
         }
     }
 
-    @Transactional
-    public void autoCheckOverdueStudents() {
-        int currentYear = LocalDate.now().getYear();
-
-        List<Student> activeStudents = studentRepository.findAllByAcademicStatus(Student.AcademicStatus.STUDYING);
-
-        for (Student student : activeStudents) {
-            if (student.getAcademicYear() != null) {
-                int startYear = student.getAcademicYear().getStartYear();
-
-                if (currentYear - startYear > 6) {
-                    student.setAcademicStatus(Student.AcademicStatus.DROPPED_OUT);
-                    studentRepository.save(student);
-                }
-            }
-        }
-    }
     private Authentication checkAuthentication() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
@@ -219,20 +240,25 @@ public class StudentService {
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Lớp học!"));
             student.setClassId(schoolClass);
         }
-        if (request.getAcademicStatus()!=null){
-            try{
-                student.setAcademicStatus(Student.AcademicStatus.valueOf(request.getAcademicStatus().toUpperCase()));
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Trạng thái học tập không hợp lệ");
-            }
-        }
+
         if (request.getAcademicYearId() != null) {
             AcademicYear academicYear = academicYearRepository.findById(request.getAcademicYearId())
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Niên khóa hợp lệ!"));
             student.setAcademicYear(academicYear);
         }
+
+        int targetYear = request.getSchoolYear() != null ? request.getSchoolYear() : LocalDate.now().getYear();
+
+        StudentGroupHistory history = studentGroupHistoryRepository
+                .findByStudentIdAndSchoolYear(student.getId(), targetYear)
+                .orElse(new StudentGroupHistory());
+
+        history.setStudent(student);
+        history.setSchoolYear(targetYear);
+
         userRepository.save(user);
         studentRepository.save(student);
+        studentGroupHistoryRepository.save(history);
     }
 
     private ProfileResponse convertToProfileResponse(Student student){
@@ -243,7 +269,6 @@ public class StudentService {
                 student.getStudentCode(),
                 classCode,
                 student.getQrToken(),
-                student.getAcademicStatus(),
                 user.getEmail(),
                 user.getFullName(),
                 user.getPhone(),
@@ -353,38 +378,83 @@ public class StudentService {
         return false;
     }
     @Transactional
-    public String lockUser(Long id){
-        String statusCheck = checkUserStatus(id);
+    public String lockUser(Long userId, String reason) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            return "notfound";
+        }
+        String statusCheck = checkUserStatus(userId);
         if ("alreadyLocked".equals(statusCheck)) {
             return "alreadyLocked";
         }
-        if ("notFound".equals(statusCheck)) {
-            return "notFound";
-        }
         try {
-            boolean updateSuccess = updateStatus(id, User.UserStatus.LOCKED);
+            boolean updateSuccess = updateStatus(userId, User.UserStatus.LOCKED);
+
             if (updateSuccess) {
+                if (user.getRole() != null && "ROLE_STUDENT".equals(user.getRole().getRoleName())) {
+                    Student student = studentRepository.findByUserUsername(user.getUsername()).orElse(null);
+
+                    if (student != null) {
+                        int currentYear = LocalDate.now().getYear();
+                        StudentGroupHistory history = studentGroupHistoryRepository
+                                .findByStudentIdAndSchoolYear(student.getId(), currentYear)
+                                .orElse(new StudentGroupHistory());
+
+                        history.setStudent(student);
+                        history.setSchoolYear(currentYear);
+                        try {
+                            history.setAcademicStatus(StudentGroupHistory.AcademicStatus.valueOf(reason.toUpperCase()));
+                        } catch (IllegalArgumentException e) {
+                            history.setAcademicStatus(StudentGroupHistory.AcademicStatus.SUSPENDED);
+                        }
+                        studentGroupHistoryRepository.save(history);
+                    }
+                }
                 return "successResult";
-            }else {
-                return "failResult";
             }
-        }catch (Exception e) {
+            return "failResult";
+        } catch (Exception e) {
             return "failResult";
         }
     }
     @Transactional
-    public String unlockUser (Long id){
-        User user = userRepository.findById(id).orElse(null);
-        if(user==null)
+    public String unlockUser (Long userId){
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
             return "notfound";
-        if(User.UserStatus.ACTIVE.equals(user.getStatus()))
-            return "alreadyActive";
-        try{
-            boolean updateSuccess=updateStatus(id,User.UserStatus.ACTIVE);
-            if(updateSuccess) return "successResult";
-            else return "failResult";
+        }
 
-        } catch (Exception ex ) {
+        if (User.UserStatus.ACTIVE.equals(user.getStatus())) {
+            return "alreadyActive";
+        }
+
+        try {
+            boolean updateSuccess = updateStatus(userId, User.UserStatus.ACTIVE);
+
+            if (updateSuccess) {
+                if (user.getRole() != null && "ROLE_STUDENT".equals(user.getRole().getRoleName())) {
+
+                    Student student = studentRepository.findByUserUsername(user.getUsername()).orElse(null);
+
+                    if (student != null) {
+                        int currentYear = LocalDate.now().getYear();
+                        StudentGroupHistory history = studentGroupHistoryRepository
+                                .findByStudentIdAndSchoolYear(student.getId(), currentYear)
+                                .orElse(new StudentGroupHistory());
+
+                        history.setStudent(student);
+                        history.setSchoolYear(currentYear);
+                        history.setAcademicStatus(StudentGroupHistory.AcademicStatus.STUDYING);
+
+                        studentGroupHistoryRepository.save(history);
+                    }
+                }
+
+                return "successResult";
+            }
+            return "failResult";
+
+        } catch (Exception ex) {
             return "failResult";
         }
     }
