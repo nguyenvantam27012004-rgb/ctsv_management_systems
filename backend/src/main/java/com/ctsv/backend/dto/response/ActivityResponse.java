@@ -15,11 +15,11 @@ public class ActivityResponse {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private LocalDateTime registrationDeadline;
-    private Integer maxStaffParticipants;
     private Integer maxParticipants;
     private long currentParticipants;
     private long  staffCount;
     private String status;
     private String checkinToken;
     private String semester;
+    private Boolean isUnlimited;
 }

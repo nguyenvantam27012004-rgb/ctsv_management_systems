@@ -106,14 +106,18 @@ onMounted(() => loadActivities());
                     <div class="flex-1">
                         <h3 class="font-bold text-lg">{{ item.title }}</h3>
                         <p class="text-sm text-surface-500">{{ item.location }} | Hạn ĐK: {{ new Date(item.registrationDeadline).toLocaleString() }}</p>
-                        <span class="text-green-600 font-bold text-sm">SV: {{ item.currentParticipants }}/{{ item.maxParticipants }}</span>
+                        <span class="text-green-600 font-bold text-sm">SV: {{ item.isUnlimited ? 'Tự do' : (item.currentParticipants + '/' + item.maxParticipants) }}</span>
                     </div>
                     <div class="flex items-center">
-                        <Button v-if="canRegister(item)" label="Đăng ký" icon="pi pi-check" @click="handleRegister(item.id)" 
-                        />
-                        <span v-else class="text-xs font-bold text-red-400 italic">
-                            {{ new Date() > new Date(item.registrationDeadline) ? 'Đã quá hạn đăng ký' : 'Sự kiện đã bắt đầu/kết thúc' }}
+                        <span v-if="item.isUnlimited" class="text-xs font-bold text-purple-600 bg-purple-100 px-2 py-1 rounded-full border border-purple-300">
+                            <i class="pi pi-qrcode mr-1"></i> Quét mã tại sự kiện để nhận điểm
                         </span>
+                        <template v-else>
+                            <Button v-if="canRegister(item)" label="Đăng ký" icon="pi pi-check" @click="handleRegister(item.id)" />
+                            <span v-else class="text-xs font-bold text-red-400 italic">
+                                {{ new Date() > new Date(item.registrationDeadline) ? 'Đã quá hạn đăng ký' : 'Sự kiện đã bắt đầu/kết thúc' }}[cite: 13]
+                            </span>
+                        </template>
                     </div>
                 </div>
             </template>

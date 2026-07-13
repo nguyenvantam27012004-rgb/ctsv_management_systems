@@ -83,8 +83,8 @@ public class AdministrativeRequestService {
         if (!request.getStudent().getUser().getUsername().equals(username)) {
             throw new IllegalArgumentException("Bạn không có quyền chỉnh sửa đơn này!");
         }
-        if (request.getStatus() != AdministrativeRequest.RequestStatus.PENDING) {
-            throw new IllegalArgumentException("Chỉ được phép cập nhật đơn khi ở trạng thái chờ tiếp nhận (PENDING)");
+        if (request.getStatus() != AdministrativeRequest.RequestStatus.PENDING || request.getStatus() != AdministrativeRequest.RequestStatus.REJECTED) {
+            throw new IllegalArgumentException("Chỉ được phép cập nhật đơn khi ở trạng thái chờ tiếp nhận (PENDING) hoặc ở trạng thái bị từ chối (REJECTED)");
         }
         RequestType requestType = typeRepository.findById(requestDTO.getRequestTypeId())
                 .orElseThrow(() -> new IllegalArgumentException("Loại thủ tục không tồn tại"));

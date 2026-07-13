@@ -7,10 +7,7 @@ import com.ctsv.backend.dto.response.MyActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
 import com.ctsv.backend.dto.response.StaffRegistrationResponse;
 import com.ctsv.backend.entity.*;
-import com.ctsv.backend.repository.ActivityRegistrationRepository;
-import com.ctsv.backend.repository.ActivityRepository;
-import com.ctsv.backend.repository.CtxhHistoryRepository;
-import com.ctsv.backend.repository.StaffRepository;
+import com.ctsv.backend.repository.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -31,6 +28,7 @@ public class ActivityService {
     private final ActivityRegistrationRepository activityRegistrationRepository;
     private final StaffRepository staffRepository;
     private final CtxhHistoryRepository ctxhHistoryRepository;
+    private final StudentRepository studentRepository;
     public ActivityResponse mapToActivityResponse(Activity activity) {
         ActivityResponse response = new ActivityResponse();
         response.setId(activity.getId());
@@ -46,7 +44,7 @@ public class ActivityService {
         response.setMaxParticipants(activity.getMaxParticipants());
         response.setCheckinToken(activity.getCheckinToken());
         response.setSemester(activity.getSemester());
-        //thực hiện tính toán trạng thái động
+        response.setIsUnlimited(activity.getIsUnlimited());
         LocalDateTime now = LocalDateTime.now();
         String calculatedStatus = activity.getStatus().name();// này là t.thái gốc trong database
         if (activity.getStatus() != Activity.ActivityStatus.CANCELLED) {// chỉ tính khi chưa cancelled
@@ -77,6 +75,7 @@ public class ActivityService {
         activity.setMaxStaffParticipants(request.getMaxStaffParticipants());
         activity.setMaxParticipants(request.getMaxParticipants());
         activity.setSemester(request.getSemester());
+        activity.setIsUnlimited(request.getIsUnlimited() != null ? request.getIsUnlimited() : false);
     }
 
     private void validateActivityTime(LocalDateTime start, LocalDateTime end, LocalDateTime deadline) {
@@ -109,11 +108,16 @@ public class ActivityService {
     @Transactional
     public ActivityResponse createActivity (ActivityRequest request, Long adminId){
         validateActivityTime(request.getStartTime(), request.getEndTime(), request.getRegistrationDeadline());
-        if(request.getMaxParticipants()==null||request.getMaxParticipants() <=0)
-            throw new IllegalArgumentException("Số lượng tối đa sinh viên đăng kí không thể trống hoặc nhỏ hơn hoặc bằng 0!!!");
-        if(request.getMaxStaffParticipants()==null||request.getMaxStaffParticipants() <=0)
-            throw new IllegalArgumentException("Số lượng tối đa tình nguyện viên đăng kí không thể trống hoặc nhỏ hơn hoặc bằng 0!!!");
-        Activity activity= new Activity();
+        Activity activity = new Activity();
+        if(Boolean.TRUE.equals(request.getIsUnlimited())){
+            activity.setIsUnlimited(true);
+            activity.setMaxParticipants(999999);
+        }else {
+            if (request.getMaxParticipants() == null || request.getMaxParticipants() <= 0)
+                throw new IllegalArgumentException("Số lượng tối đa sinh viên đăng kí không thể trống hoặc nhỏ hơn hoặc bằng 0!!!");
+            activity.setMaxParticipants(request.getMaxParticipants());
+            activity.setIsUnlimited(false);
+        }
         activity.setTitle(request.getTitle());
         activity.setBannerImage(request.getBannerImage());
         activity.setLocation(request.getLocation());
@@ -122,7 +126,6 @@ public class ActivityService {
         activity.setStartTime(request.getStartTime());
         activity.setEndTime(request.getEndTime());
         activity.setRegistrationDeadline(request.getRegistrationDeadline());
-        activity.setMaxStaffParticipants(request.getMaxStaffParticipants());
         activity.setMaxParticipants(request.getMaxParticipants());
         activity.setStatus(Activity.ActivityStatus.UPCOMING);
         activity.setCheckinToken(UUID.randomUUID().toString());
@@ -141,9 +144,6 @@ public class ActivityService {
         long currentStaffRegistered=activityRegistrationRepository.countStaffsByActivityId(id);
         if (request.getMaxParticipants() < currentRegistered) {
             throw new IllegalArgumentException("Không thể giảm sức chứa tối đa xuống " + request.getMaxParticipants() + " vì đã có " + currentRegistered + " sinh viên ghi danh");
-        }
-        if (request.getMaxStaffParticipants() < currentStaffRegistered) {
-            throw new IllegalArgumentException("Không thể giảm số tình nguyện viên tối đa xuống " + request.getMaxStaffParticipants() + " vì đã có " + currentStaffRegistered + "tình nguyện viên đã tham gia");
         }
         mapRequestToEntity(request, activity);
         return mapToActivityResponse(activityRepository.save(activity));
@@ -254,27 +254,41 @@ public class ActivityService {
     }
     @Transactional
     public String checkinStudentByQR(Long activityId, String scannedQrToken) {
+        Activity activity = activityRepository.findById(activityId)
+            .orElseThrow(() -> new IllegalArgumentException("Sự kiện không tồn tại"));
         ActivityRegistration registration = activityRegistrationRepository
                 .findByActivityIdAndStudentQrToken(activityId, scannedQrToken)
-                .orElseThrow(() -> new IllegalArgumentException("Mã QR không hợp lệ hoặc Sinh viên này chưa đăng ký tham gia sự kiện!"));
-
-        if (registration.getAttendanceStatus() == ActivityRegistration.AttendanceStatus.ATTENDED) {
-            throw new IllegalArgumentException("Sinh viên này đã được điểm danh từ trước!");
+                .orElse(null);
+        if(registration==null){
+            if (Boolean.TRUE.equals(activity.getIsUnlimited())) {
+                Student student = studentRepository.findByQrToken(scannedQrToken)
+                        .orElseThrow(() -> new IllegalArgumentException("Mã QR sinh viên không hợp lệ!"));
+                registration = new ActivityRegistration();
+                registration.setActivity(activity);
+                registration.setStudent(student);
+                registration.setCheckinTime(LocalDateTime.now());
+                registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.ATTENDED);
+                activityRegistrationRepository.save(registration);
+            } else {
+                throw new IllegalArgumentException("Mã QR không hợp lệ hoặc Sinh viên này chưa đăng ký tham gia sự kiện!");
+            }
+        }else {
+            if (registration.getAttendanceStatus() == ActivityRegistration.AttendanceStatus.ATTENDED) {
+                throw new IllegalArgumentException("Sinh viên này đã được điểm danh từ trước!");
+            }
+            if (registration.getAttendanceStatus() != ActivityRegistration.AttendanceStatus.REGISTERED) {
+                throw new IllegalArgumentException("Trạng thái đăng ký không hợp lệ (Sinh viên có thể đã hủy tham gia).");
+            }
+            registration.setCheckinTime(LocalDateTime.now());
+            registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.ATTENDED);
+            activityRegistrationRepository.save(registration);
         }
-        if (registration.getAttendanceStatus() != ActivityRegistration.AttendanceStatus.REGISTERED) {
-            throw new IllegalArgumentException("Trạng thái đăng ký không hợp lệ (Sinh viên có thể đã hủy tham gia).");
-        }
-        registration.setCheckinTime(LocalDateTime.now());
-        registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.ATTENDED);
-        activityRegistrationRepository.save(registration);
-
         CtxhHistory history = new CtxhHistory();
         history.setStudent(registration.getStudent());
         history.setActivity(registration.getActivity());
         history.setPointsEarned(registration.getActivity().getPointReward());
         history.setReason("Sự kiện: " + registration.getActivity().getTitle());
         history.setSemester(registration.getActivity().getSemester());
-
         ctxhHistoryRepository.save(history);
         return registration.getStudent().getStudentCode();
     }

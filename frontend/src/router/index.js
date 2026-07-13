@@ -63,6 +63,11 @@ const router = createRouter({
                     name: 'administrative_Request',
                     component: () => import('@/views/student/StudentAdministrativeRequest.vue')
                 },
+                {
+                    path: 'accommodation',
+                    name: 'student_accommodation',
+                    component: () => import('@/views/student/StudentAccommodation.vue')
+                },
             ]
         },
         {
@@ -99,6 +104,11 @@ const router = createRouter({
                     path: 'administrative_Requestt',
                     name: 'administrative_Requestt',
                     component: () => import('@/views/uikit/AdminAdministrativeRequest.vue')
+                },
+                {
+                    path: 'accommodation_list',
+                    name: 'admin_accommodation_list',
+                    component: () => import('@/views/uikit/AdminAccommodationList.vue')
                 },
                 {
                     path: 'academicyears',

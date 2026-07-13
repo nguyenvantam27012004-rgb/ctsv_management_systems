@@ -160,6 +160,18 @@ const model = ref([
         ]
     },
     {
+        label: 'Accommodation Management',
+        path: '/admin',
+        items:
+        [
+            {
+                label: 'Student Accommodation',
+                icon: 'pi pi-fw pi-home',
+                to: '/admin/accommodation_list'
+            }
+        ]
+    },
+    {
         label: 'Pages',
         icon: 'pi pi-fw pi-briefcase',
         path: '/pages',

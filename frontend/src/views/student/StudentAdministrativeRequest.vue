@@ -53,6 +53,16 @@ const formExtraData = ref({
     currentYear: '2026',
     studentNote: '',
 });
+watch(() => studentProfile.value.classCode, (newClassCode) => {
+    if (newClassCode) {
+        const firstChar = newClassCode.trim().charAt(0).toUpperCase();
+        if (firstChar === 'D') {
+            studentProfile.value.degreeType = 'Đại học';
+        } else if (firstChar === 'C') {
+            studentProfile.value.degreeType = 'Cao đẳng';
+        }
+    }
+}, { immediate: true });
 const newRequest = ref({
     requestTypeId: null,
     title: '',
@@ -88,6 +98,17 @@ const fetchActiveStudentProfile = async () => {
             formExtraData.value.phone = data.phone || '';
             if (data.classCode) {
                 const upperClass = data.classCode.toUpperCase();
+                const firstChar = upperClass.charAt(0);
+                let isCaoDang = false;
+                if (firstChar === 'D') {
+                    studentProfile.value.degreeType = 'Đại học';
+                    isCaoDang = false;
+                } else if (firstChar === 'C') {
+                    studentProfile.value.degreeType = 'Cao đẳng';
+                    isCaoDang = true;
+                } else {
+                    studentProfile.value.degreeType = 'Đại học';
+                }
                 let startYear = 2022; 
                 const match = upperClass.match(/D(\d{2})/); 
                 if (match && match[1]) {
@@ -279,8 +300,12 @@ const validateForm = () => {
             toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Hộ khẩu thường trú là bắt buộc, vui lòng không để trống!' });
             return false;
         }
-        if (!formExtraData.value.otherReason.trim()) {
-            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng nhập nội dung yêu cầu cần xác nhận khác!' });
+        if (!formExtraData.value.isFamilyDifficult && !formExtraData.value.otherReason.trim()) {
+            toast.add({ 
+                severity: 'warn', 
+                summary: 'Thiếu thông tin', 
+                detail: 'Vui lòng nhập nội dung yêu cầu cần xác nhận khác hoặc tích chọn xác nhận hoàn cảnh khó khăn!' 
+            });
             return false;
         }
     }
@@ -446,7 +471,7 @@ onMounted(() => {
                 <Column header="Thao tác" class="text-center w-[120px]">
                     <template #body="s">
                         <div class="flex gap-2 justify-center">
-                            <Button v-if="s.data.status === 'PENDING'" icon="pi pi-pencil" severity="secondary" size="small" outlined 
+                            <Button v-if="s.data.status === 'PENDING' || s.data.status === 'REJECTED'" icon="pi pi-pencil" severity="secondary" size="small" outlined 
                                 @click="openEditModal(s.data)" title="Xem & Chỉnh sửa nội dung" />
                             <Button v-if="s.data.status === 'PENDING'" icon="pi pi-trash" severity="danger" size="small" outlined 
                                 @click="handleDeleteStudentRequest(s.data.id)" title="Hủy đơn vĩnh viễn" />
@@ -466,7 +491,7 @@ onMounted(() => {
                         <div class="font-bold text-[11px]">Độc lập – Tự do – Hạnh phúc</div>
                         <div class="w-32 h-[1px] bg-black mx-auto mt-1"></div>
                     </div>
-                    <div class="text-center mb-4"><h4 class="font-bold text-sm uppercase">ĐƠN XIN XÁC NHẬN 1</h4></div>
+                    <div class="text-center mb-4"><h4 class="font-bold text-sm uppercase">ĐƠN XIN XÁC NHẬN 2</h4></div>
                     <div class="mb-4">Kính gửi: Ban Giám Học Trường Đại học Công nghệ Sài Gòn</div>
 
                     <div class="flex flex-wrap gap-y-2.5 text-xs font-times items-center">
@@ -495,28 +520,56 @@ onMounted(() => {
                         Lý do xác nhận: <input type="text" v-model="formExtraData.reasonNVQS" class="border-b border-gray-400 w-1/2 px-1 focus:outline-none font-sans text-red-600 font-semibold" /> tại địa phương.
                         <br>Rất mong được sự chấp thuận của Ban Giám Hiệu.
                     </div>
-                    <div class="text-right text-xs italic mb-2">
-                            Tp.Hồ Chí Minh, ngày 
-                            <input type="text" v-model="formExtraData.currentDay" class="border border-gray-400 w-8 text-center focus:ring-1 focus:ring-blue-400 focus:outline-none" placeholder="dd" /> 
-                            tháng 
-                            <input type="text" v-model="formExtraData.currentMonth" class="border border-gray-400 w-8 text-center focus:ring-1 focus:ring-blue-400 focus:outline-none" placeholder="mm" /> 
-                            năm 
-                            <input type="text" v-model="formExtraData.currentYear" class="border border-gray-400 w-12 text-center focus:ring-1 focus:ring-blue-400 focus:outline-none" placeholder="yyyy" />
-                    </div>
-                    <div class="text-right text-xs font-bold mr-12 mb-14">Người làm đơn<br><br><br><br><span class="font-normal italic">{{ studentProfile.fullName }}</span></div>
-                    <div class="border-t border-gray-300 pt-4 font-times text-xs">
-                        <div class="font-bold text-center mb-3">XÁC NHẬN CỦA TRƯỜNG ĐẠI HỌC CÔNG NGHỆ SÀI GÒN</div>
-                        <div class="flex flex-wrap gap-y-2.5">
-                            <div class="w-full">Xác nhận sinh viên: <b>{{ studentProfile.fullName }}</b></div>
-                            <div class="w-full">Hiện là sinh viên năm thứ <input type="text" :value="studentProfile.currentYear" disabled class="border border-gray-300 w-8 text-center bg-gray-100" /> Học kỳ: <input type="text" :value="studentProfile.currentSemester" disabled class="border border-gray-300 w-8 text-center bg-gray-100" /> Năm học <input type="text" :value="studentProfile.schoolYear" disabled class="border border-gray-300 w-24 text-center bg-gray-100" /> Khóa học: <input type="text" :value="studentProfile.academicYear" disabled class="border border-gray-300 w-24 text-center bg-gray-100" /></div>
-                            <div class="w-full">MSSV: <input type="text" :value="studentProfile.studentCode" disabled class="border border-gray-300 w-24 bg-gray-100 text-center" /> Khoa: <input type="text" disabled :value="studentProfile.faculty" class="border border-gray-300 w-1/2 bg-gray-100 px-1" /></div>
-                            <div class="w-full">Hệ đào tạo: <input type="text" disabled :value="studentProfile.programType" class="border border-gray-300 w-24 bg-gray-100 text-center" /> của Trường Đại học Công nghệ Sài Gòn.</div>
-                        </div>
-                        <div class="text-right text-xs italic mt-4">
-                            Tp.Hồ Chí Minh, ngày ..... tháng ..... năm 2026
-                        </div>
-                        <div class="text-right font-bold mr-14 mt-1">HIỆU TRƯỞNG<br><br><br><input type="text" disabled value="PGS. TS. Cao Hào Thi" class="border border-gray-300 text-center text-xs w-44 font-medium bg-gray-50" /></div>
-                    </div>
+                    <table class="w-full text-xs mt-4" style="font-family: 'Times New Roman', Times, serif;">
+                    <tr>
+                        <td style="width: 45%;"></td>
+                        <td style="width: 55%; text-align: center;">
+                            <div class="italic text-gray-800">
+                                Tp.Hồ Chí Minh, ngày {{ formExtraData.currentDay }} tháng {{ formExtraData.currentMonth }} năm {{ formExtraData.currentYear }}
+                            </div>
+                            <div class="font-bold text-gray-900 uppercase mt-1">Người làm đơn</div>
+                            <div class="h-16"></div>
+                            <div class="italic text-gray-700 font-semibold uppercase">{{ studentProfile.fullName }}</div>
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="border-t border-dashed border-gray-400 my-4"></div>
+
+                <div class="text-center font-bold text-xs uppercase mb-2" style="font-family: 'Times New Roman', Times, serif;">XÁC NHẬN CỦA TRƯỜNG ĐẠI HỌC CÔNG NGHỆ SÀI GÒN</div>
+                <div class="text-xs mb-2" style="font-family: 'Times New Roman', Times, serif;">Xác nhận sinh viên: <span class="font-bold uppercase">{{ studentProfile.fullName }}</span></div>
+
+                <table class="w-full text-xs" style="font-family: 'Times New Roman', Times, serif; border-collapse: collapse;">
+                    <tr>
+                        <td style="width: 28%; padding: 2px 0;">Sinh viên năm thứ: <span class="inline-block border border-black px-2 font-bold">{{ studentProfile.currentYear }}</span></td>
+                        <td style="width: 17%; padding: 2px 0;">Học kỳ: <span class="inline-block border border-black px-2 font-bold">{{ studentProfile.currentSemester }}</span></td>
+                        <td style="width: 28%; padding: 2px 0;">Năm học: <span class="inline-block border border-black px-2 font-bold">{{ studentProfile.schoolYear }}</span></td>
+                        <td style="width: 27%; padding: 2px 0;">Khóa học: <span class="inline-block border border-black px-2 font-bold">{{ studentProfile.academicYear }}</span></td>
+                    </tr>
+                </table>
+
+                <table class="w-full text-xs mt-1" style="font-family: 'Times New Roman', Times, serif;">
+                    <tr>
+                        <td style="width: 35%; padding: 2px 0;">MSSV: <span class="inline-block border border-black px-2 font-bold">{{ studentProfile.studentCode }}</span></td>
+                        <td style="width: 65%; padding: 2px 0;">Khoa: <span class="inline-block border border-black px-2 font-bold">{{ studentProfile.faculty }}</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="padding: 4px 0;">Hệ đào tạo: <span class="inline-block border border-black px-2 font-bold">{{ studentProfile.programType }}</span> của Trường Đại học Công nghệ Sài Gòn.</td>
+                    </tr>
+                </table>
+
+                <table class="w-full text-xs mt-4" style="font-family: 'Times New Roman', Times, serif;">
+                    <tr>
+                        <td style="width: 45%;"></td>
+                        <td style="width: 55%; text-align: center; vertical-align: top;">
+                            <div class="italic text-gray-800">Tp.Hồ Chí Minh, ngày ..... tháng ..... năm 2026</div>
+                            <div class="font-bold text-gray-900 uppercase mt-1">HIỆU TRƯỞNG</div>
+                            <div class="text-[10px] italic text-gray-600 font-normal">(Hoặc người thừa lệnh ký duyệt)</div>
+                            <div class="h-16"></div>
+                            <div class="font-bold text-gray-900">PGS. TS. Cao Hào Thi</div>
+                        </td>
+                    </tr>
+                </table>
                 </div>
                 <div v-else-if="activeTabCode.includes('xác nhận khác')">
                     <div class="text-center mb-4">
@@ -524,7 +577,7 @@ onMounted(() => {
                         <div class="font-bold text-[11px]">Độc lập – Tự do – Hạnh phúc</div>
                         <div class="w-32 h-[1px] bg-black mx-auto mt-1"></div>
                     </div>
-                    <div class="text-center mb-4"><h4 class="font-bold text-sm uppercase">ĐƠN XIN XÁC NHẬN 2</h4></div>
+                    <div class="text-center mb-4"><h4 class="font-bold text-sm uppercase">ĐƠN XIN XÁC NHẬN 1</h4></div>
                     <div class="mb-4">Kính gửi: Phòng Công tác Sinh viên</div>
 
                     <div class="flex flex-wrap gap-y-2.5 text-xs font-times items-center">
@@ -543,7 +596,7 @@ onMounted(() => {
                     </div>
 
                     <div class="text-xs font-times mt-3">
-                        Nay tôi làm đơn này xin nhà trường cấp giấy chứng nhận tôi là Sinh viên đang theo học tại trường để bổ túc hồ sơ xin:
+                        Nay tôi làm đơn này xin nhà trường cấp giấy chứng nhận tôi là sinh viên đang theo học tại trường để bổ túc hồ sơ xin:
                         <div class="mt-2 ml-4 flex flex-col gap-2">
                             <label class="flex items-center gap-2 font-semibold text-blue-700"><input type="checkbox" v-model="formExtraData.isFamilyDifficult" /> Xác nhận giảm trừ gia cảnh</label>
                             <div class="flex items-center gap-1">Xác nhận khác (Ghi rõ yêu cầu cần xác nhận): <input type="text" v-model="formExtraData.otherReason" class="border-b border-gray-400 flex-1 px-1 focus:outline-none text-red-600 font-semibold" /></div>

@@ -44,9 +44,6 @@ public class Activity {
     @Column(name = "max_participants")
     private Integer maxParticipants = 0;
 
-    @Column(name = "max_staff_participants")
-    private Integer maxStaffParticipants = 0;
-
     @Column(name = "checkin_token")
     private String checkinToken;
 
@@ -68,6 +65,13 @@ public class Activity {
     }
     @Column(name = "semester")
     private String semester;
+
+    @Column(name ="is_unlimited")
+    private Boolean isUnlimited = false;
+
+    @ManyToOne
+    @JoinColumn(name = "staff_id")
+    private Staff assignedStaff;
 
     @PrePersist
     protected void onCreate() {

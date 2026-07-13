@@ -83,30 +83,109 @@ const viewData = ref({
     classCode: '',
     faculty: '',
     createdAt: '',
-    reasonText: '',
-    typeCode: ''
+    typeCode: '',
+    degreeType: 'Đại học',
+    phoneStr: 'Chưa cập nhật',
+    addressStr: 'Chưa cập nhật',
+    pureReason: '---',
+    birthDateStr: '---',
+    genderStr: 'Nam',
+    idCardStr: '---',
+    idCardDateStr: '---',
+    idCardPlaceStr: '---',
+    tuitionFeeStr: '17.500.000',
+    policyStr: 'Không miễn giảm',
+    orphanStr: 'Không mồ côi',
+    majorName: 'Công nghệ thông tin',
+    academicYearStr: '2023-2027',
+    currentSemesterStr: '1',
+    schoolYearStr: '2025-2026',
+    currentYearStr: '1'
 });
 const openViewModal = (request) => {
     selectedRequest.value = request;
+    
+    // Gán dữ liệu cơ bản từ request DTO
     viewData.value.fullName = request.studentName;
     viewData.value.studentCode = request.studentCode;
     viewData.value.classCode = request.classCode;
     viewData.value.typeCode = request.typeCode;
     viewData.value.createdAt = request.createdAt ? new Date(request.createdAt).toLocaleDateString('vi-VN') : '---';
-    const upperClass = request.classCode ? request.classCode.toUpperCase() : '';
-    if (upperClass.includes('TH')) viewData.value.faculty = 'Công nghệ Thông tin';
-    else if (upperClass.includes('VT')) viewData.value.faculty = 'Điện tử - Viễn thông';
-    else if (upperClass.includes('QT')) viewData.value.faculty = 'Quản trị Kinh doanh';
-    else if (upperClass.includes('KT')) viewData.value.faculty = 'Kế toán';
-    else if (upperClass.includes('DS')) viewData.value.faculty = 'Thiết kế Đồ họa';
-    else viewData.value.faculty = 'Khoa chuyên ngành';
-    let pureReason = request.reason || '';
-    if (pureReason.includes(' - ')) {
-        const parts = pureReason.split(' - ');
-        viewData.value.reasonText = parts.slice(1).join(' - '); 
+    
+    // Nhận diện hệ đào tạo dựa trên chữ cái đầu của mã lớp
+    const upperClass = request.classCode ? request.classCode.toUpperCase().trim() : '';
+    let isCaoDang = upperClass.startsWith('C');
+    viewData.value.degreeType = isCaoDang ? 'Cao đẳng' : 'Đại học';
+
+    // Tự động phân loại Khoa & Ngành mặc định theo mã lớp học
+    viewData.value.faculty = 'Công nghệ Thông tin';
+    viewData.value.majorName = 'Công nghệ thông tin';
+    if (upperClass.includes('VT')) { viewData.value.faculty = 'Điện tử - Viễn thông'; viewData.value.majorName = 'Công nghệ Kỹ thuật Điện tử - Viễn thông'; }
+    else if (upperClass.includes('QT')) { viewData.value.faculty = 'Quản trị Kinh doanh'; viewData.value.majorName = 'Quản trị Kinh doanh'; }
+    else if (upperClass.includes('KT')) { viewData.value.faculty = 'Kế toán'; viewData.value.majorName = 'Kế toán'; }
+    else if (upperClass.includes('DS')) { viewData.value.faculty = 'Thiết kế Đồ họa'; viewData.value.majorName = 'Thiết kế Đồ họa'; }
+
+    // Tính toán niên khóa thời gian thực dựa trên mã lớp
+    let startYear = 2023; 
+    const matchYear = upperClass.match(/[DC](\d{2})/);
+    if (matchYear && matchYear[1]) { startYear = 2000 + parseInt(matchYear[1]); }
+    const endYear = startYear + (isCaoDang ? 3 : 4);
+    viewData.value.academicYearStr = `${startYear}-${endYear}`;
+
+    const targetDate = request.createdAt ? new Date(request.createdAt) : new Date();
+    const schoolYearStart = targetDate.getMonth() + 1 >= 2 && targetDate.getMonth() + 1 <= 8 ? targetDate.getFullYear() - 1 : targetDate.getFullYear();
+    viewData.value.schoolYearStr = `${schoolYearStart}-${schoolYearStart + 1}`;
+    
+    let currentSemester = "1";
+    if (targetDate.getMonth() + 1 >= 2 && targetDate.getMonth() + 1 <= 6) currentSemester = "2";
+    else if (targetDate.getMonth() + 1 === 7 || targetDate.getMonth() + 1 === 8) currentSemester = "3";
+    viewData.value.currentSemesterStr = currentSemester;
+
+    let calcYear = schoolYearStart - startYear + 1;
+    calcYear = calcYear < 1 ? 1 : calcYear;
+    const maxYear = isCaoDang ? 3 : 4;
+    viewData.value.currentYearStr = String(calcYear > maxYear ? maxYear : calcYear);
+
+    // Bóc tách chuỗi gộp động " | " từ lý do của sinh viên
+    const reasonRaw = request.reason || '';
+    const parts = reasonRaw.split(' | ');
+
+    viewData.value.birthDateStr = request.birthDate ? new Date(request.birthDate).toLocaleDateString('vi-VN') : '---';
+    viewData.value.genderStr = request.gender === 'FEMALE' ? 'Nữ' : 'Nam';
+    viewData.value.phoneStr = 'Chưa cập nhật';
+    viewData.value.addressStr = 'Chưa cập nhật';
+    viewData.value.pureReason = reasonRaw;
+
+    if (parts.length > 1) {
+        parts.forEach(p => {
+            if (p.startsWith('SĐT:')) viewData.value.phoneStr = p.replace('SĐT:', '').trim();
+            if (p.startsWith('Địa chỉ:')) viewData.value.addressStr = p.replace('Địa chỉ:', '').trim();
+            if (p.startsWith('Ngày sinh:')) viewData.value.birthDateStr = p.replace('Ngày sinh:', '').trim();
+            if (p.startsWith('Giới tính:')) viewData.value.genderStr = p.replace('Giới tính:', '').trim();
+            if (p.startsWith('Lý do hoãn NVQS:')) viewData.value.pureReason = p.replace('Lý do hoãn NVQS:', '').trim();
+            if (p.startsWith('Nội dung yêu cầu:')) viewData.value.pureReason = p.replace('Nội dung yêu cầu:', '').trim();
+            if (p.startsWith('CCCD:')) viewData.value.idCardStr = p.replace('CCCD:', '').trim();
+            if (p.startsWith('Ngày cấp:')) {
+                const rawDate = p.replace('Ngày cấp:', '').trim();
+                viewData.value.idCardDateStr = rawDate ? new Date(rawDate).toLocaleDateString('vi-VN') : '---';
+            }
+            if (p.startsWith('Nơi cấp:')) viewData.value.idCardPlaceStr = p.replace('Nơi cấp:', '').trim();
+            if (p.startsWith('Ngành:')) viewData.value.majorName = p.replace('Ngành:', '').trim();
+            if (p.startsWith('Học phí:')) viewData.value.tuitionFeeStr = p.replace('Học phí:', '').trim();
+            if (p.startsWith('Diện:')) {
+                const val = p.replace('Diện:', '').trim();
+                viewData.value.policyStr = val === 'EXEMPTED' ? 'Miễn học phí' : val === 'REDUCED' ? 'Giảm học phí' : 'Không miễn giảm';
+            }
+            if (p.startsWith('Đối tượng:')) {
+                viewData.value.orphanStr = p.replace('Đối tượng:', '').trim() === 'ORPHAN' ? 'Mồ côi' : 'Không mồ côi';
+            }
+        });
     } else {
-        viewData.value.reasonText = pureReason;
+        if (viewData.value.pureReason.includes(' - ')) {
+            viewData.value.pureReason = viewData.value.pureReason.split(' - ').slice(1).join(' - ');
+        }
     }
+    
     displayViewModal.value = true;
 };
 
@@ -205,6 +284,12 @@ const triggerPrintRequest = (request) => {
 
     // Định dạng Khoa chuyên ngành & Ngành học tự động theo lớp cứu cánh
     const upperClass = request.classCode ? request.classCode.toUpperCase() : '';
+    let degreeTypeStr = 'Đại học'; // Mặc định cứu cánh
+    if (upperClass.startsWith('D')) {
+        degreeTypeStr = 'Đại học';
+    } else if (upperClass.startsWith('C')) {
+        degreeTypeStr = 'Cao đẳng';
+    }
     let facultyName = 'Công nghệ Thông tin';
     let majorName = 'Công nghệ thông tin';
     
@@ -285,8 +370,6 @@ const triggerPrintRequest = (request) => {
     const currentYear = today.getFullYear();
 
     let htmlContent = '';
-
-    // ----------------- PHẦN GÁN TRƯỜNG HTML Ở DƯỚI GIỮ NGUYÊN HOÀN TOÀN -----------------
     if (typeCodeStr.includes('nghĩa vụ quân sự')) {
         htmlContent = `
             <div class="print-container">
@@ -311,7 +394,7 @@ const triggerPrintRequest = (request) => {
                     </tr>
                     <tr>
                         <td>Mã số sinh viên: <span class="font-bold">${request.studentCode || '---'}</span></td>
-                        <td>Hệ đào tạo: Đại học</td>
+                        <td>Hệ đào tạo: ${degreeTypeStr}</td>
                     </tr>
                     <tr>
                         <td>Khóa học: ${academicYearStr}</td>
@@ -331,14 +414,14 @@ const triggerPrintRequest = (request) => {
                     <br>Rất mong được sự chấp thuận của Ban Giám Hiệu.
                 </div>
 
-                <div class="text-right italic" style="margin-top: 15px;">Tp.Hồ Chí Minh, ngày ${currentDay} tháng ${currentMonth} năm ${currentYear}</div>
-                
-                <table class="table-layout" style="margin-top: 5px;">
+                <table class="table-layout" style="margin-top: 15px;">
                     <tr>
-                        <td style="width: 50%;"></td>
-                        <td style="width: 50%; text-align: center;">
-                            <b>Người làm đơn</b><br><br><br><br>
-                            <span class="italic font-normal">${request.studentName || '---'}</span>
+                        <td style="width: 45%;"></td>
+                        <td style="width: 55%; text-align: center;">
+                            <div class="italic">Tp.Hồ Chí Minh, ngày ${currentDay} tháng ${currentMonth} năm ${currentYear}</div>
+                            <div class="font-bold" style="margin-top: 5px;">Người làm đơn</div>
+                            <div style="height: 50px;"></div>
+                            <div class="italic font-normal">${request.studentName || '---'}</div>
                         </td>
                     </tr>
                 </table>
@@ -367,16 +450,15 @@ const triggerPrintRequest = (request) => {
                     </tr>
                 </table>
 
-                <div class="text-right italic" style="margin-top: 10px;">Tp.Hồ Chí Minh, ngày ..... tháng ..... năm 2026</div>
-                
-                <table class="table-layout" style="margin-top: 5px;">
+                <table class="table-layout" style="margin-top: 15px;">
                     <tr>
-                        <td style="width: 50%;"></td>
-                        <td style="width: 50%; text-align: center; vertical-align: top;">
-                            <b class="uppercase">HIỆU TRƯỞNG</b><br>
-                            <span class="text-11 italic">(Hoặc người thừa lệnh ký duyệt)</span>
-                            <div style="height: 45px;"></div>
-                            <span class="font-bold">PGS. TS. Cao Hào Thi</span>
+                        <td style="width: 45%;"></td>
+                        <td style="width: 55%; text-align: center; vertical-align: top;">
+                            <div class="italic">Tp.Hồ Chí Minh, ngày ..... tháng ..... năm 2026</div>
+                            <div class="font-bold uppercase" style="margin-top: 5px;">HIỆU TRƯỞNG</div>
+                            <div class="text-11 italic font-normal">(Hoặc người thừa lệnh ký duyệt)</div>
+                            <div style="height: 55px;"></div>
+                            <div class="font-bold">PGS. TS. Cao Hào Thi</div>
                         </td>
                     </tr>
                 </table>
@@ -405,7 +487,7 @@ const triggerPrintRequest = (request) => {
                         <td colspan="2">Ngành học: <span class="font-bold">${majorName}</span></td>
                     </tr>
                     <tr>
-                        <td>Hệ đào tạo: Đại học</td>
+                        <td>Hệ đào tạo: ${degreeTypeStr}</td>
                         <td>Khóa: ${academicYearStr}</td>
                     </tr>
                     <tr>
@@ -435,19 +517,20 @@ const triggerPrintRequest = (request) => {
                     <br>- Số tài khoản của nhà trường: 8770199, tại ngân hàng Á Châu (ACB).
                 </div>
 
-                <div class="text-right italic" style="margin-top: 30px;">Tp.Hồ Chí Minh, ngày ${currentDay} tháng ${currentMonth} năm ${currentYear}</div>
-                
-                <table class="table-layout" style="margin-top: 15px;">
+                <table class="table-layout" style="margin-top: 20px;">
                     <tr>
-                        <td style="width: 50%; text-align: center; vertical-align: top;">
-                            <b>KÝ NHẬN CỦA SINH VIÊN</b><br><span class="text-11 italic">(ký và ghi rõ họ tên)</span>
+                        <td style="width: 45%; text-align: center; vertical-align: top;">
+                            <div style="height: 20px;"></div> <div class="font-bold">KÝ NHẬN CỦA SINH VIÊN</div>
+                            <div class="text-11 italic font-normal">(ký và ghi rõ họ tên)</div>
                             <div style="height: 65px;"></div>
-                            <span class="font-bold">${request.studentName || '---'}</span>
+                            <div class="font-bold">${request.studentName || '---'}</div>
                         </td>
-                        <td style="width: 50%; text-align: center; vertical-align: top;">
-                            <b>THỪA LỆNH HIỆU TRƯỞNG</b><br><b class="uppercase">${request.signedBy || 'TRƯỞNG PHÒNG CTSV'}</b>
+                        <td style="width: 55%; text-align: center; vertical-align: top;">
+                            <div class="italic">Tp.Hồ Chí Minh, ngày ${currentDay} tháng ${currentMonth} năm ${currentYear}</div>
+                            <div class="font-bold">THỪA LỆNH HIỆU TRƯỞNG</div>
+                            <div class="uppercase font-bold">${request.signedBy || 'TRƯỞNG PHÒNG CTSV'}</div>
                             <div style="height: 65px;"></div>
-                            <b class="font-bold">PGS. TS. Cao Hào Thi</b>
+                            <div class="font-bold">PGS. TS. Cao Hào Thi</div>
                         </td>
                     </tr>
                 </table>
@@ -483,8 +566,8 @@ const triggerPrintRequest = (request) => {
                         <td colspan="2">Hộ khẩu thường trú: ${addressStr}</td>
                     </tr>
                     <tr>
-                        <td>Bậc đào tạo: Đại học</td>
-                        <td>Hệ đào tạo: Chính quy của Trường Đại học Công nghệ Sài Gòn.</td>
+                        <td>Hệ đào tạo: ${degreeTypeStr}</td>
+                        <td>Loại hình đào tạo: Chính quy của Trường Đại học Công nghệ Sài Gòn.</td>
                     </tr>
                     <tr>
                         <td colspan="2">Số điện thoại liên lạc: ${phoneStr}</td>
@@ -497,18 +580,17 @@ const triggerPrintRequest = (request) => {
                     <br><br>Trân trọng kính chào.
                 </div>
 
-                <div class="text-right italic" style="margin-top: 25px;">Tp.Hồ Chí Minh, ngày ${currentDay} tháng ${currentMonth} năm ${currentYear}</div>
-                
                 <table class="table-layout" style="margin-top: 20px; border-top: 1px dashed #ccc;">
                     <tr>
-                        <td style="width: 50%; text-align: center; padding-top: 15px; vertical-align: top;">
-                            Hiện là sinh viên năm thứ <span class="font-bold">${currentYearStr}</span> Học kỳ: <span class="font-bold">${currentSemesterStr}</span><br>
-                            Năm học: <span class="font-bold">${schoolYearStr}</span> Khóa học: <span class="font-bold">${academicYearStr}</span>
+                        <td style="width: 45%; text-align: center; padding-top: 15px; vertical-align: top;">
+                            <div class="font-normal">Hiện là sinh viên năm thứ <span class="font-bold">${currentYearStr}</span> Học kỳ: <span class="font-bold">${currentSemesterStr}</span></div>
+                            <div class="font-normal">Năm học: <span class="font-bold">${schoolYearStr}</span> Khóa học: <span class="font-bold">${academicYearStr}</span></div>
                         </td>
-                        <td style="width: 50%; text-align: center; padding-top: 15px; vertical-align: top;">
-                            <b class="uppercase">HIỆU TRƯỞNG</b>
-                            <div style="height: 60px;"></div>
-                            <span class="font-bold">PGS. TS. Cao Hào Thi</span>
+                        <td style="width: 55%; text-align: center; padding-top: 15px; vertical-align: top;">
+                            <div class="italic">Tp.Hồ Chí Minh, ngày ${currentDay} tháng ${currentMonth} năm ${currentYear}</div>
+                            <div class="font-bold uppercase" style="margin-top: 5px;">HIỆU TRƯỞNG</div>
+                            <div style="height: 55px;"></div>
+                            <div class="font-bold">PGS. TS. Cao Hào Thi</div>
                         </td>
                     </tr>
                 </table>
@@ -550,7 +632,7 @@ const triggerPrintRequest = (request) => {
             .print-line { width: 130px; margin: 4px auto 0 auto; border-top: 1px solid #000; }
             .dash-line { border-top: 1px dashed #888; margin: 15px 0; }
             
-            .border-box { display: inline-block !important; border: 1px solid #000 !important; padding: 1px 8px !important; text-align: center !important; margin: 0 4px !important; font-weight: bold !important; background: #fff !important; }
+            .border-box { display: inline-block !important; border: none !important; padding: 1px 8px !important; text-align: center !important; margin: 0 4px !important; font-weight: bold !important; background: #fff !important; }
             
             .text-11 { font-size: 11px !important; }
             .text-13 { font-size: 13px !important; }
@@ -685,47 +767,120 @@ onMounted(() => loadRequests());
                 </div>
             </template>
         </Dialog>
-        <Dialog v-model:visible="displayViewModal" header="Nội dung văn bản đơn sinh viên gửi trực tuyến" modal class="w-full sm:w-[90vw] md:w-[75vw] lg:w-[55vw]" appendTo="body">
-            <div class="border border-gray-300 p-6 bg-white mx-auto text-gray-800 leading-relaxed max-w-[750px] text-left" style="font-family: 'Times New Roman', Times, serif;">
+        <Dialog v-model:visible="displayViewModal" header="Chi tiết nội dung văn bản đơn trực tuyến gửi từ Sinh viên" modal class="w-full sm:w-[95vw] md:w-[80vw] lg:w-[60vw]" appendTo="body">
+            <div class="border border-gray-300 p-8 bg-white mx-auto text-gray-900 shadow-sm max-w-[800px] text-left" style="font-family: 'Times New Roman', Times, serif; font-size: 14px; line-height: 1.6;">
+                
                 <div class="text-center mb-4">
-                    <h5 class="font-bold uppercase tracking-wider text-xs mb-0.5" style="font-family: 'Times New Roman', Times, serif;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</h5>
-                    <div class="font-bold text-[11px]" style="font-family: 'Times New Roman', Times, serif;">Độc lập – Tự do – Hạnh phúc</div>
+                    <h5 class="font-bold uppercase tracking-wider text-[13px] mb-0.5">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</h5>
+                    <div class="font-bold text-[11px]">Độc lập – Tự do – Hạnh phúc</div>
                     <div class="w-32 h-[1px] bg-black mx-auto mt-1"></div>
                 </div>
-                <div class="text-center mb-4">
-                    <h4 class="font-bold text-sm uppercase" style="font-family: 'Times New Roman', Times, serif;">
-                        {{ viewData.typeCode.includes('NVQS') ? 'ĐƠN XIN XÁC NHẬN HOÃN NGHĨA VỤ QUÂN SỰ' : viewData.typeCode.includes('VV_SV') ? 'GIẤY XÁC NHẬN VAY VỐN TÍN DỤNG' : 'ĐƠN XIN XÁC NHẬN HÀNH CHÍNH' }}
-                    </h4>
-                </div>
-                <div class="mb-4 text-xs"><b>Kính gửi:</b> Phòng Công tác Sinh viên - Trường Đại học Công nghệ Sài Gòn</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-2 text-xs">
-                    <div><b>Họ và tên sinh viên:</b> <span class="uppercase font-semibold text-gray-900">{{ viewData.fullName }}</span></div>
-                    <div><b>Mã số sinh viên (MSSV):</b> <span class="font-semibold">{{ viewData.studentCode }}</span></div>
-                    <div><b>Hiện đang học lớp:</b> {{ viewData.classCode }}</div>
-                    <div><b>Khoa chuyên ngành:</b> {{ viewData.faculty }}</div>
-                    <div><b>Hệ đào tạo:</b> Đại học Chính quy</div>
-                    <div><b>Ngày gửi yêu cầu:</b> {{ viewData.createdAt }}</div>
-                </div>
-                <div class="w-full h-[1px] bg-gray-200 my-4"></div>
-                <div class="text-xs text-justify leading-6">
-                    <div class="font-bold mb-1 text-blue-800">Chi tiết nội dung / Lý do xác nhận yêu cầu gửi từ sinh viên:</div>
-                    <div class="p-3 bg-gray-50 border border-dashed border-gray-400 rounded text-gray-900 font-medium italic whitespace-pre-wrap">
-                        {{ viewData.reasonText }}
+
+                <div v-if="viewData.typeCode.toLowerCase().includes('nghĩa vụ quân sự')">
+                    <div class="text-center mb-6">
+                        <h4 class="font-bold text-base uppercase">ĐƠN XIN XÁC NHẬN</h4>
                     </div>
-                    <p class="mt-3">Sinh viên cam đoan toàn bộ thông tin kê khai trên bản điện tử này hoàn toàn đúng sự thật và chịu mọi trách nhiệm trước nhà trường.</p>
+                    <div class="mb-4"><b>Kính gửi:</b> Ban Giám Hiệu Trường Đại học Công nghệ Sài Gòn</div>
+
+                    <table class="w-full border-collapse mb-4">
+                        <tr class="h-8"><td class="w-1/2">Họ và tên: <span class="uppercase font-bold">{{ viewData.fullName }}</span></td><td class="w-1/2">Sinh ngày: {{ viewData.birthDateStr }} &nbsp;&nbsp;&nbsp; Giới tính: {{ viewData.genderStr }}</td></tr>
+                        <tr class="h-8"><td>Số điện thoại: {{ viewData.phoneStr }}</td><td>Hiện đang học lớp: <span class="font-bold">{{ viewData.classCode }}</span></td></tr>
+                        <tr class="h-8"><td>Mã số sinh viên: <span class="font-bold">{{ viewData.studentCode }}</span></td><td>Hệ đào tạo: {{ viewData.degreeType }}</td></tr>
+                        <tr class="h-8"><td>Khóa học: {{ viewData.academicYearStr }}</td><td>Loại hình đào tạo: Chính quy</td></tr>
+                        <tr class="h-8"><td colspan="2">Hộ khẩu thường trú: {{ viewData.addressStr }}</td></tr>
+                        <tr class="h-8"><td colspan="2">Khoa: <span class="font-bold">{{ viewData.faculty }}</span></td></tr>
+                    </table>
+
+                    <div class="text-justify mb-6">
+                        Nay tôi làm đơn này gửi tới Ban Giám Hiệu Trường Đại học Công nghệ Sài Gòn xin xác nhận tôi hiện là sinh viên của Trường, năm học: {{ viewData.schoolYearStr }}.
+                        <br><b>Lý do xác nhận:</b> <span class="font-bold text-blue-800">{{ viewData.pureReason }}</span>.
+                        <br>Rất mong được sự chấp thuận của Ban Giám Hiệu.
+                    </div>
                 </div>
-                <div class="text-right text-xs italic mt-4">Tp.Hồ Chí Minh, ngày làm đơn hệ thống</div>
-                <div class="text-right text-xs font-bold mr-12 mb-12 mt-1">Người làm đơn điện tử<br><br><br><span class="font-normal italic text-gray-700">{{ viewData.fullName }}</span></div>
-                <div v-if="selectedRequest?.adminNote || selectedRequest?.dueDate" class="border-t border-gray-300 pt-3 mt-4 text-xs bg-yellow-50 p-3 rounded border">
-                    <div class="font-bold text-yellow-800 mb-1"><i class="pi pi-info-circle mr-1"></i>Thông tin tiến độ xử lý nội bộ:</div>
-                    <div v-if="selectedRequest?.dueDate"><b>Hạn trả kết quả:</b> {{ new Date(selectedRequest.dueDate).toLocaleString('vi-VN') }}</div>
-                    <div v-if="selectedRequest?.adminNote"><b>Ý kiến cán bộ / Lý do từ chối:</b> <span class="text-red-600 font-medium">{{ selectedRequest.adminNote }}</span></div>
+
+                <div v-else-if="viewData.typeCode.toLowerCase().includes('vay vốn')">
+                    <div class="text-center mb-6">
+                        <h4 class="font-bold text-base uppercase">GIẤY XÁC NHẬN VAY VỐN TÍN DỤNG SINH VIÊN</h4>
+                    </div>
+                    <table class="w-full border-collapse mb-4">
+                        <tr class="h-8"><td class="w-1/2">Họ và tên: <span class="uppercase font-bold">{{ viewData.fullName }}</span></td><td class="w-1/2">Sinh ngày: {{ viewData.birthDateStr }} &nbsp;&nbsp;&nbsp; Giới tính: {{ viewData.genderStr }}</td></tr>
+                        <tr class="h-8"><td colspan="2">CMND/CCCD số: <span class="font-bold">{{ viewData.idCardStr }}</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Ngày cấp: {{ viewData.idCardDateStr }} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Nơi cấp: {{ viewData.idCardPlaceStr }}</td></tr>
+                        <tr class="h-8"><td colspan="2">Mã trường theo học: <b>DSG</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Tên trường: Trường Đại học Công nghệ Sài Gòn</td></tr>
+                        <tr class="h-8"><td colspan="2">Ngành học: <span class="font-bold">{{ viewData.majorName }}</span></td></tr>
+                        <tr class="h-8"><td>Hệ đào tạo: {{ viewData.degreeType }}</td><td>Khóa: {{ viewData.academicYearStr }}</td></tr>
+                        <tr class="h-8"><td>Loại hình đào tạo: Chính quy</td><td>Lớp: <span class="font-bold">{{ viewData.classCode }}</span></td></tr>
+                        <tr class="h-8"><td>Mã SV: <span class="font-bold">{{ viewData.studentCode }}</span></td><td>Khoa: <span class="font-bold">{{ viewData.faculty }}</span></td></tr>
+                        <tr class="h-8"><td colspan="2">Ngày nhập học: 25/08/{{ viewData.academicYearStr.split('-')[0] }} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Thời gian ra trường dự kiến: Tháng 06 Năm {{ viewData.academicYearStr.split('-')[1] }}</td></tr>
+                        <tr class="h-8"><td colspan="2">- Số tiền học phí học kỳ: <span class="font-bold text-red-600">{{ viewData.tuitionFeeStr }}đ</span> / học kỳ.</td></tr>
+                        <tr class="h-8"><td colspan="2">- Diện chính sách: {{ viewData.policyStr }} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Đối tượng: {{ viewData.orphanStr }}</td></tr>
+                    </table>
+
+                    <div class="text-justify mb-6">
+                        - Trong thời gian theo học tại trường, anh (chị) <b>{{ viewData.fullName }}</b> không bị xử phạt hành chính trở lên về các hành vi: cờ bạc, nghiện hút, trộm cắp, buôn lậu.
+                    </div>
+                </div>
+
+                <div v-else>
+                    <div class="text-center mb-6">
+                        <h4 class="font-bold text-base uppercase">ĐƠN XIN XÁC NHẬN SINH VIÊN</h4>
+                    </div>
+                    <div class="mb-4"><b>Kính gửi:</b> Phòng Công tác Sinh viên Trường ĐH Công nghệ Sài Gòn</div>
+
+                    <table class="w-full border-collapse mb-4">
+                        <tr class="h-8"><td class="w-1/2">Tôi tên: <span class="uppercase font-bold">{{ viewData.fullName }}</span></td><td class="w-1/2">Sinh ngày: {{ viewData.birthDateStr }} &nbsp;&nbsp;&nbsp; Giới tính: {{ viewData.genderStr }}</td></tr>
+                        <tr class="h-8"><td>Mã số sinh viên: <span class="font-bold">{{ viewData.studentCode }}</span></td><td>Học lớp: <span class="font-bold">{{ viewData.classCode }}</span></td></tr>
+                        <tr class="h-8"><td>Bậc đào tạo: {{ viewData.degreeType }}</td><td>Hệ đào tạo: Chính quy</td></tr>
+                        <tr class="h-8"><td>Số điện thoại liên lạc: {{ viewData.phoneStr }}</td><td>Khoa: <span class="font-bold">{{ viewData.faculty }}</span></td></tr>
+                        <tr class="h-8"><td colspan="2">Hộ khẩu thường trú: {{ viewData.addressStr }}</td></tr>
+                    </table>
+
+                    <div class="text-justify mb-6">
+                        Nay tôi làm đơn này xin nhà trường cấp giấy chứng nhận tôi là Sinh viên đang theo học tại trường để bổ túc hồ sơ xin: 
+                        <b class="text-blue-800 font-semibold">{{ viewData.pureReason }}</b>
+                    </div>
+                </div>
+
+                <table class="w-full text-sm mt-6">
+                    <tr>
+                        <td style="width: 45%; text-align: center; vertical-align: top;">
+                            <div v-if="!viewData.typeCode.toLowerCase().includes('vay vốn')" class="pt-6">
+                                <div class="text-gray-500 font-normal">Hiện là sinh viên năm thứ: <b>{{ viewData.currentYearStr }}</b></div>
+                                <div class="text-gray-500 font-normal">Học kỳ: <b>{{ viewData.currentSemesterStr }}</b> | Năm học: <b>{{ viewData.schoolYearStr }}</b></div>
+                            </div>
+                            <div v-else>
+                                <div class="font-bold uppercase tracking-wide text-gray-700">KÝ NHẬN CỦA SINH VIÊN</div>
+                                <div class="text-[11px] italic text-gray-500 font-normal">(ký, ghi rõ họ tên trên hệ thống)</div>
+                                <div class="h-12"></div>
+                                <div class="italic text-gray-600 font-medium">{{ viewData.fullName }}</div>
+                            </div>
+                        </td>
+                        <td style="width: 55%; text-align: center; vertical-align: top;">
+                            <div class="italic text-gray-700">Tp.Hồ Chí Minh, ngày {{ viewData.createdAt.split('/')[0] }} tháng {{ viewData.createdAt.split('/')[1] }} năm {{ viewData.createdAt.split('/')[2] }}</div>
+                            <div class="font-bold uppercase mt-1 text-gray-900">
+                                {{ viewData.typeCode.toLowerCase().includes('vay vốn') ? 'THỪA LỆNH HIỆU TRƯỞNG' : 'HIỆU TRƯỞNG' }}
+                            </div>
+                            <div v-if="viewData.typeCode.toLowerCase().includes('vay vốn')" class="font-bold text-xs uppercase text-gray-700">
+                                [ {{ selectedRequest?.signedBy || 'TRƯỞNG PHÒNG CTSV' }} ]
+                            </div>
+                            <div class="text-[11px] italic text-gray-500 font-normal" v-if="!viewData.typeCode.toLowerCase().includes('vay vốn')">
+                                (Hoặc người thừa lệnh ký duyệt văn bản)
+                            </div>
+                            <div class="h-12"></div>
+                            <div class="font-bold text-gray-900">PGS. TS. Cao Hào Thi</div>
+                        </td>
+                    </tr>
+                </table>
+
+                <div v-if="selectedRequest?.adminNote || selectedRequest?.dueDate" class="border-t border-gray-300 pt-3 mt-6 bg-yellow-50 p-4 rounded border border-dashed border-yellow-400">
+                    <div class="font-bold text-yellow-800 mb-1 text-xs"><i class="pi pi-info-circle mr-1"></i>Thông tin tiến độ xử lý nội bộ của văn phòng:</div>
+                    <div class="text-xs text-gray-700"><b>Hạn hẹn trả kết quả chính thức:</b> {{ selectedRequest.dueDate ? new Date(selectedRequest.dueDate).toLocaleString('vi-VN') : 'Chưa thiết lập' }}</div>
+                    <div v-if="selectedRequest?.adminNote" class="text-xs text-gray-700 mt-1"><b>Ý kiến phản hồi từ cán bộ CTSV:</b> <span class="text-red-600 font-semibold">{{ selectedRequest.adminNote }}</span></div>
                 </div>
             </div>
             <template #footer>
                 <div class="flex justify-end gap-2 pt-2 border-t">
-                    <Button v-if="selectedRequest?.status === 'PENDING'" label="Tiếp nhận xử lý ngay" icon="pi pi-shield" class="bg-blue-600 text-white border-none text-xs" 
-                        @click="displayViewModal = false; openProcessModal(selectedRequest, false)" />
+                    <Button v-if="selectedRequest?.status === 'PENDING'" label="Tiếp nhận thụ lý đơn này" icon="pi pi-shield" class="bg-blue-600 text-white border-none text-xs px-3 py-1.5" @click="displayViewModal = false; openProcessModal(selectedRequest, false)" />
+                    <Button label="Đóng cửa sổ" icon="pi pi-times" severity="secondary" outlined class="text-xs px-3 py-1.5" @click="displayViewModal = false" />
                 </div>
             </template>
         </Dialog>

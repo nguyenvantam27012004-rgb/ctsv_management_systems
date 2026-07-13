@@ -72,7 +72,6 @@ public class StudentController {
             successMap.put("status", "success");
             successMap.put("message", "Cập nhật thông tin cá nhân thành công!");
             return ResponseEntity.ok(successMap);
-
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
         } catch (RuntimeException e) {

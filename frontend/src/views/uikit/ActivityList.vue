@@ -30,7 +30,8 @@ const newActivity = ref({
     endTime: null,
     registrationDeadline: null,
     maxParticipants: 300,
-    maxStaffParticipants: 10
+    maxStaffParticipants: 10,
+    isUnlimited: false
 });
 const openCreateModal = () => {
     isEditing.value = false;
@@ -46,7 +47,8 @@ const openCreateModal = () => {
         registrationDeadline: null,
         maxParticipants: 300,
         maxStaffParticipants: 10,
-        semester: null
+        semester: null,
+        isUnlimited: false
     };
     displayModal.value = true;
 };
@@ -278,9 +280,11 @@ const validateForm = () => {
         errors.value.pointReward = 'Điểm không hợp lệ';
         isValid = false;
     }
-    if (!newActivity.value.maxParticipants || newActivity.value.maxParticipants < 1) {
-        errors.value.maxParticipants = 'Số lượng tối thiểu là 1';
-        isValid = false;
+    if (!newActivity.value.isUnlimited) {
+        if (!newActivity.value.maxParticipants || newActivity.value.maxParticipants < 1) {
+            errors.value.maxParticipants = 'Số lượng tối thiểu là 1';
+            isValid = false;
+        }
     }
 
     return isValid;
@@ -330,7 +334,7 @@ const validateForm = () => {
                                 <div class="mt-auto">
                                     <div class="flex justify-between mt-2 border-top-1 surface-border pt-2 gap-2">
                                         <div class="w-full">
-                                            <span class="text-green-600 block text-xs font-bold">Sinh Viên: {{ item.currentParticipants }}/{{ item.maxParticipants }}</span>
+                                            <span class="text-green-600 block text-xs font-bold">Sinh Viên: {{ item.isUnlimited ? 'Tự do (Vô hạn)' : (item.currentParticipants + '/' + item.maxParticipants)}}</span>
                                         </div>
                                         <div class="w-full">
                                             <span class="text-blue-600 block text-xs font-bold">Tình Nguyện Viên: {{ item.staffCount }}/{{ item.maxStaffParticipants }}</span>
@@ -470,7 +474,12 @@ const validateForm = () => {
                         <Calendar v-model="newActivity.registrationDeadline" showTime hourFormat="24" placeholder="Chọn ngày & giờ" class="w-full" fluid />
                     </div>
                 </div>
-
+                <div class="flex items-center gap-2 my-2">
+                    <input type="checkbox" id="isUnlimited" v-model="newActivity.isUnlimited" class="w-4 h-4" />
+                    <label for="isUnlimited" class="font-semibold text-sm text-surface-700 dark:text-surface-300">
+                        Sự kiện tự do (Không giới hạn số lượng, quét QR tự động nhận điểm)
+                    </label>
+                </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Số ngày công tác xã hội</label>
@@ -479,7 +488,7 @@ const validateForm = () => {
                     </div>
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Số lượng Sinh viên tối đa</label>
-                        <InputNumber v-model="newActivity.maxParticipants" :min="1" placeholder="Mặc định: 300" class="w-full" fluid />
+                        <InputNumber v-model="newActivity.maxParticipants" :min="1" :disabled="newActivity.isUnlimited" placeholder="Mặc định: 300" class="w-full" fluid />
                         <small v-if="errors.maxParticipants" class="text-red-500 text-xs flex items-center mt-0.5"> <i class="pi pi-times-circle mr-1"></i> {{ errors.maxParticipants }} </small>
                     </div>
                     <div class="flex flex-col gap-1">

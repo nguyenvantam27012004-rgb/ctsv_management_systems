@@ -18,15 +18,6 @@ public class ActivityRegistration {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "leader_id")
-    private Staff leader;
-
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "member_id")
-    private Staff member;
-
-    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "activity_id", nullable = false)
     private Activity activity;
 
@@ -49,6 +40,10 @@ public class ActivityRegistration {
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    @ManyToOne
+    @JoinColumn(name = "checked_in_by")
+    private Staff checkedInBy;
 
     @PrePersist
     protected void onCreate() {

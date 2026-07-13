@@ -55,8 +55,17 @@ const model = ref([
             },
         ]
     },
-
-
+    {
+        label:'Accommodation Declare',
+        path:'/student',
+        items:[
+            {
+                label: 'Accommodation Declare',
+                icon: 'pi pi-fw pi-home', 
+                to: '/student/accommodation'
+            },
+        ]
+    }
 ]);
 </script>
 

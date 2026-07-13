@@ -16,7 +16,8 @@ public class ActivityRequest {
     private LocalDateTime endTime;
     private LocalDateTime registrationDeadline;
     private Integer maxParticipants;
-    private Integer maxStaffParticipants;
     @Pattern(regexp = "^HK[1-3]_\\d{4}_\\d{4}$", message = " định dạng quy định  HK1_2025_2026)")
     private String semester;
+    private Boolean isUnlimited = false;
+
 }
