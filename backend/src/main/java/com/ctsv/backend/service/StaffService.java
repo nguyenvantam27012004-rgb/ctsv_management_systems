@@ -3,6 +3,7 @@ package com.ctsv.backend.service;
 import com.ctsv.backend.dto.request.StaffCreateRequest;
 import com.ctsv.backend.dto.request.StudentCreateRequest;
 import com.ctsv.backend.dto.response.ProfileResponse;
+import com.ctsv.backend.dto.response.StaffActivityResponse;
 import com.ctsv.backend.dto.response.StaffRegistrationResponse;
 import com.ctsv.backend.entity.*;
 import com.ctsv.backend.repository.RoleRepository;
@@ -24,6 +25,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -104,6 +106,16 @@ public class StaffService {
     public Page<Staff> getAllStaff(int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         return staffRepository.findAllActiveStaff(pageable);
+    }
+    @Transactional
+    public List<StaffActivityResponse> getAllStaffs() {
+        return staffRepository.findAllWithUser().stream()
+                .map(s -> StaffActivityResponse.builder()
+                        .id(s.getId())
+                        .fullName(s.getUser() != null ? s.getUser().getFullName() : "Không tên")
+                        .staffCode(s.getStaffCode())
+                        .build())
+                .collect(Collectors.toList());
     }
 
 }

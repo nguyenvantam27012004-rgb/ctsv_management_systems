@@ -3,6 +3,7 @@ package com.ctsv.backend.dto.response;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 public class ActivityResponse {
@@ -22,6 +23,6 @@ public class ActivityResponse {
     private String checkinToken;
     private String semester;
     private Boolean isUnlimited;
-    private Long assignedStaffId;
-    private String assignedStaffName;
+    private List<String> assignedStaffNames;
+    private List<Long> assignedStaffIds;
 }

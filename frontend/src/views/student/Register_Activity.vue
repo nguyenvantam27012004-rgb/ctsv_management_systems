@@ -110,12 +110,12 @@ onMounted(() => loadActivities());
                     </div>
                     <div class="flex items-center">
                         <span v-if="item.isUnlimited" class="text-xs font-bold text-purple-600 bg-purple-100 px-2 py-1 rounded-full border border-purple-300">
-                            <i class="pi pi-qrcode mr-1"></i> Quét mã tại sự kiện để nhận điểm
+                            <i class="pi pi-qrcode mr-1"></i> Quét mã ngay tại sự kiện không cần đăng kí 
                         </span>
                         <template v-else>
                             <Button v-if="canRegister(item)" label="Đăng ký" icon="pi pi-check" @click="handleRegister(item.id)" />
                             <span v-else class="text-xs font-bold text-red-400 italic">
-                                {{ new Date() > new Date(item.registrationDeadline) ? 'Đã quá hạn đăng ký' : 'Sự kiện đã bắt đầu/kết thúc' }}[cite: 13]
+                                {{ new Date() > new Date(item.registrationDeadline) ? 'Đã quá hạn đăng ký' : 'Sự kiện đã bắt đầu/kết thúc' }}
                             </span>
                         </template>
                     </div>

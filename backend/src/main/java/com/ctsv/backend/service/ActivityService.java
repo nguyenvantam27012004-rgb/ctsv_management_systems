@@ -18,8 +18,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -59,11 +61,16 @@ public class ActivityService {
         }
         response.setStatus(calculatedStatus);
         response.setCurrentParticipants(activityRegistrationRepository.countStudentsByActivityId(activity.getId()));
-        if (activity.getAssignedStaff() != null) {
-            response.setAssignedStaffId(activity.getAssignedStaff().getId());
-            if (activity.getAssignedStaff().getUser() != null) {
-                response.setAssignedStaffName(activity.getAssignedStaff().getUser().getFullName());
-            }
+        if (activity.getAssignedStaffs() != null && !activity.getAssignedStaffs().isEmpty()) {
+            response.setAssignedStaffIds(activity.getAssignedStaffs().stream()
+                    .map(Staff::getId)
+                    .collect(Collectors.toList()));
+            response.setAssignedStaffNames(activity.getAssignedStaffs().stream()
+                    .map(s -> s.getUser() != null ? s.getUser().getFullName() : "Không tên")
+                    .collect(Collectors.toList()));
+        } else {
+            response.setAssignedStaffIds(new ArrayList<>());
+            response.setAssignedStaffNames(new ArrayList<>());
         }
         return response;
     }
@@ -79,12 +86,11 @@ public class ActivityService {
         activity.setMaxParticipants(request.getMaxParticipants());
         activity.setSemester(request.getSemester());
         activity.setIsUnlimited(request.getIsUnlimited() != null ? request.getIsUnlimited() : false);
-        if (request.getAssignedStaffId() != null) {
-            Staff staff = staffRepository.findById(request.getAssignedStaffId())
-                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin Staff được chỉ định"));
-            activity.setAssignedStaff(staff);
+        if (request.getAssignedStaffIds() != null && !request.getAssignedStaffIds().isEmpty()) {
+            List<Staff> staffs = staffRepository.findAllById(request.getAssignedStaffIds());
+            activity.setAssignedStaffs(staffs);
         } else {
-            activity.setAssignedStaff(null);
+            activity.setAssignedStaffs(new ArrayList<>());
         }
     }
 
@@ -140,12 +146,12 @@ public class ActivityService {
         activity.setStatus(Activity.ActivityStatus.UPCOMING);
         activity.setCheckinToken(UUID.randomUUID().toString());
         activity.setSemester(request.getSemester());
-        if (request.getAssignedStaffId() != null) {
-            Staff staff = staffRepository.findById(request.getAssignedStaffId())
-                    .orElseThrow(() -> new IllegalArgumentException("Staff được chỉ định không tồn tại"));
-            activity.setAssignedStaff(staff);
+        if (request.getAssignedStaffIds() != null && !request.getAssignedStaffIds().isEmpty()) {
+            List<Staff> staffs = staffRepository.findAllById(request.getAssignedStaffIds());
+            activity.setAssignedStaffs(staffs);
+        } else {
+            activity.setAssignedStaffs(new ArrayList<>());
         }
-
         Activity savedActivity = activityRepository.save(activity);
         return mapToActivityResponse(savedActivity);
     }
@@ -175,6 +181,7 @@ public class ActivityService {
             activity.setStatus(Activity.ActivityStatus.CANCELLED);
             activityRepository.save(activity);
         } else {
+            activity.getAssignedStaffs().clear();
             activityRepository.delete(activity);
         }
     }
@@ -264,7 +271,9 @@ public class ActivityService {
     public void checkinStudentByInputCode(Long activityId, Long currentStaffId, String studentCode) {
         Activity activity = activityRepository.findById(activityId)
                 .orElseThrow(() -> new IllegalArgumentException("Sự kiện không tồn tại"));
-        if (activity.getAssignedStaff() == null || !activity.getAssignedStaff().getId().equals(currentStaffId)) {
+        boolean isAssigned = activity.getAssignedStaffs().stream()
+                .anyMatch(staff -> staff.getId().equals(currentStaffId));
+        if (!isAssigned) {
             throw new IllegalArgumentException("Bạn không được phân công phụ trách điểm danh cho sự kiện này!");
         }
         ActivityRegistration registration = activityRegistrationRepository
@@ -296,11 +305,15 @@ public class ActivityService {
                 .orElseThrow(() -> new IllegalArgumentException("Sự kiện không tồn tại"));
         Staff staff = staffRepository.findById(staffId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Staff mục tiêu"));
-        activity.setAssignedStaff(staff);
-        activityRepository.save(activity);
+        if (!activity.getAssignedStaffs().contains(staff)) {
+            activity.getAssignedStaffs().add(staff);
+            activityRepository.save(activity);
+        }
     }
     @Transactional
-    public List<ActivityResponse> getAssignedActivitiesForStaff(Long staffId) {
-        return activityRepository.findByAssignedStaff_Id(staffId).stream().map(this::mapToActivityResponse).toList();
+    public Page<ActivityResponse> getAssignedActivitiesForStaff(Long staffId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        return activityRepository.findByAssignedStaffs_Id(staffId, pageable)
+                .map(this::mapToActivityResponse);
     }
 }

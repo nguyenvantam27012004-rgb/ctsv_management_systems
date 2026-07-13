@@ -1,7 +1,7 @@
 <script setup>
 import { useToast } from 'primevue/usetoast';
 import { onMounted, onUnmounted, ref } from 'vue';
-
+import MultiSelect from 'primevue/multiselect';
 const activities = ref([]);
 const layout = ref('list');
 const options = ref(['list', 'grid']);
@@ -19,6 +19,7 @@ const registeredStudents = ref([]);
 const currentActivityId = ref(null);
 const currentType = ref('STUDENT');
 const modalHeader = ref('');
+const totalRegistrationRecords = ref(0);
 const newActivity = ref({
     title: '',
     bannerImage: '',
@@ -30,7 +31,7 @@ const newActivity = ref({
     registrationDeadline: null,
     maxParticipants: 300,
     isUnlimited: false,
-    assignedStaffId: null
+    assignedStaffIds: []
 });
 const openCreateModal = () => {
     isEditing.value = false;
@@ -46,9 +47,17 @@ const openCreateModal = () => {
         registrationDeadline: null,
         maxParticipants: 300,
         semester: null,
-        isUnlimited: false
+        isUnlimited: false,
+        assignedStaffIds: []
     };
     displayModal.value = true;
+};
+const toLocalISOString = (date) => {
+    if (!date) return null;
+    const targetDate = new Date(date);
+    const tzOffset = targetDate.getTimezoneOffset() * 60000; 
+    const localISOTime = new Date(targetDate.getTime() - tzOffset).toISOString().slice(0, -1);
+    return localISOTime; 
 };
 const staffList = ref([]);
 const loadStaffList = async () => {
@@ -58,9 +67,11 @@ const loadStaffList = async () => {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await response.json();
+        console.log("Dữ liệu từ Backend:", data);
         staffList.value = data.map(s => ({
             id: s.id,
-            fullName: s.user ? s.user.fullName : 'Không tên'
+            fullName: s.fullName || (s.user ? s.user.fullName : 'Không tên'),
+            staffCode: s.staffCode || ''
         }));
     } catch (e) {
         console.error("Lỗi tải danh sách Staff:", e);
@@ -108,8 +119,7 @@ const getStatusBadge = (status) => {
 const openRegistrationsModal = async (activityId, type, page = 0, size = 10) => {
     loading.value = true;
     currentActivityId.value = activityId;
-    currentType.value = type;
-    const url = type === 'STUDENT' ? `http://localhost:8080/admin/activities/${activityId}/registrations/students` : `http://localhost:8080/admin/activities/${activityId}/registrations/staffs`;
+    const url = `http://localhost:8080/admin/activities/${activityId}/registrations/students`;
 
     try {
         const token = localStorage.getItem('token');
@@ -120,7 +130,7 @@ const openRegistrationsModal = async (activityId, type, page = 0, size = 10) => 
             const data = await response.json();
             registeredStudents.value = data.content;
             totalRegistrationRecords.value = data.totalElements;
-            modalHeader.value = type === 'STUDENT' ? 'Danh sách Sinh viên' : 'Danh sách Staff';
+            modalHeader.value ='Danh sách Sinh viên đã đăng kí';
             displayListModal.value = true;
         }
     } catch (e) {
@@ -165,11 +175,10 @@ const handleSave = async () => {
     try {
         const payload = {
             ...newActivity.value,
-            assignedStaffId: newActivity.value.assignedStaffId,
             pointReward: parseFloat(newActivity.value.pointReward),
-            startTime: newActivity.value.startTime ? new Date(newActivity.value.startTime).toISOString() : null,
-            endTime: newActivity.value.endTime ? new Date(newActivity.value.endTime).toISOString() : null,
-            registrationDeadline: newActivity.value.registrationDeadline ? new Date(newActivity.value.registrationDeadline).toISOString() : null,
+            startTime: toLocalISOString(newActivity.value.startTime),
+            endTime: toLocalISOString(newActivity.value.endTime),
+            registrationDeadline: toLocalISOString(newActivity.value.registrationDeadline),
             semester: selectedSemester.value ? `${selectedSemester.value}_${selectedYear.value}` : null
         };
         if (!validateForm()) return;
@@ -247,7 +256,8 @@ const openEditModal = (activity) => {
         startTime: activity.startTime ? new Date(activity.startTime) : null,
         endTime: activity.endTime ? new Date(activity.endTime) : null,
         registrationDeadline: activity.registrationDeadline ? new Date(activity.registrationDeadline) : null,
-        semester: activity.semester || null // <--- Thêm trường này
+        semester: activity.semester || null,
+        assignedStaffIds: activity.assignedStaffIds ? activity.assignedStaffIds : []
     };
     displayModal.value = true;
 };
@@ -323,7 +333,7 @@ const validateForm = () => {
                                             <span class="text-green-600 block text-xs font-bold">Sinh Viên: {{ item.isUnlimited ? 'Tự do (Vô hạn)' : (item.currentParticipants + '/' + item.maxParticipants)}}</span>
                                         </div>
                                         <div class="w-full">
-                                            <span class="text-blue-600 block text-xs font-bold">Tình Nguyện Viên: {{ item.assignedStaffName || 'Chưa gán' }}</span>
+                                            <span class="text-blue-600 block text-xs font-bold">Tình Nguyện Viên: {{ item.assignedStaffNames && item.assignedStaffNames.length > 0 ? item.assignedStaffNames.join(', ') : 'Chưa gán' }}</span>
                                         </div>
                                     </div>
 
@@ -393,7 +403,7 @@ const validateForm = () => {
                 <template #body="s">
                     <div class="text-xs font-medium">
                         <span class="text-green-600">SV: {{ s.data.isUnlimited ? 'Vô hạn' : s.data.currentParticipants + '/' + s.data.maxParticipants }}</span><br />
-                        <span class="text-blue-600">Staff: {{ s.data.assignedStaffName || 'Chưa gán' }}</span>
+                        <span class="text-blue-600">Staff: {{ s.data.assignedStaffNames && s.data.assignedStaffNames.length > 0 ? s.data.assignedStaffNames.join(', ') : 'Chưa gán' }}</span>
                     </div>
                 </template>
             </Column>
@@ -403,7 +413,6 @@ const validateForm = () => {
                         <Button icon="pi pi-pencil" outlined size="small" :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" @click="openEditModal(s.data)" />
                         <Button icon="pi pi-trash" outlined severity="danger" size="small" :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" @click="deleteActivity(s.data.id)" />
                         <Button icon="pi pi-users" severity="success" outlined @click="openRegistrationsModal(s.data.id, 'STUDENT')" title="SV" />
-                        <Button icon="pi pi-briefcase" severity="info" outlined @click="openRegistrationsModal(s.data.id, 'STAFF')" title="Staff" />
                     </div>
                 </template>
             </Column>
@@ -477,9 +486,14 @@ const validateForm = () => {
                     </div>
                     <div class="flex flex-col gap-1 w-full">
                         <label class="text-sm font-semibold">Chọn Staff phụ trách điểm danh</label>
-                        <Select v-model="newActivity.assignedStaffId" :options="staffList" 
-                                optionLabel="fullName" optionValue="id" 
-                                placeholder="Chọn nhân viên..." class="w-full" />
+                        <MultiSelect  v-model="newActivity.assignedStaffIds" :options="staffList" optionLabel="fullName"  optionValue="id" placeholder="Chọn những nhân viên phụ trách..." :maxSelectedLabels="2"selectedItemsLabel="{0} staff đã chọn"class="w-full"filter>
+                            <template #option="slotProps">
+                                <div class="flex items-center">
+                                    <span>{{ slotProps.option.fullName }}</span>
+                                    <small class="text-surface-500 ml-2">({{ slotProps.option.staffCode }})</small>
+                                </div>
+                            </template>
+                        </MultiSelect>
                     </div>
                 </div>
             </div>

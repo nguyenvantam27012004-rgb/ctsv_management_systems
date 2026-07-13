@@ -96,14 +96,14 @@ public class StaffController {
             return ResponseEntity.internalServerError().body(Map.of("status", "error", "message", "Lỗi hệ thống."));
         }
     }
-    @GetMapping("/activities/assigned")
-    public ResponseEntity<List<ActivityResponse>> getAssignedActivities() {
+    @GetMapping("/my-assigned")
+    public ResponseEntity<Page<ActivityResponse>> getMyAssignedActivities(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin người dùng"));
-        Staff staff = staffRepository.findByUser_Id(user.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Tài khoản này không phải là nhân viên!"));
-        return ResponseEntity.ok(activityService.getAssignedActivitiesForStaff(staff.getId()));
+        User user = userRepository.findByUsername(username).orElseThrow();
+        Staff staff = staffRepository.findByUser_Id(user.getId()).orElseThrow();
+        return ResponseEntity.ok(activityService.getAssignedActivitiesForStaff(staff.getId(), page, size));
     }
 
 }

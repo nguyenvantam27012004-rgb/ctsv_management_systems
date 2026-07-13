@@ -9,7 +9,7 @@ const model = ref([
             {
                 label: 'News',
                 icon: 'pi pi-fw pi-bell',
-                to: '/staff/news'
+                to: '/staff/news_staff'
             }
         ]
     },

@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "activities")
@@ -69,9 +71,13 @@ public class Activity {
     @Column(name ="is_unlimited")
     private Boolean isUnlimited = false;
 
-    @ManyToOne
-    @JoinColumn(name = "staff_id")
-    private Staff assignedStaff;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "activity_staffs",
+            joinColumns = @JoinColumn(name = "activity_id"),
+            inverseJoinColumns = @JoinColumn(name = "staff_id")
+    )
+    private List<Staff> assignedStaffs = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {
