@@ -9,6 +9,7 @@ import com.ctsv.backend.repository.StudentRepository;
 import com.ctsv.backend.service.QRCodeService;
 import com.ctsv.backend.service.NotificationService;
 import com.ctsv.backend.service.StudentService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -64,8 +65,8 @@ public class StudentController {
             return ResponseEntity.internalServerError().build();
         }
     }
-    @PutMapping()
-    public ResponseEntity<?> updateMyProfile(@RequestBody StudentUpdateProfileRequest request) {
+    @PutMapping("/profile")
+    public ResponseEntity<?> updateMyProfile(@Valid @RequestBody StudentUpdateProfileRequest request) {
         try {
             studentService.updateOwnProfile(request);
             Map<String, Object> successMap = new HashMap<>();

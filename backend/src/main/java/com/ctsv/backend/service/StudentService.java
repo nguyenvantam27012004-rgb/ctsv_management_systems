@@ -127,12 +127,12 @@ public class StudentService {
         studentGroupHistoryRepository.save(groupHistory);
     }
     @Transactional
-    public void importStudentFromExcel(MultipartFile file){
-        DataFormatter formatter=new DataFormatter();
-        try( InputStream is=file.getInputStream() ){
-            Workbook workbook=new XSSFWorkbook(is);
-            Sheet sheet=workbook.getSheetAt(0);
-            Iterator<Row> rows= sheet.iterator();
+    public void importStudentFromExcel(MultipartFile file) {
+        DataFormatter formatter = new DataFormatter();
+        try (InputStream is = file.getInputStream()) {
+            Workbook workbook = new XSSFWorkbook(is);
+            Sheet sheet = workbook.getSheetAt(0);
+            Iterator<Row> rows = sheet.iterator();
 
             if (rows.hasNext()) rows.next();
 
@@ -144,6 +144,37 @@ public class StudentService {
                     throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Mã sinh viên không được để trống!");
                 }
 
+                String fullName = formatter.formatCellValue(row.getCell(2)).trim();
+                org.apache.poi.ss.usermodel.Cell dateCell = row.getCell(3);
+                LocalDate parsedBirthDate = null;
+                if (dateCell != null && dateCell.getCellType() == org.apache.poi.ss.usermodel.CellType.NUMERIC && org.apache.poi.ss.usermodel.DateUtil.isCellDateFormatted(dateCell)) {
+                    parsedBirthDate = dateCell.getDateCellValue().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+                } else if (dateCell != null && !formatter.formatCellValue(dateCell).trim().isEmpty()) {
+                    String dateStr = formatter.formatCellValue(dateCell).trim();
+                    for (String f : new String[]{"dd/MM/yyyy", "MM/dd/yyyy", "d/M/yyyy", "M/d/yyyy", "yyyy-MM-dd"}) {
+                        try {
+                            parsedBirthDate = LocalDate.parse(dateStr, DateTimeFormatter.ofPattern(f));
+                            break;
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+
+                String classCode = formatter.formatCellValue(row.getCell(4)).trim();
+                SchoolClass sc = null;
+                if (!classCode.isEmpty()) {
+                    sc = classRepository.findByClassCode(classCode)
+                            .orElseThrow(() -> new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Không tìm thấy lớp " + classCode));
+                }
+
+                String nienKhoaStr = formatter.formatCellValue(row.getCell(5)).trim();
+                AcademicYear academicYear = null;
+                if (!nienKhoaStr.isEmpty()) {
+                    int startYear = Integer.parseInt(nienKhoaStr.split("-")[0].trim());
+                    academicYear = academicYearRepository.findByStartYear(startYear)
+                            .orElseThrow(() -> new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Không tìm thấy niên khóa bắt đầu từ năm " + startYear));
+                }
+
                 String nhomStr = formatter.formatCellValue(row.getCell(6)).trim();
                 Integer groupVal = nhomStr.isEmpty() ? null : Integer.parseInt(nhomStr);
 
@@ -153,6 +184,16 @@ public class StudentService {
 
                 if (existingStudent.isPresent()) {
                     Student student = existingStudent.get();
+                    User user = student.getUser();
+
+                    if (!fullName.isEmpty()) user.setFullName(fullName);
+                    if (parsedBirthDate != null) user.setBirthDate(parsedBirthDate);
+                    userRepository.save(user);
+
+                    if (sc != null) student.setClassId(sc);
+                    if (academicYear != null) student.setAcademicYear(academicYear);
+                    studentRepository.save(student);
+
                     StudentGroupHistory history = studentGroupHistoryRepository
                             .findByStudentIdAndSchoolYear(student.getId(), currentSchoolYear)
                             .orElse(new StudentGroupHistory());
@@ -163,44 +204,20 @@ public class StudentService {
                     history.setSchoolYear(currentSchoolYear);
                     history.setGroup(groupVal);
                     studentGroupHistoryRepository.save(history);
-                }
-                else {
+
+                } else {
+                    if (parsedBirthDate == null)
+                        throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Sai định dạng hoặc để trống ngày sinh!");
+                    if (sc == null)
+                        throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Cột lớp không được để trống!");
+                    if (academicYear == null)
+                        throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Cột niên khóa không được để trống!");
+
                     StudentCreateRequest req = new StudentCreateRequest();
                     req.setStudentCode(mssv);
-
-                    String fullName = formatter.formatCellValue(row.getCell(2)).trim();
                     req.setFullName(fullName);
-
-
-                    org.apache.poi.ss.usermodel.Cell dateCell = row.getCell(3);
-                    LocalDate parsedBirthDate = null;
-
-                    if (dateCell != null && dateCell.getCellType() == org.apache.poi.ss.usermodel.CellType.NUMERIC && org.apache.poi.ss.usermodel.DateUtil.isCellDateFormatted(dateCell)) {
-                        parsedBirthDate = dateCell.getDateCellValue().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
-                    } else if (dateCell != null && !formatter.formatCellValue(dateCell).trim().isEmpty()) {
-                        String dateStr = formatter.formatCellValue(dateCell).trim();
-                        for (String f : new String[]{"dd/MM/yyyy", "MM/dd/yyyy", "d/M/yyyy", "M/d/yyyy", "yyyy-MM-dd"}) {
-                            try { parsedBirthDate = LocalDate.parse(dateStr, DateTimeFormatter.ofPattern(f)); break; } catch (Exception ignored) {}
-                        }
-                    }
-
-                    if (parsedBirthDate == null) {
-                        throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Sai định dạng hoặc để trống ngày sinh!");
-                    }
                     req.setBirthDate(parsedBirthDate);
-
-                    String classCode = formatter.formatCellValue(row.getCell(4)).trim();
-                    SchoolClass sc = classRepository.findByClassCode(classCode)
-                            .orElseThrow(() -> new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Không tìm thấy lớp " + classCode));
                     req.setClassId(sc.getId());
-
-                    String nienKhoaStr = formatter.formatCellValue(row.getCell(5)).trim();
-                    if (nienKhoaStr.isEmpty()) {
-                        throw new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Cột niên khóa không được để trống!");
-                    }
-                    int startYear = Integer.parseInt(nienKhoaStr.split("-")[0].trim());
-                    AcademicYear academicYear = academicYearRepository.findByStartYear(startYear)
-                            .orElseThrow(() -> new IllegalArgumentException("Lỗi ở dòng " + (row.getRowNum() + 1) + ": Không tìm thấy niên khóa bắt đầu từ năm " + startYear));
                     req.setAcademicYearId(academicYear.getId());
                     req.setSchoolYear(currentSchoolYear);
                     req.setGroup(groupVal);
@@ -208,14 +225,14 @@ public class StudentService {
                     createStudent(req);
                 }
             }
-
-        }
-        catch (IllegalArgumentException e) {
-            throw e;}
-        catch (IOException e){
-            throw new IllegalArgumentException("Lỗi đọc file "+e.getMessage());
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Lỗi đọc file Excel: " + e.getMessage());
         }
     }
+
+
 
     private Authentication checkAuthentication() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -264,6 +281,9 @@ public class StudentService {
         history.setStudent(student);
         history.setSchoolYear(targetYear);
 
+        if (request.getGroup() != null) {
+            history.setGroup(request.getGroup());
+        }
         userRepository.save(user);
         studentRepository.save(student);
         studentGroupHistoryRepository.save(history);
@@ -272,6 +292,15 @@ public class StudentService {
     private ProfileResponse convertToProfileResponse(Student student){
         User user=student.getUser();
         String classCode = (student.getClassId() != null) ? student.getClassId().getClassCode() : null;
+        int currentYear = LocalDate.now().getYear();
+        StudentGroupHistory history = studentGroupHistoryRepository
+                .findByStudentIdAndSchoolYear(student.getId(), currentYear)
+                .orElse(null);
+
+        Integer group = (history != null) ? history.getGroup() : null;
+        String academicStatus = (history != null && history.getAcademicStatus() != null)
+                ? history.getAcademicStatus().name()
+                : null;
         return new ProfileResponse(
                 student.getId(),
                 student.getStudentCode(),
@@ -283,7 +312,9 @@ public class StudentService {
                 user.getGender() !=null ? user.getGender().name() :null,
                 user.getBirthDate(),
                 user.getId(),
-                user.getStatus().name()
+                user.getStatus().name(),
+                group,
+                academicStatus
         );
     }
     @Transactional

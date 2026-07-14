@@ -23,4 +23,5 @@ public class StudentUpdateRequest {
 
     private Integer schoolYear;
     private Integer group;
+
 }

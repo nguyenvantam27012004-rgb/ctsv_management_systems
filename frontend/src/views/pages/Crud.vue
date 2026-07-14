@@ -8,8 +8,10 @@ onMounted(() => {
     fetchClasses();
     fetchAcademicYears();
 });
+
 const classList = ref([]);
 const academicYears = ref([]);
+const groupOptions = ref([1, 2, 3]);
 const fetchAcademicYears = async () => {
     const token = localStorage.getItem('token');
     const response = await fetch('http://localhost:8080/admin/academicyears/latest-10', {
@@ -17,6 +19,7 @@ const fetchAcademicYears = async () => {
     });
     academicYears.value = await response.json();
 };
+
 const onClassChange = () => {
     const selectedClass = classList.value.find((c) => c.id === Student.value.classId);
     if (selectedClass && selectedClass.classCode) {
@@ -24,7 +27,6 @@ const onClassChange = () => {
 
         if (match) {
             const startYear = 2000 + parseInt(match[0]);
-
             const foundYear = academicYears.value.find((y) => y.startYear === startYear);
 
             if (foundYear) {
@@ -33,6 +35,7 @@ const onClassChange = () => {
         }
     }
 };
+
 const fetchClasses = async () => {
     const token = localStorage.getItem('token');
     try {
@@ -68,6 +71,7 @@ const filters = ref({
     global: { value: null, matchMode: FilterMatchMode.CONTAINS }
 });
 const submitted = ref(false);
+
 const getStatusLabel = (status) => {
     switch (status) {
         case 'Đang học':
@@ -83,16 +87,19 @@ const getStatusLabel = (status) => {
             return 'warn';
     }
 };
+
 const onPage = (event) => {
     lazyParams.value = event;
     fetchStudentsFromBackend();
 };
+
 const academicStatuses = ref([
     { label: 'Đang học', value: 'STUDYING' },
     { label: 'Đã tốt nghiệp', value: 'GRADUATED' },
     { label: 'Bị đình chỉ', value: 'SUSPENDED' },
     { label: 'Đã thôi học', value: 'DROPPED_OUT' }
 ]);
+
 const fetchStudentsFromBackend = async () => {
     const token = localStorage.getItem('token');
 
@@ -134,7 +141,6 @@ const fetchStudentsFromBackend = async () => {
             }));
             totalRecords.value = data.totalElements || studentList.length;
         } else if (response.status === 400) {
-            // Bắt lỗi Backend trả về khi "Không tìm thấy dữ liệu"
             students.value = [];
             totalRecords.value = 0;
             toast.add({ severity: 'info', summary: 'Thông báo', detail: 'Không tìm thấy sinh viên nào khớp với từ khóa.', life: 3000 });
@@ -150,6 +156,7 @@ const fetchStudentsFromBackend = async () => {
         loading.value = false;
     }
 };
+
 const lockStudentAccount = async (studentData) => {
     const token = localStorage.getItem('token');
     if (!studentData.userId) {
@@ -178,6 +185,7 @@ const lockStudentAccount = async (studentData) => {
         toast.add({ severity: 'error', summary: 'Lỗi hệ thống', detail: 'Không thể kết nối đến máy chủ để thực hiện khóa tài khoản.', life: 3000 });
     }
 };
+
 const unlockStudentAccount = async (studentData) => {
     const token = localStorage.getItem('token');
 
@@ -232,8 +240,10 @@ function hideDialog() {
 
 async function saveStudent() {
     submitted.value = true;
+    const isUpdate = !!Student.value.id;
 
-    if (!Student.value.studentCode || !Student.value.fullname || !Student.value.classId) {
+    // Validate bắt buộc
+    if ((!isUpdate && !Student.value.studentCode) || !Student.value.fullname || !Student.value.classId) {
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Vui lòng điền đầy đủ thông tin bắt buộc.', life: 3000 });
         return;
     }
@@ -241,6 +251,25 @@ async function saveStudent() {
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Vui lòng chọn lớp để tự động xác định niên khóa!', life: 3000 });
         return;
     }
+
+    // Validate Regex cho Thêm mới
+    if (!isUpdate) {
+        const studentCodeRegex = /^(DH|CD|LT)\d{8}$/;
+        if (!studentCodeRegex.test(Student.value.studentCode)) {
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mã số sinh viên phải có dạng DH/CD/LT + 8 chữ số', life: 3000 });
+            return;
+        }
+    }
+
+    // Validate Regex Phone
+    if (Student.value.phone && Student.value.phone.trim() !== '') {
+        const phoneRegex = /^0[0-9]{9}$/;
+        if (!phoneRegex.test(Student.value.phone)) {
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Số điện thoại bắt đầu bằng 0 và gồm 10 số', life: 3000 });
+            return;
+        }
+    }
+
     const token = localStorage.getItem('token');
 
     let formattedDate = null;
@@ -248,24 +277,29 @@ async function saveStudent() {
         const d = new Date(Student.value.birthDate);
         formattedDate = d.toLocaleDateString('en-CA');
     }
+
+    // Cấu trúc Payload chuẩn theo yêu cầu của Backend
     const studentPayload = {
-        studentCode: Student.value.studentCode,
         fullName: Student.value.fullname,
         email: Student.value.email && Student.value.email.trim() !== '' ? Student.value.email : null,
         phone: Student.value.phone,
         classId: Student.value.classId,
-        academicYearId: Student.value.academicYearId, // <-- Bổ sung dòng này
+        academicYearId: Student.value.academicYearId,
         birthDate: formattedDate,
         gender: Student.value.gender,
-        academicStatus: Student.value.academicStatus
+        schoolYear: new Date().getFullYear(),
+        group: Student.value.group ? Number(Student.value.group) : null
     };
 
+    // Chỉ đính kèm studentCode nếu là phương thức POST (Thêm mới)
+    if (!isUpdate) {
+        studentPayload.studentCode = Student.value.studentCode;
+    }
+
     try {
-        const isUpdate = !!Student.value.id;
         const url = isUpdate ? `http://localhost:8080/admin/students/${Student.value.id}` : 'http://localhost:8080/admin/students';
         const method = isUpdate ? 'PUT' : 'POST';
 
-        //goi api
         const response = await fetch(url, {
             method: method,
             headers: {
@@ -274,41 +308,23 @@ async function saveStudent() {
             },
             body: JSON.stringify(studentPayload)
         });
-        if (response.ok) {
-            toast.add({ severity: 'success', summary: 'Thành công', detail: isUpdate ? 'Cập nhật thông tin sinh viên thành công!' : 'Thêm mới sinh viên thành công!', life: 3000 });
 
-            if (!isUpdate) {
-                let displayClassCode = '';
-                if (classList.value) {
-                    const foundClass = classList.value.find((c) => c.id === Student.value.classId);
-                    if (foundClass) {
-                        displayClassCode = foundClass.classCode;
-                    }
-                }
-                const newFeStudent = {
-                    studentCode: Student.value.studentCode,
-                    fullname: Student.value.fullname,
-                    phone: Student.value.phone,
-                    classCode: displayClassCode,
-                    birthDate: formattedDate,
-                    academicStatus: Student.value.academicStatus,
-                    academicStatusText: Student.value.academicStatus === 'STUDYING' ? 'Đang học' : Student.value.academicStatus === 'GRADUATED' ? 'Tốt nghiệp' : 'Khác',
-                    genderText: Student.value.gender === 'MALE' ? 'Nam' : Student.value.gender === 'FEMALE' ? 'Nữ' : 'Khác'
-                };
-                students.value = [newFeStudent, ...students.value];
-                totalRecords.value += 1;
-            } else {
-                fetchStudentsFromBackend();
-            }
+        const responseData = await response.json().catch(() => ({}));
+
+        if (response.ok) {
+            toast.add({ severity: 'success', summary: 'Thành công', detail: responseData.message || (isUpdate ? 'Cập nhật thông tin sinh viên thành công!' : 'Thêm mới sinh viên thành công!'), life: 3000 });
+
+            // Reload lại table sau khi thêm / sửa để đồng bộ 100% data
+            fetchStudentsFromBackend();
+
             studentDialog.value = false;
             Student.value = {};
+            submitted.value = false;
         } else {
-            // Đọc lỗi từ Spring Boot trả về để báo cho Admin biết (VD: "Trùng email")
-            const errorData = await response.json().catch(() => ({}));
             toast.add({
                 severity: 'error',
                 summary: 'Thất bại',
-                detail: errorData.message || 'Không thể lưu thông tin sinh viên.',
+                detail: responseData.message || 'Không thể lưu thông tin sinh viên.',
                 life: 4000
             });
         }
@@ -342,7 +358,6 @@ function editStudent(studentData) {
     }
 
     Student.value.fullname = studentData.fullName || studentData.fullname;
-
     studentDialog.value = true;
 }
 
@@ -403,7 +418,7 @@ const handleFileUpload = async (event) => {
             toast.add({
                 severity: 'success',
                 summary: 'Thành công',
-                detail: result.message,
+                detail: result.message || 'Nhập danh sách sinh viên thành công.',
                 life: 3000
             });
 
@@ -412,13 +427,12 @@ const handleFileUpload = async (event) => {
             toast.add({
                 severity: 'error',
                 summary: 'Lỗi',
-                detail: result.message,
+                detail: result.message || 'Có lỗi xảy ra khi import dữ liệu.',
                 life: 4000
             });
         }
     } catch (error) {
         console.error(error);
-
         toast.add({
             severity: 'error',
             summary: 'Lỗi',
@@ -471,7 +485,8 @@ async function deleteSelectedStudents() {
                 </template>
 
                 <template #end>
-                    <input type="file" ref="fileInput" @change="handleFileUpload" accept=".csv, .xlsx, .xls" class="hidden" />
+                    <!-- Đã giới hạn định dạng accept thành .xlsx, .xls để khớp với Backend -->
+                    <input type="file" ref="fileInput" @change="handleFileUpload" accept=".xlsx, .xls" class="hidden" />
                     <Button label="Import Excel" icon="pi pi-file-import" severity="info" class="mr-2" @click="$refs.fileInput.click()" />
                 </template>
             </Toolbar>
@@ -596,7 +611,10 @@ async function deleteSelectedStudents() {
                     <label for="dob" class="font-bold">Ngày sinh</label>
                     <DatePicker id="dob" v-model="Student.birthDate" dateFormat="dd/mm/yy" showIcon placeholder="Chọn ngày sinh" fluid />
                 </div>
-
+                <div class="flex flex-col gap-2">
+                    <label for="group" class="font-bold">Nhóm</label>
+                    <Dropdown id="group" v-model="Student.group" :options="groupOptions" placeholder="-- Chọn nhóm --" class="w-full" showClear />
+                </div>
                 <div class="flex flex-col gap-2">
                     <label class="font-bold">Giới tính</label>
                     <div class="flex items-center gap-4 mt-1">
@@ -613,12 +631,6 @@ async function deleteSelectedStudents() {
                             <label for="genderO" class="cursor-pointer">Khác</label>
                         </div>
                     </div>
-                </div>
-
-                <div class="flex flex-col gap-2 md:col-span-2" v-if="Student.id">
-                    <label class="font-bold">Trạng thái học tập <span class="text-red-500">*</span></label>
-                    <Dropdown v-model="Student.academicStatus" :options="academicStatuses" optionLabel="label" optionValue="value" placeholder="-- Cập nhật trạng thái học tập --" class="w-full" :invalid="submitted && !Student.academicStatus" />
-                    <small v-if="submitted && !Student.academicStatus" class="text-red-500">Vui lòng chọn trạng thái học tập.</small>
                 </div>
             </div>
 

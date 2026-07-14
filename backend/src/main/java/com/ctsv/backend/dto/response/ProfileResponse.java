@@ -19,4 +19,6 @@ public class ProfileResponse {
     private LocalDate birthDate;
     private Long userId;
     private String userStatus;
+    private Integer group;          // Thêm trường group
+    private String academicStatus;
 }

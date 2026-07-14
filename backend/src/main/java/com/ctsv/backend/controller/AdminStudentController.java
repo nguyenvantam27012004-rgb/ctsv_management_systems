@@ -130,7 +130,7 @@ public class AdminStudentController {
         return ResponseEntity.ok("Đã xóa thành công các sinh viên đã chọn.");
     }
     @PutMapping("/{userId}/lock")
-    public ResponseEntity<?> lockUserAccount(@PathVariable Long userId,@RequestParam String reason) {
+    public ResponseEntity<?> lockUserAccount(@PathVariable Long userId,@RequestParam(required = false) String reason) {
         String result = studentService.lockUser(userId, reason);
         if ("successResult".equals(result)) {
             return ResponseEntity.ok("Khóa tài khoản và cập nhật trạng thái thành công!");

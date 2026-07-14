@@ -1,32 +1,47 @@
 <script setup>
 import { useToast } from 'primevue/usetoast';
 import { onMounted, ref } from 'vue';
+
 const toast = useToast();
 const qrImageUrl = ref(null);
 const isEditing = ref(false);
+
+const profileData = ref({});
 
 const editForm = ref({
     fullName: '',
     phone: '',
     gender: '',
-    birthDate: ''
+    birthDate: null
 });
 
+const genders = ref([
+    { label: 'Nam', value: 'MALE' },
+    { label: 'Nữ', value: 'FEMALE' },
+    { label: 'Khác', value: 'OTHER' }
+]);
+
 const startEdit = () => {
-    editForm.value = { ...profileData.value };
+    editForm.value = {
+        fullName: profileData.value.fullname || profileData.value.fullName,
+        phone: profileData.value.phone,
+        gender: profileData.value.gender,
+        birthDate: profileData.value.birthDate ? new Date(profileData.value.birthDate) : null
+    };
     isEditing.value = true;
 };
 
 const cancelEdit = () => {
     isEditing.value = false;
 };
-const profileData = ref({});
+
 const fetchStudentProfile = async () => {
     const token = localStorage.getItem('token');
     if (!token) {
         alert('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại!');
         return;
     }
+
     try {
         const response = await fetch('http://localhost:8080/student/profile', {
             method: 'GET',
@@ -38,9 +53,9 @@ const fetchStudentProfile = async () => {
 
         if (response.status === 200) {
             const data = await response.json();
-            console.log('Dữ liệu Profile:', data);
-            data.academicStatus = data.academicStatus === 'STUDYING' ? 'Đang học' : data.academicStatus;
-            data.gender = data.gender === 'MALE' ? 'Nam' : data.gender === 'FEMALE' ? 'Nữ' : data.gender === 'OTHER' ? 'Khác' : data.gender;
+
+            data.genderText = data.gender === 'MALE' ? 'Nam' : data.gender === 'FEMALE' ? 'Nữ' : data.gender === 'OTHER' ? 'Khác' : 'Chưa cập nhật';
+
             profileData.value = data;
 
             if (data.id) {
@@ -55,6 +70,7 @@ const fetchStudentProfile = async () => {
         console.error('Lỗi trong quá trình kết nối đến máy chủ:', error);
     }
 };
+
 const fetchQRCode = async (studentId, token) => {
     try {
         const response = await fetch(`http://localhost:8080/student/${studentId}/qrcode`, {
@@ -65,9 +81,7 @@ const fetchQRCode = async (studentId, token) => {
         });
 
         if (response.ok) {
-            // Chuyển dữ liệu binary (ảnh) thành Blob
             const blob = await response.blob();
-            // Tạo một đường dẫn URL tạm thời từ Blob để gán vào thẻ <img>
             qrImageUrl.value = URL.createObjectURL(blob);
         } else {
             console.error('Không thể tải mã QR');
@@ -78,45 +92,57 @@ const fetchQRCode = async (studentId, token) => {
 };
 
 const saveProfile = async () => {
-  const token = localStorage.getItem('token');
-  console.log("Token đang gửi:", token);
+    const token = localStorage.getItem('token');
 
-  if (!token) {
-    toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Bạn chưa đăng nhập!', life: 3000 });
-    return;
-  }
-
-  try {
-    const payload = {
-        fullName: editForm.value.fullName,
-        phone: editForm.value.phone,
-        gender: editForm.value.gender,
-        birthDate: editForm.value.birthDate
-    };
-
-    const response = await fetch('http://localhost:8080/api/students', {
-      method: 'PUT',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    });
-
-    if (response.status === 403) {
-      throw new Error("Bạn không có quyền thực hiện hành động này (403 Forbidden).");
+    if (!token) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Bạn chưa đăng nhập!', life: 3000 });
+        return;
     }
 
-    if (!response.ok) throw new Error("Lỗi máy chủ: " + response.status);
+    try {
+        // Chuẩn hóa format ngày sinh về yyyy-mm-dd
+        let formattedDate = null;
+        if (editForm.value.birthDate) {
+            const d = new Date(editForm.value.birthDate);
+            formattedDate = d.toLocaleDateString('en-CA');
+        }
 
-    isEditing.value = false;
-    Object.assign(profile.value, payload);
-    toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã cập nhật', life: 3000 });
+        const payload = {
+            fullName: editForm.value.fullName,
+            phone: editForm.value.phone,
+            gender: editForm.value.gender,
+            birthDate: formattedDate
+        };
 
-  } catch (error) {
-    toast.add({ severity: 'error', summary: 'Lỗi', detail: error.message, life: 4000 });
-  }
+        const response = await fetch('http://localhost:8080/student/profile', {
+            method: 'PUT',
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        if (response.status === 403) {
+            throw new Error('Bạn không có quyền thực hiện hành động này (403 Forbidden).');
+        }
+
+        // Bắt lỗi Validation từ backend
+        if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            throw new Error(err.message || 'Lỗi máy chủ: ' + response.status);
+        }
+
+        isEditing.value = false;
+        toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã cập nhật thông tin cá nhân', life: 3000 });
+
+        // Cập nhật lại dữ liệu đang hiển thị ngay lập tức
+        fetchStudentProfile();
+    } catch (error) {
+        toast.add({ severity: 'error', summary: 'Thất bại', detail: error.message, life: 4000 });
+    }
 };
+
 onMounted(() => {
     fetchStudentProfile();
 });
@@ -138,53 +164,55 @@ onMounted(() => {
 
             <div class="md:w-3/4">
                 <div class="card flex flex-col gap-4">
-                    <div class="font-semibold text-xl text-center">Personal Information</div>
+                    <div class="font-semibold text-xl text-center">Thông tin cá nhân</div>
 
                     <div class="flex flex-col md:flex-row gap-4">
                         <div class="flex flex-wrap gap-2 w-full">
-                            <label for="studentcode">Student Code</label>
+                            <label for="studentcode">Mã Sinh Viên</label>
                             <InputText id="studentcode" :value="profileData.studentCode" type="text" disabled />
                         </div>
                         <div class="flex flex-wrap gap-2 w-full">
-                            <label for="classcode">Class Code</label>
+                            <label for="classcode">Mã Lớp</label>
                             <InputText id="classcode" :value="profileData.classCode" type="text" disabled />
                         </div>
                     </div>
 
                     <div class="flex flex-col md:flex-row gap-4">
                         <div class="flex flex-wrap gap-2 w-full">
-                            <label for="fullname">Full Name</label>
-                            <InputText id="fullname" v-model="profileData.fullname" :disabled="!isEditing" />
+                            <label for="fullname">Họ và Tên</label>
+                            <!-- Chế độ sửa -->
+                            <InputText id="fullname" v-if="isEditing" v-model="editForm.fullName" />
+                            <!-- Chế độ xem -->
+                            <InputText id="fullname" v-else :value="profileData.fullname" disabled />
                         </div>
                         <div class="flex flex-wrap gap-2 w-full">
-                            <label for="email">Email Address</label>
+                            <label for="email"> Email</label>
                             <InputText id="email" :value="profileData.email" type="text" disabled />
                         </div>
                     </div>
 
                     <div class="flex flex-col md:flex-row gap-4">
                         <div class="flex flex-wrap gap-2 w-full">
-                            <label for="phone">Phone Number</label>
-                            <InputText id="phone" v-model="profileData.phone" :disabled="!isEditing" />
+                            <label for="phone">Số Điện Thoại</label>
+                            <InputText id="phone" v-if="isEditing" v-model="editForm.phone" />
+                            <InputText id="phone" v-else :value="profileData.phone" disabled />
                         </div>
-                        <div class="flex flex-wrap gap-2 w-full">
-                            <label for="birthDate">Birth Date</label>
-                            <InputText id="birthDate" v-model="profileData.birthDate" :disabled="!isEditing" />
+                        <div class="flex flex-wrap gap-2 gap-2 w-full">
+                            <label for="birthDate">Ngày Sinh</label>
+                            <DatePicker id="birthDate" v-if="isEditing" v-model="editForm.birthDate" dateFormat="dd/mm/yy" showIcon fluid class="w-full" />
+                            <InputText id="birthDate" v-else :value="profileData.birthDate" disabled />
                         </div>
-
                     </div>
 
                     <div class="flex flex-col md:flex-row gap-4">
-                        <div class="flex flex-wrap gap-2 w-full">
-                            <label for="gender">Gender</label>
-                            <InputText id="gender" v-model="profileData.gender" :disabled="!isEditing" />
-                        </div>
-                        <div class="flex flex-wrap gap-2 w-full">
-                            <label for="academicStatus">Academic Status</label>
-                            <InputText id="academicStatus" :value="profileData.academicStatus" type="text" disabled  />
+                        <div class="flex flex-wrap gap-2 w-full md:w-1/2">
+                            <label for="gender">Giới Tính</label>
+                            <Dropdown v-if="isEditing" v-model="editForm.gender" :options="genders" optionLabel="label" optionValue="value" class="w-full" placeholder="Chọn giới tính" />
+                            <InputText id="gender" v-else :value="profileData.genderText" disabled />
                         </div>
                     </div>
                 </div>
+
                 <div class="flex justify-end gap-3 mt-5">
                     <Button v-if="!isEditing" label="Chỉnh sửa thông tin" icon="pi pi-user-edit" @click="startEdit" />
                     <template v-else>
