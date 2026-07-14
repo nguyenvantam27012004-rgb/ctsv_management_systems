@@ -4,8 +4,10 @@ import com.ctsv.backend.dto.request.StudentAccommodationRequest;
 import com.ctsv.backend.dto.response.AdminAccommodationResponse;
 import com.ctsv.backend.entity.AcademicYear;
 import com.ctsv.backend.entity.AccommodationHistory;
+import com.ctsv.backend.entity.AccommodationPeriod;
 import com.ctsv.backend.entity.Student;
 import com.ctsv.backend.repository.AccommodationHistoryRepository;
+import com.ctsv.backend.repository.AccommodationPeriodRepository;
 import com.ctsv.backend.repository.SchoolAcademicYearRepository;
 import com.ctsv.backend.repository.StudentRepository;
 import jakarta.transaction.Transactional;
@@ -15,7 +17,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.sql.Timestamp;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Service
@@ -24,7 +25,7 @@ public class AccommodationHistoryService {
     private final AccommodationHistoryRepository accommodationRepository;
     private final StudentRepository studentRepository;
     private final SchoolAcademicYearRepository schoolAcademicYearRepository;
-
+    private final AccommodationPeriodRepository accommodationPeriodRepository;
     @Transactional
     public void studentUpdate(String username, StudentAccommodationRequest request) {
         Student student = studentRepository.findByUserUsername(username)
@@ -34,10 +35,13 @@ public class AccommodationHistoryService {
         if (academicYear.getStatus() != AcademicYear.AcademicYearStatus.ACTIVE) {
             throw new RuntimeException("Cổng khai báo cư trú của niên khóa này hiện đang đóng hoặc đã kết thúc!");
         }
+        AccommodationPeriod period = accommodationPeriodRepository.findById(1L)
+                .orElseThrow(() -> new RuntimeException("Hệ thống chưa thiết lập thời hạn khai báo!"));
         LocalDateTime now = LocalDateTime.now();
-        int currentMonth = now.getMonthValue();
-        if (currentMonth < 6 || currentMonth > 10) {
-            throw new RuntimeException("Hệ thống đã khóa! Cổng khai báo nơi ở đầu năm học mới chỉ mở từ Tháng 8 đến hết Tháng 10 hàng năm.");
+        if (now.isBefore(period.getStartDate()) || now.isAfter(period.getEndDate())) {
+            java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            throw new RuntimeException("Cổng đang khóa! Cổng khai báo nơi ở chỉ mở từ ngày "
+                    + period.getStartDate().format(dtf) + " đến hết ngày " + period.getEndDate().format(dtf));
         }
         AccommodationHistory record = accommodationRepository
                 .findByStudentIdAndAcademicYearId(student.getId(), academicYear.getId())
@@ -73,5 +77,9 @@ public class AccommodationHistoryService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin sinh viên!"));
         return accommodationRepository.findByStudentIdAndAcademicYearId(student.getId(), academicYearId)
                 .orElse(null);
+    }
+    @Transactional
+    public AccommodationHistory getCurrentPeriod() {
+        return accommodationRepository.findById(1L).orElse(null);
     }
 }

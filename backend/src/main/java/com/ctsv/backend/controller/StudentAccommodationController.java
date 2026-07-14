@@ -43,4 +43,12 @@ public class StudentAccommodationController {
             return ResponseEntity.internalServerError().body(Map.of("message", e.getMessage()));
         }
     }
+    @GetMapping("/period")
+    public ResponseEntity<?> getPeriod() {
+        try {
+            return ResponseEntity.ok(accommodationService.getCurrentPeriod());
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("status", "error", "message", e.getMessage()));
+        }
+    }
 }

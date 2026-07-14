@@ -24,12 +24,36 @@ const activeYearInfo = ref({
     startYear: 2026,
     status: 'UPCOMING'
 });
+const systemPeriod = ref({
+    startDate: null,
+    endDate: null
+});
+const fetchSystemPeriod = async () => {
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('http://localhost:8080/student/accommodation/period', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+            const data = await res.json();
+            if (data.startDate && data.endDate) {
+                systemPeriod.value.startDate = new Date(data.startDate);
+                systemPeriod.value.endDate = new Date(data.endDate);
+            }
+        }
+    } catch (e) {
+        console.error("Lỗi đồng bộ lịch cấu hình từ máy chủ:", e);
+    }
+};
 const isCangDeclare = () => {
     if (!activeYearInfo.value || activeYearInfo.value.status !== 'ACTIVE') {
         return false; 
     }
-    const currentMonth = new Date().getMonth() + 1;
-    return currentMonth >= 6 && currentMonth <= 10;
+    if (!systemPeriod.value.startDate || !systemPeriod.value.endDate) {
+        return false;
+    }
+    const now = new Date();
+    return now >= systemPeriod.value.startDate && now <= systemPeriod.value.endDate;
 };
 const fetchCurrentDeclaration = async (academicYearId) => {
     if (!academicYearId) return;
@@ -178,11 +202,14 @@ onMounted(() => {
                 <b>Quy định khai báo:</b> 
                 <template v-if="activeYearInfo && activeYearInfo.id">
                     <template v-if="activeYearInfo.status === 'ACTIVE'">
-                        <span v-if="new Date().getMonth() + 1 >= 6 && new Date().getMonth() + 1 <= 10" class="text-green-700 font-bold">
-                            Hệ thống đang trong đợt thu thập dữ liệu Đầu năm học mới. Sinh viên khóa {{ activeYearInfo.name }} bắt buộc phải kiểm tra và hoàn thành khai báo nơi ở hiện tại trước ngày 31/10.
+                        <span v-if="isCangDeclare()" class="text-green-700 font-bold">
+                            Hệ thống đang trong đợt thu thập dữ liệu Đầu năm học mới. Sinh viên khóa {{ activeYearInfo.name }} bắt buộc phải kiểm tra và hoàn thành khai báo nơi ở hiện tại trước thời hạn quy định.
+                        </span>
+                        <span v-else-if="systemPeriod.startDate && systemPeriod.endDate" class="text-red-600 font-bold">
+                            Cổng khai báo hiện đang khóa. Hệ thống đang ở chế độ Chỉ xem. (Thời hạn quy định: từ {{ systemPeriod.startDate.toLocaleString('vi-VN') }} đến {{ systemPeriod.endDate.toLocaleString('vi-VN') }}).
                         </span>
                         <span v-else class="text-red-600 font-bold">
-                            Cổng khai báo Đầu năm học đã khóa (Chỉ mở từ Tháng 8 đến Tháng 10). Hiện tại hệ thống đang ở chế độ Chỉ xem.
+                            Cổng khai báo hiện đang đóng do Nhà trường chưa thiết lập thời hạn cụ thể cho niên khóa này. Hệ thống đang ở chế độ Chỉ xem.
                         </span>
                     </template>
                     <template v-else>
@@ -250,11 +277,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.font-times {
-    font-family: "Times New Roman", Times, serif !important;
-}
-.font-times :deep(input), 
+.font-times,
+.font-times :deep(input),
+.font-times :deep(button),
+.font-times :deep(select),
+.font-times :deep(.p-inputtext),
+.font-times :deep(.p-button-label),
 .font-times select,
+.font-times option,
 .font-times label {
     font-family: "Times New Roman", Times, serif !important;
 }

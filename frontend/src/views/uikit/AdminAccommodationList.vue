@@ -8,10 +8,60 @@ const totalRecords = ref(0);
 const rowsPerPage = ref(10);
 const currentPage = ref(0);
 const toast = useToast();
-
+const saveLoading = ref(false);
 const facultiesList = ref([]);
 const classesList = ref([]);
 const academicYearsList = ref([]);
+const periodData = ref({
+    startDate: null,
+    endDate: null
+});
+
+const handleUpdatePeriod = async () => {
+    if (!periodData.value.startDate || !periodData.value.endDate) {
+        toast.add({ severity: 'warn', summary: 'Thiếu dữ liệu', detail: 'Vui lòng chọn đầy đủ ngày mở và đóng cổng!' });
+        return;
+    }
+    if (periodData.value.startDate >= periodData.value.endDate) {
+        toast.add({ severity: 'warn', summary: 'Sai logic', detail: 'Ngày kết thúc phải lớn hơn ngày bắt đầu!' });
+        return;
+    }
+    saveLoading.value = true;
+    try {
+        const token = localStorage.getItem('token');
+        const formatLocalDate = (date) => {
+            const pad = (num) => (num < 10 ? '0' : '') + num;
+            return date.getFullYear() +
+                '-' + pad(date.getMonth() + 1) +
+                '-' + pad(date.getDate()) +
+                ' ' + pad(date.getHours()) +
+                ':' + pad(date.getMinutes()) +
+                ':' + pad(date.getSeconds());
+        };
+        const payload = {
+            startDate: formatLocalDate(periodData.value.startDate),
+            endDate: formatLocalDate(periodData.value.endDate)
+        };
+        const res = await fetch('http://localhost:8080/admin/accommodation/period/update', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(payload) 
+        });
+        
+        if (res.ok) {
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Áp dụng thời hạn khai báo mới toàn trường thành công!' });
+        } else {
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể cập nhật cấu hình.' });
+        }
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối hệ thống máy chủ.' });
+    } finally {
+        saveLoading.value = false;
+    }
+};
 const typeOptions = ref([
     { label: 'Tất cả loại hình', value: null },
     { label: 'Nội trú (KTX)', value: 'INTERNAL' },
@@ -140,6 +190,25 @@ onMounted(() => {
             <span class="text-xs text-surface-500 italic">Tổng số sinh viên đã khai báo: <b>{{ totalRecords }}</b></span>
         </div>
 
+        <div class="mb-4 bg-blue-50/50 p-4 rounded-lg border border-blue-200 text-left">
+            <div class="font-bold text-xs text-blue-800 uppercase mb-3 flex items-center gap-1">
+                <i class="pi pi-clock"></i> Cấu hình thời hạn mở cổng khai báo toàn hệ thống
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <div class="flex flex-col gap-1">
+                    <label class="text-xs font-semibold text-surface-700">Thời gian mở cổng tự động</label>
+                    <Calendar v-model="periodData.startDate" showTime hourFormat="24" dateFormat="dd/mm/yy" class="w-full text-xs" placeholder="Chọn ngày giờ mở cổng..." showIcon />
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="text-xs font-semibold text-surface-700">Thời gian đóng cổng tự động</label>
+                    <Calendar v-model="periodData.endDate" showTime hourFormat="24" dateFormat="dd/mm/yy" class="w-full text-xs" placeholder="Chọn ngày giờ đóng cổng..." showIcon />
+                </div>
+                <div>
+                    <Button label="Áp dụng thời hạn" icon="pi pi-save" severity="primary" size="small" class="w-full font-bold py-2" :loading="saveLoading" @click="handleUpdatePeriod" />
+                </div>
+            </div>
+        </div>
+
         <div class="grid grid-cols-12 gap-3 mb-4 bg-surface-50 p-3 rounded-lg border border-surface text-left">
             <div class="col-span-12 md:col-span-2 flex flex-col gap-1">
                 <label class="text-xs font-semibold text-surface-600">Khoa / Ban</label>
@@ -233,6 +302,22 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.font-times,
+.font-times :deep(i),
+.font-times :deep(th),
+.font-times :deep(td),
+.font-times :deep(input),
+.font-times :deep(button),
+.font-times :deep(select),
+.font-times :deep(.p-inputtext),
+.font-times :deep(.p-calendar),
+.font-times :deep(.p-button-label),
+.font-times :deep(.p-column-title),
+.font-times select,
+.font-times option,
+.font-times label {
+    font-family: "Times New Roman", Times, serif !important;
+}
 .custom-table :deep(th) {
     background-color: #f8f9fa !important;
     color: #333333 !important;
@@ -244,4 +329,5 @@ onMounted(() => {
     border: 1px solid #dee2e6 !important;
     padding: 8px !important;
 }
+
 </style>
