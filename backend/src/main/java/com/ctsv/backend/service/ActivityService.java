@@ -1,11 +1,10 @@
 package com.ctsv.backend.service;
 
 import com.ctsv.backend.dto.request.ActivityRequest;
-import com.ctsv.backend.dto.request.LeaderRequest;
 import com.ctsv.backend.dto.response.ActivityResponse;
 import com.ctsv.backend.dto.response.MyActivityResponse;
+import com.ctsv.backend.dto.response.MySupportActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
-import com.ctsv.backend.dto.response.StaffRegistrationResponse;
 import com.ctsv.backend.entity.*;
 import com.ctsv.backend.repository.*;
 import jakarta.transaction.Transactional;
@@ -14,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.PathVariable;
 
@@ -28,9 +28,9 @@ import java.util.stream.Collectors;
 public class ActivityService {
     private final ActivityRepository activityRepository;
     private final ActivityRegistrationRepository activityRegistrationRepository;
-    private final StaffRepository staffRepository;
     private final CtxhHistoryRepository ctxhHistoryRepository;
     private final StudentRepository studentRepository;
+    private final UserRepository userRepository;
     public ActivityResponse mapToActivityResponse(Activity activity) {
         ActivityResponse response = new ActivityResponse();
         response.setId(activity.getId());
@@ -61,16 +61,13 @@ public class ActivityService {
         }
         response.setStatus(calculatedStatus);
         response.setCurrentParticipants(activityRegistrationRepository.countStudentsByActivityId(activity.getId()));
-        if (activity.getAssignedStaffs() != null && !activity.getAssignedStaffs().isEmpty()) {
-            response.setAssignedStaffIds(activity.getAssignedStaffs().stream()
-                    .map(Staff::getId)
+        if (activity.getAssignedAssistants() != null) {
+            response.setAssignedAssistantIds(activity.getAssignedAssistants().stream()
+                    .map(Student::getId)
                     .collect(Collectors.toList()));
-            response.setAssignedStaffNames(activity.getAssignedStaffs().stream()
+            response.setAssignedAssistantNames(activity.getAssignedAssistants().stream()
                     .map(s -> s.getUser() != null ? s.getUser().getFullName() : "Không tên")
                     .collect(Collectors.toList()));
-        } else {
-            response.setAssignedStaffIds(new ArrayList<>());
-            response.setAssignedStaffNames(new ArrayList<>());
         }
         return response;
     }
@@ -86,11 +83,11 @@ public class ActivityService {
         activity.setMaxParticipants(request.getMaxParticipants());
         activity.setSemester(request.getSemester());
         activity.setIsUnlimited(request.getIsUnlimited() != null ? request.getIsUnlimited() : false);
-        if (request.getAssignedStaffIds() != null && !request.getAssignedStaffIds().isEmpty()) {
-            List<Staff> staffs = staffRepository.findAllById(request.getAssignedStaffIds());
-            activity.setAssignedStaffs(staffs);
+        if (request.getAssignedAssistantIds() != null && !request.getAssignedAssistantIds().isEmpty()) {
+            List<Student> assistants = studentRepository.findAllById(request.getAssignedAssistantIds());
+            activity.setAssignedAssistants(assistants);
         } else {
-            activity.setAssignedStaffs(new ArrayList<>());
+            activity.setAssignedAssistants(new ArrayList<>());
         }
     }
 
@@ -146,11 +143,11 @@ public class ActivityService {
         activity.setStatus(Activity.ActivityStatus.UPCOMING);
         activity.setCheckinToken(UUID.randomUUID().toString());
         activity.setSemester(request.getSemester());
-        if (request.getAssignedStaffIds() != null && !request.getAssignedStaffIds().isEmpty()) {
-            List<Staff> staffs = staffRepository.findAllById(request.getAssignedStaffIds());
-            activity.setAssignedStaffs(staffs);
+        if (request.getAssignedAssistantIds() != null && !request.getAssignedAssistantIds().isEmpty()) {
+            List<Student> assistants = studentRepository.findAllById(request.getAssignedAssistantIds());
+            activity.setAssignedAssistants(assistants);
         } else {
-            activity.setAssignedStaffs(new ArrayList<>());
+            activity.setAssignedAssistants(new ArrayList<>());
         }
         Activity savedActivity = activityRepository.save(activity);
         return mapToActivityResponse(savedActivity);
@@ -181,7 +178,6 @@ public class ActivityService {
             activity.setStatus(Activity.ActivityStatus.CANCELLED);
             activityRepository.save(activity);
         } else {
-            activity.getAssignedStaffs().clear();
             activityRepository.delete(activity);
         }
     }
@@ -229,8 +225,19 @@ public class ActivityService {
     }
     @Transactional
     public String checkinStudentByQR(Long activityId, String scannedQrToken) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User executor = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Không xác định được người điểm danh"));
         Activity activity = activityRepository.findById(activityId)
             .orElseThrow(() -> new IllegalArgumentException("Sự kiện không tồn tại"));
+        boolean isAdmin = executor.getRole().getRoleName().equals("ROLE_ADMIN");
+        if (!isAdmin) {
+            Student assistant = studentRepository.findByUserUsername(username)
+                    .orElseThrow(() -> new IllegalArgumentException("Bạn không có quyền điểm danh!"));
+            if (!activity.getAssignedAssistants().contains(assistant)) {
+                throw new IllegalArgumentException("Bạn không được phân công hỗ trợ sự kiện này!");
+            }
+        }
         ActivityRegistration registration = activityRegistrationRepository
                 .findByActivityIdAndStudentQrToken(activityId, scannedQrToken)
                 .orElse(null);
@@ -255,6 +262,7 @@ public class ActivityService {
                 throw new IllegalArgumentException("Trạng thái đăng ký không hợp lệ (Sinh viên có thể đã hủy tham gia).");
             }
             registration.setCheckinTime(LocalDateTime.now());
+            registration.setCheckedInByUser(executor);
             registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.ATTENDED);
             activityRegistrationRepository.save(registration);
         }
@@ -268,13 +276,18 @@ public class ActivityService {
         return registration.getStudent().getStudentCode();
     }
     @Transactional
-    public void checkinStudentByInputCode(Long activityId, Long currentStaffId, String studentCode) {
-        Activity activity = activityRepository.findById(activityId)
-                .orElseThrow(() -> new IllegalArgumentException("Sự kiện không tồn tại"));
-        boolean isAssigned = activity.getAssignedStaffs().stream()
-                .anyMatch(staff -> staff.getId().equals(currentStaffId));
-        if (!isAssigned) {
-            throw new IllegalArgumentException("Bạn không được phân công phụ trách điểm danh cho sự kiện này!");
+    public void checkinStudentByInputCode(Long activityId, String studentCode) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User executor = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng"));
+        boolean isAdmin = executor.getRole().getRoleName().equals("ROLE_ADMIN");
+        if (!isAdmin) {
+            Student currentStudent = studentRepository.findByUserUsername(username)
+                    .orElseThrow(() -> new IllegalArgumentException("Bạn không có quyền!"));
+            Activity activity = activityRepository.findById(activityId).orElseThrow();
+            if (!activity.getAssignedAssistants().contains(currentStudent)) {
+                throw new IllegalArgumentException("Bạn không được phân công hỗ trợ sự kiện này!");
+            }
         }
         ActivityRegistration registration = activityRegistrationRepository
                 .findByActivityIdAndStudentStudentCode(activityId, studentCode)
@@ -287,9 +300,7 @@ public class ActivityService {
         }
         registration.setCheckinTime(LocalDateTime.now());
         registration.setAttendanceStatus(ActivityRegistration.AttendanceStatus.ATTENDED);
-        Staff staffExecutor = new Staff();
-        staffExecutor.setId(currentStaffId);
-        registration.setCheckedInBy(staffExecutor);
+        registration.setCheckedInByUser(executor);
         activityRegistrationRepository.save(registration);
         CtxhHistory history = new CtxhHistory();
         history.setStudent(registration.getStudent());
@@ -300,20 +311,26 @@ public class ActivityService {
         ctxhHistoryRepository.save(history);
     }
     @Transactional
-    public void assignStaffToActivity(Long activityId, Long staffId) {
+    public void assignAssistantsToActivity(Long activityId, List<Long> studentIds) {
         Activity activity = activityRepository.findById(activityId)
                 .orElseThrow(() -> new IllegalArgumentException("Sự kiện không tồn tại"));
-        Staff staff = staffRepository.findById(staffId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Staff mục tiêu"));
-        if (!activity.getAssignedStaffs().contains(staff)) {
-            activity.getAssignedStaffs().add(staff);
-            activityRepository.save(activity);
+        if (studentIds != null && !studentIds.isEmpty()) {
+            List<Student> students = studentRepository.findAllById(studentIds);
+            activity.setAssignedAssistants(students);
+        } else {
+            activity.setAssignedAssistants(new ArrayList<>());
         }
+        activityRepository.save(activity);
     }
     @Transactional
-    public Page<ActivityResponse> getAssignedActivitiesForStaff(Long staffId, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        return activityRepository.findByAssignedStaffs_Id(staffId, pageable)
-                .map(this::mapToActivityResponse);
+    public Page<MySupportActivityResponse> getMySupportActivities(String username, Pageable pageable) {
+        Student student = studentRepository.findByUserUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sinh viên"));
+        Page<Activity> activities = activityRepository.findByAssignedAssistants_Id(student.getId(), pageable);
+        return activities.map(a -> new MySupportActivityResponse(
+                a.getId(),
+                a.getTitle(),
+                a.getLocation()
+        ));
     }
 }

@@ -13,7 +13,24 @@ const showQRDialog = ref(false);
 const studentCodeInput = ref('');
 const currentActivityId = ref(null);
 const cameraError = ref('');
+const supportedActivities = ref([]);
 
+const loadMySupportActivities = async () => {
+    loading.value = true;
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`http://localhost:8080/student/activities/my-support`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (response.ok) {
+            supportedActivities.value = await response.json();
+        }
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải sự kiện hỗ trợ' });
+    } finally {
+        loading.value = false;
+    }
+};
 const loadActivities = async (page = 0, size = 6) => {
     loading.value = true;
     try {

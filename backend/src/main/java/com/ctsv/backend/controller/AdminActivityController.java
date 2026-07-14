@@ -1,28 +1,21 @@
 package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.request.ActivityRequest;
-import com.ctsv.backend.dto.request.LeaderRequest;
 import com.ctsv.backend.dto.response.ActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
-import com.ctsv.backend.dto.response.StaffActivityResponse;
-import com.ctsv.backend.dto.response.StaffRegistrationResponse;
-import com.ctsv.backend.entity.Staff;
 import com.ctsv.backend.entity.User;
-import com.ctsv.backend.repository.StaffRepository;
 import com.ctsv.backend.repository.UserRepository;
 import com.ctsv.backend.service.ActivityService;
-import com.ctsv.backend.service.StaffService;
+import com.ctsv.backend.service.StudentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/admin/activities")
@@ -31,8 +24,7 @@ import java.util.stream.Collectors;
 public class AdminActivityController {
     private final ActivityService activityService;
     private final UserRepository userRepository;
-    private final StaffService staffService;
-    private final StaffRepository staffRepository;
+    private final StudentService studentService;
     private Map<String, String> createErrorBody(String message) {
         Map<String, String> errorMap = new HashMap<>();
         errorMap.put("status", "error");
@@ -84,8 +76,17 @@ public class AdminActivityController {
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(activityService.getRegistrationsByActivityId(activityId, page, size));
     }
-    @GetMapping("/staffs")
-    public ResponseEntity<List<StaffActivityResponse>> getAllStaffs() {
-        return ResponseEntity.ok(staffService.getAllStaffs());
+    @GetMapping("/students/search")
+    public ResponseEntity<List<com.ctsv.backend.dto.response.StudentSearchResponse>> searchStudents(@RequestParam String keyword) {
+        return ResponseEntity.ok(studentService.searchStudentsForAssignment(keyword));
+    }
+    @PostMapping("/{activityId}/assign-assistants")
+    public ResponseEntity<?> assignAssistants(@PathVariable Long activityId, @RequestBody List<Long> studentIds) {
+        try {
+            activityService.assignAssistantsToActivity(activityId, studentIds);
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Đã gán sinh viên hỗ trợ thành công!"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
+        }
     }
 }

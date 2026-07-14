@@ -41,9 +41,9 @@ public class ActivityRegistration {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
-    @ManyToOne
-    @JoinColumn(name = "checked_in_by")
-    private Staff checkedInBy;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "checked_in_by_user_id")
+    private User checkedInByUser;
 
     @PrePersist
     protected void onCreate() {

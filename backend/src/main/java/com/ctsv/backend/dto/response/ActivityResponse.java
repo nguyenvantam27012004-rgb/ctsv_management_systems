@@ -18,11 +18,10 @@ public class ActivityResponse {
     private LocalDateTime registrationDeadline;
     private Integer maxParticipants;
     private long currentParticipants;
-    private long  staffCount;
     private String status;
     private String checkinToken;
     private String semester;
     private Boolean isUnlimited;
-    private List<String> assignedStaffNames;
-    private List<Long> assignedStaffIds;
+    private List<String> assignedAssistantNames;
+    private List<Long> assignedAssistantIds;
 }

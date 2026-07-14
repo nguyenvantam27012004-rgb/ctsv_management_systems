@@ -1,16 +1,14 @@
 package com.ctsv.backend.dto.response;
 
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
-@Builder
-@NoArgsConstructor
 @AllArgsConstructor
-public class StaffActivityResponse {
+@NoArgsConstructor
+public class MySupportActivityResponse {
     private Long id;
-    private String fullName;
-    private String staffCode;
+    private String title;
+    private String location;
 }

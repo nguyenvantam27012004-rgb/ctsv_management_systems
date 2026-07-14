@@ -20,5 +20,5 @@ public class ActivityRequest {
     @Pattern(regexp = "^HK[1-3]_\\d{4}_\\d{4}$", message = " định dạng quy định  HK1_2025_2026)")
     private String semester;
     private Boolean isUnlimited = false;
-    private List<Long> assignedStaffIds;
+    private List<Long> assignedAssistantIds;
 }

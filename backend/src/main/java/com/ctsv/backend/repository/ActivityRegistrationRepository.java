@@ -2,7 +2,6 @@ package com.ctsv.backend.repository;
 
 import com.ctsv.backend.dto.response.MyActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
-import com.ctsv.backend.dto.response.StaffRegistrationResponse;
 import com.ctsv.backend.entity.ActivityRegistration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

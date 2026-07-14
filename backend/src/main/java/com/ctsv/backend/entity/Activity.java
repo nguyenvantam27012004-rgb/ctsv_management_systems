@@ -73,11 +73,11 @@ public class Activity {
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
-            name = "activity_staffs",
+            name = "activity_assistants",
             joinColumns = @JoinColumn(name = "activity_id"),
-            inverseJoinColumns = @JoinColumn(name = "staff_id")
+            inverseJoinColumns = @JoinColumn(name = "student_id")
     )
-    private List<Staff> assignedStaffs = new ArrayList<>();
+    private List<Student> assignedAssistants = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {

@@ -27,4 +27,5 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     boolean existsByClassId(@Param("classId") Long classId);
     Optional<Student> findByUser_Id(Long userId);
     Optional<Student> findByQrToken(String qrToken);
+    List<Student> findByStudentCodeContainingOrUser_FullNameContaining(String code, String name);
 }

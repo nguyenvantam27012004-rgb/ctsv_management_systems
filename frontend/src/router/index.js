@@ -16,23 +16,6 @@ const router = createRouter({
             component: () => import('@/views/pages/auth/Login.vue')
         },
         {
-            path: '/staff',
-            component: Staff_Layout,
-            meta: { requiresAuth: true },
-            children: [
-                {
-                    path: 'news_staff',
-                    name: 'dashboard_Staff',
-                    component: () => import('@/views/staff/Dashboard_Staff.vue')
-                },
-                {
-                    path: 'events',
-                    name: 'events',
-                    component: () => import('@/views/staff/RegistrationStaff_Activity.vue')
-                }
-            ]
-        },
-        {
             path: '/student',
             component: SV_Layout,
             meta: { requiresAuth: true },

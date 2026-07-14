@@ -5,10 +5,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
     Page<Activity> findByStatusNot(Activity.ActivityStatus status, Pageable pageable);
-    Page<Activity> findByAssignedStaffs_Id(Long staffId, Pageable pageable);
+    @Query("SELECT DISTINCT a FROM Activity a " +
+            "JOIN FETCH a.assignedAssistants s " +
+            "WHERE s.id = :studentId")
+    Page<Activity> findByAssignedAssistants_Id(@Param("studentId") Long studentId, Pageable pageable);
 }

@@ -1,7 +1,7 @@
 <script setup>
 import { useToast } from 'primevue/usetoast';
 import { onMounted, onUnmounted, ref } from 'vue';
-import MultiSelect from 'primevue/multiselect';
+import { QrcodeStream } from 'vue-qrcode-reader';
 const activities = ref([]);
 const layout = ref('list');
 const options = ref(['list', 'grid']);
@@ -20,6 +20,10 @@ const currentActivityId = ref(null);
 const currentType = ref('STUDENT');
 const modalHeader = ref('');
 const totalRegistrationRecords = ref(0);
+const showManualDialog = ref(false);
+const showQRDialog = ref(false);
+const studentCodeInput = ref('');
+const cameraError = ref('');
 const newActivity = ref({
     title: '',
     bannerImage: '',
@@ -31,7 +35,7 @@ const newActivity = ref({
     registrationDeadline: null,
     maxParticipants: 300,
     isUnlimited: false,
-    assignedStaffIds: []
+    assignedAssistantIds: []
 });
 const openCreateModal = () => {
     isEditing.value = false;
@@ -52,6 +56,75 @@ const openCreateModal = () => {
     };
     displayModal.value = true;
 };
+const openManualCheckin = (activityId) => {
+    currentActivityId.value = activityId;
+    studentCodeInput.value = '';
+    showManualDialog.value = true;
+};
+
+const openQRScanner = (activityId) => {
+    currentActivityId.value = activityId;
+    cameraError.value = '';
+    showQRDialog.value = true;
+};
+const submitManualCheckin = async () => {
+    if (!studentCodeInput.value.trim()) {
+        toast.add({ severity: 'warn', summary: 'Cảnh báo', detail: 'Vui lòng nhập Mã số sinh viên' });
+        return;
+    }
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`http://localhost:8080/api/activities/${currentActivityId.value}/checkin/manual`, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ studentCode: studentCodeInput.value.trim() })
+        });
+        const data = await response.json();
+
+        if (response.ok && data.status === 'success') {
+            toast.add({ severity: 'success', summary: 'Thành công', detail: data.message, life: 3000 });
+            showManualDialog.value = false;
+        } else {
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: data.message || 'Lỗi khi điểm danh', life: 3000 });
+        }
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Lỗi kết nối mạng', life: 3000 });
+    }
+};
+const onDetect = async (detectedCodes) => {
+    if (detectedCodes && detectedCodes.length > 0) {
+        const qrTokenStr = detectedCodes[0].rawValue;
+        showQRDialog.value = false; 
+        try {
+            const token = localStorage.getItem('token');
+            const response = await fetch(`http://localhost:8080/api/activities/${currentActivityId.value}/checkin/qr`, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ qrToken: qrTokenStr })
+            });
+            const data = await response.json();
+
+            if (response.ok && data.status === 'success') {
+                toast.add({ severity: 'success', summary: 'Thành công', detail: data.message, life: 3000 });
+            } else {
+                toast.add({ severity: 'error', summary: 'Thất bại', detail: data.message || 'QR không hợp lệ', life: 4000 });
+            }
+        } catch (e) {
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Lỗi kết nối mạng khi gửi mã QR', life: 3000 });
+        }
+    }
+};
+const onCameraError = (error) => {
+    if (error.name === 'NotAllowedError') cameraError.value = 'Bạn cần cấp quyền truy cập Camera cho trình duyệt.';
+    else if (error.name === 'NotFoundError') cameraError.value = 'Không tìm thấy Camera trên thiết thiết bị này.';
+    else cameraError.value = 'Lỗi Camera: ' + error.message;
+};
 const toLocalISOString = (date) => {
     if (!date) return null;
     const targetDate = new Date(date);
@@ -59,22 +132,22 @@ const toLocalISOString = (date) => {
     const localISOTime = new Date(targetDate.getTime() - tzOffset).toISOString().slice(0, -1);
     return localISOTime; 
 };
-const staffList = ref([]);
-const loadStaffList = async () => {
+const studentOptions = ref([]); 
+const searchStudents = async (event) => {
+    if (!event.query || event.query.length < 2) {
+        studentOptions.value = [];
+        return;
+    }
     try {
         const token = localStorage.getItem('token');
-        const response = await fetch('http://localhost:8080/admin/activities/staffs', { 
+        const response = await fetch(`http://localhost:8080/admin/activities/students/search?keyword=${event.query}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await response.json();
-        console.log("Dữ liệu từ Backend:", data);
-        staffList.value = data.map(s => ({
-            id: s.id,
-            fullName: s.fullName || (s.user ? s.user.fullName : 'Không tên'),
-            staffCode: s.staffCode || ''
-        }));
+        studentOptions.value = Array.isArray(data) ? data : [];
     } catch (e) {
-        console.error("Lỗi tải danh sách Staff:", e);
+        console.error("Lỗi tìm kiếm sinh viên:", e);
+        studentOptions.value = [];
     }
 };
 const semestersList = ref([
@@ -89,7 +162,7 @@ const selectedYear = ref(null);
 
 const generateSchoolYears = () => {
     const currentYear = new Date().getFullYear();
-    schoolYearsList.value = []; // Reset để tránh trùng lặp
+    schoolYearsList.value = [];
     for (let i = -1; i <= 3; i++) {
         const startYear = currentYear + i;
         const endYear = startYear + 1;
@@ -98,7 +171,7 @@ const generateSchoolYears = () => {
             value: `${startYear}_${endYear}`
         });
     }
-    selectedYear.value = `${currentYear}_${currentYear + 1}`; // Gán mặc định năm nay
+    selectedYear.value = `${currentYear}_${currentYear + 1}`; 
 };
 const getStatusBadge = (status) => {
     switch (status) {
@@ -146,7 +219,6 @@ let refreshInterval;
 onMounted(() => {
     generateSchoolYears();
     loadActivities(currentPage.value, rowsPerPage.value);
-    loadStaffList();
     refreshInterval = setInterval(() => {
         loadActivities(currentPage.value, rowsPerPage.value);
     }, 60000); //tự động load lại sau mỗi 60s
@@ -173,8 +245,12 @@ const loadActivities = async (page = 0, size = 10) => {
 const handleSave = async () => {
     loading.value = true;
     try {
+        const assistantIds = Array.isArray(newActivity.value.assignedAssistantIds) 
+            ? newActivity.value.assignedAssistantIds.map(s => s.id) 
+            : [];
         const payload = {
             ...newActivity.value,
+            assignedAssistantIds: assistantIds,
             pointReward: parseFloat(newActivity.value.pointReward),
             startTime: toLocalISOString(newActivity.value.startTime),
             endTime: toLocalISOString(newActivity.value.endTime),
@@ -267,10 +343,35 @@ const onPageChange = (event) => {
 const validateForm = () => {
     errors.value = {};
     let isValid = true;
-
     if (!newActivity.value.title?.trim()) {
         errors.value.title = 'Tên sự kiện không được để trống';
         isValid = false;
+    }
+    if (!newActivity.value.startTime) {
+        errors.value.startTime = 'Thời gian bắt đầu không được để trống';
+        isValid = false;
+    }
+    if (!newActivity.value.endTime) {
+        errors.value.endTime = 'Thời gian kết thúc không được để trống';
+        isValid = false;
+    }
+    if (!newActivity.value.registrationDeadline) {
+        errors.value.registrationDeadline = 'Hạn chót đăng ký không được để trống';
+        isValid = false;
+    }
+    if (newActivity.value.startTime && newActivity.value.endTime && newActivity.value.registrationDeadline) {
+        const start = new Date(newActivity.value.startTime).getTime();
+        const end = new Date(newActivity.value.endTime).getTime();
+        const deadline = new Date(newActivity.value.registrationDeadline).getTime();
+
+        if (deadline > start) {
+            errors.value.registrationDeadline = 'Hạn chót đăng ký phải diễn ra trước thời gian bắt đầu';
+            isValid = false;
+        }
+        if (end < start) {
+            errors.value.endTime = 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu';
+            isValid = false;
+        }
     }
     if (newActivity.value.pointReward === null || newActivity.value.pointReward < 0) {
         errors.value.pointReward = 'Điểm không hợp lệ';
@@ -282,7 +383,14 @@ const validateForm = () => {
             isValid = false;
         }
     }
-
+    if (!isValid) {
+        toast.add({
+            severity: 'warn',
+            summary: 'Cảnh báo',
+            detail: 'Vui lòng kiểm tra và điền đầy đủ các thông tin bắt buộc!',
+            life: 3000
+        });
+    }
     return isValid;
 };
 </script>
@@ -293,7 +401,6 @@ const validateForm = () => {
             <h2 class="text-xl font-bold">Quản lý sự kiện</h2>
             <Button label="Tạo sự kiện" icon="pi pi-plus" @click="openCreateModal" />
         </div>
-
         <div class="flex justify-end mb-3">
             <SelectButton v-model="layout" :options="options" :allowEmpty="false">
                 <template #option="slotProps">
@@ -331,9 +438,6 @@ const validateForm = () => {
                                     <div class="flex justify-between mt-2 border-top-1 surface-border pt-2 gap-2">
                                         <div class="w-full">
                                             <span class="text-green-600 block text-xs font-bold">Sinh Viên: {{ item.isUnlimited ? 'Tự do (Vô hạn)' : (item.currentParticipants + '/' + item.maxParticipants)}}</span>
-                                        </div>
-                                        <div class="w-full">
-                                            <span class="text-blue-600 block text-xs font-bold">Tình Nguyện Viên: {{ item.assignedStaffNames && item.assignedStaffNames.length > 0 ? item.assignedStaffNames.join(', ') : 'Chưa gán' }}</span>
                                         </div>
                                     </div>
 
@@ -399,11 +503,10 @@ const validateForm = () => {
                 </template>
             </Column>
 
-            <Column header="Thông tin (SV / Staff)">
+            <Column header="Thông tin sinh viên">
                 <template #body="s">
                     <div class="text-xs font-medium">
                         <span class="text-green-600">SV: {{ s.data.isUnlimited ? 'Vô hạn' : s.data.currentParticipants + '/' + s.data.maxParticipants }}</span><br />
-                        <span class="text-blue-600">Staff: {{ s.data.assignedStaffNames && s.data.assignedStaffNames.length > 0 ? s.data.assignedStaffNames.join(', ') : 'Chưa gán' }}</span>
                     </div>
                 </template>
             </Column>
@@ -413,6 +516,14 @@ const validateForm = () => {
                         <Button icon="pi pi-pencil" outlined size="small" :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" @click="openEditModal(s.data)" />
                         <Button icon="pi pi-trash" outlined severity="danger" size="small" :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" @click="deleteActivity(s.data.id)" />
                         <Button icon="pi pi-users" severity="success" outlined @click="openRegistrationsModal(s.data.id, 'STUDENT')" title="SV" />
+                    </div>
+                </template>
+            </Column>
+            <Column header="Điểm danh" class="text-center w-[150px]">
+                <template #body="s">
+                    <div class="flex gap-2 justify-center">
+                        <Button icon="pi pi-qrcode" severity="info" outlined size="small" @click="openQRScanner(s.data.id)" title="Quét mã QR" />
+                        <Button icon="pi pi-pen-to-square" severity="warning" outlined size="small" @click="openManualCheckin(s.data.id)" title="Nhập MSSV" />
                     </div>
                 </template>
             </Column>
@@ -456,15 +567,18 @@ const validateForm = () => {
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Thời gian bắt đầu <span class="text-red-500">*</span></label>
-                        <Calendar v-model="newActivity.startTime" showTime hourFormat="24" placeholder="Chọn ngày & giờ" class="w-full" fluid />
+                        <Calendar v-model="newActivity.startTime" showTime hourFormat="24" placeholder="Chọn ngày & giờ" :class="{ 'p-invalid border-red-500': errors.startTime }" class="w-full" fluid />
+                        <small v-if="errors.startTime" class="text-red-500 text-xs flex items-center mt-0.5"> <i class="pi pi-times-circle mr-1"></i> {{ errors.startTime }} </small>
                     </div>
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Thời gian kết thúc <span class="text-red-500">*</span></label>
-                        <Calendar v-model="newActivity.endTime" showTime hourFormat="24" placeholder="Chọn ngày & giờ" class="w-full" fluid />
+                        <Calendar v-model="newActivity.endTime" showTime hourFormat="24" placeholder="Chọn ngày & giờ" :class="{ 'p-invalid border-red-500': errors.endTime }" class="w-full" fluid />
+                        <small v-if="errors.endTime" class="text-red-500 text-xs flex items-center mt-0.5"> <i class="pi pi-times-circle mr-1"></i> {{ errors.endTime }} </small>
                     </div>
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Hạn chót đăng ký <span class="text-red-500">*</span></label>
-                        <Calendar v-model="newActivity.registrationDeadline" showTime hourFormat="24" placeholder="Chọn ngày & giờ" class="w-full" fluid />
+                        <Calendar v-model="newActivity.registrationDeadline" showTime hourFormat="24" placeholder="Chọn ngày & giờ" :class="{ 'p-invalid border-red-500': errors.registrationDeadline }" class="w-full" fluid />
+                        <small v-if="errors.registrationDeadline" class="text-red-500 text-xs flex items-center mt-0.5"> <i class="pi pi-times-circle mr-1"></i> {{ errors.registrationDeadline }} </small>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 my-2">
@@ -485,15 +599,18 @@ const validateForm = () => {
                         <small v-if="errors.maxParticipants" class="text-red-500 text-xs flex items-center mt-0.5"> <i class="pi pi-times-circle mr-1"></i> {{ errors.maxParticipants }} </small>
                     </div>
                     <div class="flex flex-col gap-1 w-full">
-                        <label class="text-sm font-semibold">Chọn Staff phụ trách điểm danh</label>
-                        <MultiSelect  v-model="newActivity.assignedStaffIds" :options="staffList" optionLabel="fullName"  optionValue="id" placeholder="Chọn những nhân viên phụ trách..." :maxSelectedLabels="2"selectedItemsLabel="{0} staff đã chọn"class="w-full"filter>
-                            <template #option="slotProps">
-                                <div class="flex items-center">
-                                    <span>{{ slotProps.option.fullName }}</span>
-                                    <small class="text-surface-500 ml-2">({{ slotProps.option.staffCode }})</small>
-                                </div>
-                            </template>
-                        </MultiSelect>
+                        <label class="text-sm font-semibold">Chọn Sinh viên trợ lý điểm danh</label>
+                            <AutoComplete v-model="newActivity.assignedAssistantIds" multiple :suggestions="studentOptions" @complete="searchStudents"optionLabel="fullName" dataKey="id" 
+                                placeholder="Nhập tên hoặc MSSV để tìm..." 
+                                class="w-full">
+                                <template #option="slotProps">
+                                    <div class="flex flex-col">
+                                        <span class="font-bold">{{ slotProps.option.fullName }}</span>
+                                        <small class="text-surface-500">{{ slotProps.option.studentCode }} - {{ slotProps.option.classCode }}</small>
+                                    </div>
+                                </template>
+                            </AutoComplete>
+                        
                     </div>
                 </div>
             </div>
@@ -519,6 +636,29 @@ const validateForm = () => {
                 </Column>
             </DataTable>
         </Dialog>
+        <Dialog v-model:visible="showManualDialog" header="Điểm danh bằng MSSV" :modal="true" :style="{ width: '25rem' }">
+                <span class="text-surface-500 block mb-4">Sử dụng trong trường hợp mã QR bị hỏng hoặc lỗi thiết bị.</span>
+                <div class="flex flex-col gap-2 mb-4">
+                    <label for="mssv" class="font-semibold">Mã số sinh viên (MSSV)</label>
+                    <InputText id="mssv" v-model="studentCodeInput" placeholder="Ví dụ: DH521..." @keyup.enter="submitManualCheckin" />
+                </div>
+                <template #footer>
+                    <Button label="Hủy" icon="pi pi-times" text severity="secondary" @click="showManualDialog = false" />
+                    <Button label="Xác nhận" icon="pi pi-check" severity="success" @click="submitManualCheckin" />
+                </template>
+        </Dialog>
+                <Dialog v-model:visible="showQRDialog" header="Quét mã QR Sinh viên" :modal="true" :style="{ width: '30rem' }">
+                    <div class="flex flex-col items-center justify-center p-2 rounded-xl bg-surface-50">
+                        <QrcodeStream v-if="showQRDialog" @detect="onDetect" @error="onCameraError" class="w-full h-64 md:h-80 rounded-lg overflow-hidden border bg-black"></QrcodeStream>
+                        <div v-if="cameraError" class="mt-4 p-3 bg-red-100 text-red-700 rounded-lg text-center w-full">
+                            <p class="font-bold">{{ cameraError }}</p>
+                        </div>
+                        <p v-else class="text-center text-sm text-surface-500 mt-4">Đưa mã QR của sinh viên vào khung hình để tự động quét.</p>
+                    </div>
+                    <template #footer>
+                        <Button label="Đóng Camera" icon="pi pi-times" text severity="danger" @click="showQRDialog = false" />
+                    </template>
+                </Dialog>
     </div>
 </template>
 

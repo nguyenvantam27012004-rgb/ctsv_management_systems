@@ -3,6 +3,7 @@ package com.ctsv.backend.service;
 import com.ctsv.backend.dto.request.*;
 import com.ctsv.backend.dto.response.CtxhResponse;
 import com.ctsv.backend.dto.response.ProfileResponse;
+import com.ctsv.backend.dto.response.StudentSearchResponse;
 import com.ctsv.backend.entity.*;
 import com.ctsv.backend.repository.*;
 import com.fasterxml.jackson.core.format.DataFormatMatcher;
@@ -50,6 +51,7 @@ public class StudentService {
     private final CtxhHistoryRepository ctxhHistoryRepository;
     private final SchoolAcademicYearRepository academicYearRepository;
     private final StudentGroupHistoryRepository studentGroupHistoryRepository;
+    private final ActivityRepository activityRepository;
     //create sv
     @Transactional
     public void createStudent(StudentCreateRequest request){
@@ -494,4 +496,17 @@ public class StudentService {
         Student student = fetchStudentProfile(username);
         return getStudentCtxhSummary(student.getId());
     }
+    @Transactional
+    public List<StudentSearchResponse> searchStudentsForAssignment(String query) {
+        return studentRepository.findByStudentCodeContainingOrUser_FullNameContaining(query, query)
+                .stream()
+                .map(s -> new StudentSearchResponse(
+                        s.getId(),
+                        s.getUser() != null ? s.getUser().getFullName() : "Không tên",
+                        s.getStudentCode(),
+                        s.getClassId() != null ? s.getClassId().getClassCode() : "N/A"
+                ))
+                .collect(Collectors.toList());
+    }
+
 }

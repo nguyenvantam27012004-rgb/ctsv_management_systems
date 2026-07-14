@@ -2,6 +2,8 @@ package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.response.ActivityResponse;
 import com.ctsv.backend.dto.response.MyActivityResponse;
+import com.ctsv.backend.dto.response.MySupportActivityResponse;
+import com.ctsv.backend.entity.Activity;
 import com.ctsv.backend.entity.ActivityRegistration;
 import com.ctsv.backend.entity.Student;
 import com.ctsv.backend.entity.User;
@@ -10,6 +12,8 @@ import com.ctsv.backend.repository.UserRepository;
 import com.ctsv.backend.service.ActivityService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -57,5 +61,13 @@ public class StudentActivityController {
                 .orElseThrow(() -> new IllegalArgumentException("Tài khoản này không phải là Sinh viên!"));
         List<MyActivityResponse> activities = activityService.getMyActivitiesForStudent(student.getId());
         return ResponseEntity.ok(activities);
+    }
+    @GetMapping("/my-support")
+    public ResponseEntity<Page<MySupportActivityResponse>> getMySupportActivities(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(activityService.getMySupportActivities(username, pageable));
     }
 }
