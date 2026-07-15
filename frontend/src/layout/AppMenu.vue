@@ -20,6 +20,9 @@ const model = ref([
         [
              {
                 label: 'Sinh viên',
+        items: [
+            {
+                label: 'Students',
                 icon: 'pi pi-fw pi-pencil',
                 to: '/admin/crud'
             },
@@ -114,8 +117,7 @@ const model = ref([
     {
         label: 'Quản lý sự kiện',
         path: '/admin',
-        items:
-        [
+        items: [
             {
                 label: 'Sự kiện',
                 icon: 'pi pi-fw pi-pencil',
@@ -124,11 +126,32 @@ const model = ref([
         ]
     },
     {
-        label: ' Quản lý Thông báo và tin tức',
+        label: 'QUẢN LÝ BÀI THU HOẠCH',
         path: '/admin',
-        items:
-        [
+        items: [
             {
+                label: 'Chủ đề',
+                icon: 'pi pi-fw pi-pencil',
+                to: '/admin/topics'
+            },
+            {
+                label: 'Ngân hàng câu hỏi',
+                icon: 'pi pi-fw pi-pencil',
+                to: '/admin/questions'
+            },
+            {
+                label: 'Bài thu hoạch',
+                icon: 'pi pi-fw pi-pencil',
+                to: '/admin/quizzes'
+            }
+        ]
+    },
+    {
+        label: 'Notification',
+        path: '/admin',
+        items: [
+            {
+                label: 'Notification and news',
                 label: 'Thông báo và Tin tức',
                 icon: 'pi pi-fw pi-list',
                 to: '/admin/notifications'
@@ -138,8 +161,7 @@ const model = ref([
     {
         label: 'Quản lý Thủ tục Hành Chính',
         path: '/admin',
-        items:
-        [
+        items: [
             {
                 label: 'Đơn yêu cầu xác nhận',
                 icon: 'pi pi-fw pi-list',
@@ -150,8 +172,7 @@ const model = ref([
     {
         label: 'Quản lý Nội Ngoại Trú',
         path: '/admin',
-        items:
-        [
+        items: [
             {
                 label: 'Nơi ở Sinh Viên',
                 icon: 'pi pi-fw pi-home',

@@ -20,22 +20,19 @@ public class Quiz {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(name = "title")
     private String title;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(name = "description")
     private String description;
+    @Column(name = "duration")
+    private Integer duration;
 
-    @Column(nullable = false)
-    private Integer duration; // Thời gian làm bài (phút)
-
-    @Column(nullable = false)
+    @Column(name = "min_score")
     private Float minScore; // Điểm đạt
 
     @Column(name = "max_attempts", nullable = false, columnDefinition = "INT DEFAULT 1")
     private Integer maxAttempts = 1;
 
-    @CreationTimestamp
-    @Column(updatable = false)
-    private Timestamp createdAt;
+
 }

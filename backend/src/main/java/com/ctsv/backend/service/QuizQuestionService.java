@@ -1,10 +1,12 @@
 package com.ctsv.backend.service;
 
 import com.ctsv.backend.dto.request.QuestionRequest;
+import com.ctsv.backend.dto.response.QuestionResponse;
 import com.ctsv.backend.entity.QuizQuestion;
 import com.ctsv.backend.entity.QuizTopic;
 import com.ctsv.backend.repository.QuizQuestionRepository;
 import com.ctsv.backend.repository.QuizTopicRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,12 +17,29 @@ import org.springframework.stereotype.Service;
 public class QuizQuestionService {
     private final QuizQuestionRepository quizQuestionRepository;
      private final QuizTopicRepository topicRepo;
+    private QuestionResponse mapToResponse(QuizQuestion q) {
+        QuestionResponse response = new QuestionResponse();
+        response.setId(q.getId());
+        // Rút dữ liệu Topic ngay tại đây khi Database Session vẫn đang mở
+        response.setTopicId(q.getTopic().getId());
+        response.setTopicName(q.getTopic().getTopicName());
 
-    public Page<QuizQuestion> getQuestions(Long topicId, Pageable pageable) {
-        return quizQuestionRepository.findByTopicId(topicId, pageable);
+        response.setQuestionText(q.getQuestionText());
+        response.setOptionA(q.getOptionA());
+        response.setOptionB(q.getOptionB());
+        response.setOptionC(q.getOptionC());
+        response.setOptionD(q.getOptionD());
+        response.setCorrectKey(q.getCorrectKey());
+        return response;
     }
-
-    public QuestionResponse addQuestion(QuestionRequest request) {
+    @Transactional
+    public Page<QuestionResponse> getQuestions(Long topicId, Pageable pageable) {
+        Page<QuizQuestion> questions = quizQuestionRepository.findByTopicId(topicId, pageable);
+        // Map Page<QuizQuestion> thành Page<QuestionResponse>
+        return questions.map(this::mapToResponse);
+    }
+    @Transactional
+    public QuizQuestion addQuestion(QuestionRequest request) {
         QuizTopic topic = topicRepo.findById(request.getTopicId())
                 .orElseThrow(() -> new RuntimeException("Topic không tồn tại"));
 
@@ -32,27 +51,31 @@ public class QuizQuestionService {
         question.setOptionC(request.getOptionC());
         question.setOptionD(request.getOptionD());
         question.setCorrectKey(request.getCorrectKey());
-
-        QuizQuestion savedQuestion = quizQuestionRepository.save(question);
-        return new QuestionResponse(savedQuestion);
+        return quizQuestionRepository.save(question);
     }
-
-    public QuizQuestion updateQuestion(Long id, QuizQuestion details) {
-        QuizQuestion q = repo.findById(id).orElseThrow(() -> new RuntimeException("Không tìm thấy"));
-        q.setQuestionText(details.getQuestionText());
-        q.setOptionA(details.getOptionA());
-        q.setOptionB(details.getOptionB());
-        q.setOptionC(details.getOptionC());
-        q.setOptionD(details.getOptionD());
-        q.setCorrectKey(details.getCorrectKey());
-        return repo.save(q);
+    @Transactional
+    public QuizQuestion updateQuestion(Long id, QuestionRequest request) {
+        QuizQuestion q = quizQuestionRepository.findById(id).orElseThrow(() -> new RuntimeException("Không tìm thấy"));
+        if (request.getTopicId() != null && !q.getTopic().getId().equals(request.getTopicId())) {
+            QuizTopic newTopic = topicRepo.findById(request.getTopicId())
+                    .orElseThrow(() -> new RuntimeException("Topic mới không tồn tại"));
+            q.setTopic(newTopic);
+        }
+        q.setQuestionText(request.getQuestionText());
+        q.setOptionA(request.getOptionA());
+        q.setOptionB(request.getOptionB());
+        q.setOptionC(request.getOptionC());
+        q.setOptionD(request.getOptionD());
+        q.setCorrectKey(request.getCorrectKey());
+        return quizQuestionRepository.save(q) ;
     }
-
+   @Transactional
     public void deleteQuestion(Long id) {
-        repo.deleteById(id);
+        quizQuestionRepository.deleteById(id);
     }
+    @Transactional
     public QuizQuestion getQuestionById(Long id) {
-        return repo.findById(id)
+        return quizQuestionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy câu hỏi với ID: " + id));
     }
 }

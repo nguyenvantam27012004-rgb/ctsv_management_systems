@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface QuizAssignmentRepository extends JpaRepository<QuizAssignment, Long> {
+    void deleteByQuizId(Long quizId);
 }

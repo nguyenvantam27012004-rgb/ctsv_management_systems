@@ -17,18 +17,18 @@ public class QuizQuestion {
     @JoinColumn(name = "topic_id", nullable = false)
     private QuizTopic topic;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "question_text")
     private String questionText;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "option_a")
     private String optionA;
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "option_b")
     private String optionB;
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "option_c")
     private String optionC;
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "option_d")
     private String optionD;
 
-    @Column(nullable = false, length = 1)
+    @Column(name = "correct_key")
     private String correctKey;
 }

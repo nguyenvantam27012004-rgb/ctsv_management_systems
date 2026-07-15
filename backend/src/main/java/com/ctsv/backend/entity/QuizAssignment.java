@@ -18,15 +18,13 @@ public class QuizAssignment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Khóa ngoại trỏ đến đề thi
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "quiz_id", nullable = false)
     private Quiz quiz;
 
-    // KHÓA NGOẠI TRỎ ĐẾN BẢNG LỚP HỌC
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "class_id", nullable = false)
-    private SchoolClass studentClass; // Đổi thành tên Entity lớp học thực tế của bạn
+    private SchoolClass studentClass;
 
     @Column(name = "target_group", nullable = false)
     private Integer targetGroup;

@@ -15,5 +15,6 @@ public class QuizTopic {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Long id;
+    @Column(name = "topic_name")
     private String topicName;
 }

@@ -9,11 +9,9 @@ import java.util.List;
 @Setter
 public class QuizRequest {
     private String title;
-    private String description; // Nội dung mô tả (Rich Text)
     private Integer duration;   // Thời lượng (phút)
     private Integer maxAttempts; // Giới hạn số lần thi
     private Float minScore;      // Điểm tối thiểu đạt
-    private Integer maxAttempts;
 
     private Integer targetGroup; // Nhóm đối tượng (Ví dụ: 1, 2, 3)
     private Integer schoolYear;  // Năm học (Dựa theo dữ liệu bảng student_group_histories)

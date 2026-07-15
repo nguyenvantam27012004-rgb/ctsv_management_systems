@@ -1,6 +1,6 @@
 import AppLayout from '@/layout/AppLayout.vue';
-import { createRouter, createWebHistory } from 'vue-router';
 import SV_Layout from '@/layout/Student/S_Layout.vue';
+import { createRouter, createWebHistory } from 'vue-router';
 const router = createRouter({
     history: createWebHistory(),
     routes: [
@@ -49,7 +49,7 @@ const router = createRouter({
                     path: 'accommodation',
                     name: 'student_accommodation',
                     component: () => import('@/views/student/StudentAccommodation.vue')
-                },
+                }
             ]
         },
         {
@@ -62,7 +62,7 @@ const router = createRouter({
                     name: 'admin-dashboard',
                     component: () => import('@/views/Dashboard.vue')
                 },
-                 {
+                {
                     path: 'crud',
                     name: 'crud',
                     component: () => import('@/views/pages/Crud.vue')
@@ -82,7 +82,7 @@ const router = createRouter({
                     name: 'activities',
                     component: () => import('@/views/uikit/ActivityList.vue')
                 },
-                  {
+                {
                     path: 'administrative_Requestt',
                     name: 'administrative_Requestt',
                     component: () => import('@/views/uikit/AdminAdministrativeRequest.vue')
@@ -96,6 +96,17 @@ const router = createRouter({
                     path: 'academicyears',
                     name: 'academicyears',
                     component: () => import('@/views/pages/Academicyear.vue')
+                },
+
+                {
+                    path: 'topics',
+                    name: 'topics',
+                    component: () => import('@/views/pages/Quizz_Topics.vue')
+                },
+                {
+                   path: 'questions',
+                    name: 'questions',
+                    component: () => import('@/views/pages/Quizz_Question.vue')
                 },
                 {
                     path: '/admin',

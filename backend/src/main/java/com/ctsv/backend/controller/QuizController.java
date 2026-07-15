@@ -14,12 +14,12 @@ public class QuizController {
      private final QuizService quizService;
 
     @PostMapping("/create")
-    public ResponseEntity<Quiz> create(@RequestBody QuizRequest request) {
+    public ResponseEntity<?> create(@RequestBody QuizRequest request) {
         return ResponseEntity.ok(quizService.createQuiz(request));
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<Quiz> update(@PathVariable Long id, @RequestBody QuizRequest request) {
+    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody QuizRequest request) {
         return ResponseEntity.ok(quizService.updateQuiz(id, request));
     }
     @DeleteMapping("/delete/{id}")

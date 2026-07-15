@@ -18,7 +18,7 @@ public class QuizTopicController {
      private final QuizTopicService topicService;
 
     @PostMapping("/create")
-    public ResponseEntity<QuizTopic> create(@RequestBody TopicRequest request) {
+    public ResponseEntity<?> create(@RequestBody TopicRequest request) {
         return ResponseEntity.ok(topicService.createTopic(request));
     }
 
