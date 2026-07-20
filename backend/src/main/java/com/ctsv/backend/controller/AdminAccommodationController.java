@@ -1,6 +1,7 @@
 package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.response.AdminAccommodationResponse;
+import com.ctsv.backend.entity.AccommodationHistory;
 import com.ctsv.backend.entity.AccommodationPeriod;
 import com.ctsv.backend.repository.AccommodationPeriodRepository;
 import com.ctsv.backend.service.AccommodationHistoryService;
@@ -25,7 +26,7 @@ public class AdminAccommodationController {
             @RequestParam(value = "facultyId", required = false) Long facultyId,
             @RequestParam(value = "classId", required = false) Long classId,
             @RequestParam(value = "academicYearId", required = false) Long academicYearId,
-            @RequestParam(value = "type", required = false) String type,
+            @RequestParam(value = "type", required = false) AccommodationHistory.AccommodationType type,
             @RequestParam(value = "keyword", required = false) String keyword,
             @RequestParam(value = "page", defaultValue = "1") int page,
             @RequestParam(value = "size", defaultValue = "10") int size) {
@@ -36,25 +37,15 @@ public class AdminAccommodationController {
     }
     @GetMapping("/period")
     public ResponseEntity<?> getPeriod() {
-        return ResponseEntity.ok(periodRepository.findById(1L).orElse(new AccommodationPeriod()));
+        return ResponseEntity.ok(accommodationService.getPeriod());
     }
     @PutMapping("/period/update")
     public ResponseEntity<?> updatePeriod(@RequestBody AccommodationPeriod request) {
         try {
-            AccommodationPeriod period = periodRepository.findById(1L).orElse(new AccommodationPeriod());
-            period.setId(1L);
-            period.setStartDate(request.getStartDate());
-            period.setEndDate(request.getEndDate());
-            periodRepository.save(period);
-            return ResponseEntity.ok(Map.of(
-                    "status", "success",
-                    "message", "Cập nhật thời hạn khai báo thành công!"
-            ));
+            accommodationService.updatePeriod(request);
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Cập nhật thời hạn khai báo thành công!"));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "status", "error",
-                    "message", e.getMessage()
-            ));
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
         }
     }
 }

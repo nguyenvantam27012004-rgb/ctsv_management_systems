@@ -26,7 +26,8 @@ public class AccommodationHistory {
     private AcademicYear academicYear;
 
     @Column(name = "type", nullable = false)
-    private String type;
+    @Enumerated(EnumType.STRING)
+    private AccommodationType type;
 
     @Column(name = "city_province", nullable = false, length = 100)
     private String cityProvince;
@@ -48,4 +49,9 @@ public class AccommodationHistory {
 
     @Column(name = "updated_at")
     private Timestamp updatedAt;
+
+    public enum AccommodationType {
+        INTERNAL,
+        EXTERNAL
+    }
 }

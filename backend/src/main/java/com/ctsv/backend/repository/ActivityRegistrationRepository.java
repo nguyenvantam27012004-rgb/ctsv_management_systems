@@ -3,9 +3,11 @@ package com.ctsv.backend.repository;
 import com.ctsv.backend.dto.response.MyActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
 import com.ctsv.backend.entity.ActivityRegistration;
+import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -34,4 +36,10 @@ public interface ActivityRegistrationRepository extends JpaRepository<ActivityRe
     List<MyActivityResponse> findMyActivitiesAsStudent(@Param("studentId") Long studentId);
     Optional<ActivityRegistration> findByActivityIdAndStudentQrToken(Long activityId, String qrToken);
     Optional<ActivityRegistration> findByActivityIdAndStudentStudentCode(Long activityId, String studentCode);
+    List<ActivityRegistration> findByActivityIdAndAttendanceStatus(Long activityId, ActivityRegistration.AttendanceStatus status);
+    @Modifying
+    @Transactional
+    @Query("UPDATE ActivityRegistration r SET r.attendanceStatus = 'ABSENT' " +
+            "WHERE r.activity.id = :activityId AND r.attendanceStatus = 'REGISTERED'")
+    int updateStatusToAbsentForActivity(@Param("activityId") Long activityId);
 }

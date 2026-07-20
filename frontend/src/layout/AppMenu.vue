@@ -4,37 +4,37 @@ import AppMenuItem from './AppMenuItem.vue';
 
 const model = ref([
     {
-        label: 'Home',
+        label: 'Nhà',
         items: [
             {
-                label: 'Dashboard',
+                label: 'Tổng hợp danh sách sinh viên',
                 icon: 'pi pi-fw pi-home',
-                to: '/'
+                to: '/admin'
             }
         ]
     },
     {
-        label: 'Student Management',
+        label: 'Quản lý sinh viên',
         path: '/admin',
         items:
         [
              {
-                label: 'Students',
+                label: 'Sinh viên',
                 icon: 'pi pi-fw pi-pencil',
                 to: '/admin/crud'
             },
             {
-                label: 'Faculty',
+                label: 'Khoa',
                 icon: 'pi pi-fw pi-building',
                 to: '/admin/faculty'
             },
             {
-                label: 'Classes',
+                label: 'Lớp học',
                 icon: 'pi pi-fw pi-users',
                 to: '/admin/classes'
             },
             {
-                label: 'Academic Year',
+                label: 'Niên khóa',
                 icon: 'pi pi-fw pi-graduation-cap',
                 to: '/admin/academicyears'
             },
@@ -112,60 +112,48 @@ const model = ref([
         ]
     },
     {
-        label: 'Event Management',
+        label: 'Quản lý sự kiện',
         path: '/admin',
         items:
         [
             {
-                label: 'Activities',
+                label: 'Sự kiện',
                 icon: 'pi pi-fw pi-pencil',
                 to: '/admin/activities'
             }
         ]
     },
     {
-        label: 'Staff Management',
+        label: ' Quản lý Thông báo và tin tức',
         path: '/admin',
         items:
         [
             {
-                label: 'Staffs',
-                icon: 'pi pi-fw pi-pencil',
-                to: '/admin/staff'
-            }
-        ]
-    },
-    {
-        label: 'Notification',
-        path: '/admin',
-        items:
-        [
-            {
-                label: 'Notification and news',
+                label: 'Thông báo và Tin tức',
                 icon: 'pi pi-fw pi-list',
                 to: '/admin/notifications'
             }
         ]
     },
     {
-        label: 'Administrative Request Management ',
+        label: 'Quản lý Thủ tục Hành Chính',
         path: '/admin',
         items:
         [
             {
-                label: 'Administrative Request',
+                label: 'Đơn yêu cầu xác nhận',
                 icon: 'pi pi-fw pi-list',
                 to: '/admin/administrative_Requestt'
             }
         ]
     },
     {
-        label: 'Accommodation Management',
+        label: 'Quản lý Nội Ngoại Trú',
         path: '/admin',
         items:
         [
             {
-                label: 'Student Accommodation',
+                label: 'Nơi ở Sinh Viên',
                 icon: 'pi pi-fw pi-home',
                 to: '/admin/accommodation_list'
             }

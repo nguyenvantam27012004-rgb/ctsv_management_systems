@@ -12,22 +12,18 @@ import java.io.ByteArrayOutputStream;
 public class QRCodeService {
     public byte[] generateQRCode(String text) throws Exception {
         QRCodeWriter qrCodeWriter = new QRCodeWriter();
-
         BitMatrix bitMatrix = qrCodeWriter.encode(
                 text,
                 BarcodeFormat.QR_CODE,
                 300,
                 300
         );
-
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-
         MatrixToImageWriter.writeToStream(
                 bitMatrix,
                 "PNG",
                 outputStream
         );
-
         return outputStream.toByteArray();
     }
 }

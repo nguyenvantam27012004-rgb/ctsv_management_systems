@@ -52,7 +52,7 @@ public class AccommodationHistoryService {
         record.setCityProvince(request.getCityProvince());
         record.setDistrict(request.getDistrict());
         record.setAddressDetail(request.getAddressDetail());
-        if ("EXTERNAL".equalsIgnoreCase(request.getType())) {
+        if (AccommodationHistory.AccommodationType.EXTERNAL == request.getType()) {
             record.setHostName(request.getHostName());
             record.setHostPhone(request.getHostPhone());
         } else {
@@ -68,7 +68,7 @@ public class AccommodationHistoryService {
     }
 
     @Transactional
-    public Page<AdminAccommodationResponse> getAdminList(Long facultyId, Long classId, Long academicYearId, String type, String keyword, Pageable pageable) {
+    public Page<AdminAccommodationResponse> getAdminList(Long facultyId, Long classId, Long academicYearId, AccommodationHistory.AccommodationType type, String keyword, Pageable pageable) {
         return accommodationRepository.findByFilters(facultyId, classId, academicYearId, type, keyword, pageable);
     }
     @Transactional
@@ -79,7 +79,22 @@ public class AccommodationHistoryService {
                 .orElse(null);
     }
     @Transactional
-    public AccommodationHistory getCurrentPeriod() {
-        return accommodationRepository.findById(1L).orElse(null);
+    public AccommodationPeriod getCurrentPeriod() {
+        return accommodationPeriodRepository.findById(1L).orElse(null);
     }
+
+    @Transactional
+    public AccommodationPeriod getPeriod() {
+        return accommodationPeriodRepository.findById(1L).orElse(new AccommodationPeriod());
+    }
+    @Transactional
+    public void updatePeriod(AccommodationPeriod request) {
+        AccommodationPeriod period = accommodationPeriodRepository.findById(1L).orElse(new AccommodationPeriod());
+        period.setId(1L);
+        period.setStartDate(request.getStartDate());
+        period.setEndDate(request.getEndDate());
+        period.setUpdatedAt(LocalDateTime.now());
+        accommodationPeriodRepository.save(period);
+    }
+
 }

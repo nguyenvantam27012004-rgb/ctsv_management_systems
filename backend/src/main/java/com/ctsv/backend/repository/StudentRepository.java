@@ -3,7 +3,9 @@ package com.ctsv.backend.repository;
 import com.ctsv.backend.entity.Student;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -11,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 @Repository
-public interface StudentRepository extends JpaRepository<Student, Long> {
+public interface StudentRepository extends JpaRepository<Student, Long>, JpaSpecificationExecutor<Student> {
     Optional<Student> findByUserUsername(String username);
     Optional<Student> findByStudentCode(String studentCode);
     Optional<Student> findById(Long id);
@@ -28,4 +30,6 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     Optional<Student> findByUser_Id(Long userId);
     Optional<Student> findByQrToken(String qrToken);
     List<Student> findByStudentCodeContainingOrUser_FullNameContaining(String code, String name);
+
+    Page<Student> findAll(Specification<Student> spec, Pageable pageable);
 }

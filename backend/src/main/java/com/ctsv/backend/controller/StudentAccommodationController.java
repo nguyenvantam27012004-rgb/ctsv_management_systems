@@ -1,9 +1,5 @@
 package com.ctsv.backend.controller;
-
-import com.ctsv.backend.dto.request.AdministrativeSubmitRequest;
 import com.ctsv.backend.dto.request.StudentAccommodationRequest;
-import com.ctsv.backend.dto.request.StudentUpdateRequest;
-import com.ctsv.backend.dto.response.AdministrativeRequestResponse;
 import com.ctsv.backend.entity.AccommodationHistory;
 import com.ctsv.backend.service.AccommodationHistoryService;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +15,7 @@ import java.util.Map;
 public class StudentAccommodationController {
     private final AccommodationHistoryService accommodationService;
     @PostMapping("/update")
-    public ResponseEntity<?> updateRequestAccommodation(@RequestBody StudentAccommodationRequest requestDTO,@RequestParam("startYear") int startYear) {
+    public ResponseEntity<?> updateRequestAccommodation(@RequestBody StudentAccommodationRequest requestDTO) {
         try {
             String username = SecurityContextHolder.getContext().getAuthentication().getName();
             accommodationService.studentUpdate(username, requestDTO);

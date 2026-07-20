@@ -1,5 +1,6 @@
 package com.ctsv.backend.dto.response;
 
+import com.ctsv.backend.entity.AccommodationHistory;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -14,7 +15,7 @@ public class AdminAccommodationResponse {
     private String fullName;
     private String facultyName;
     private String classCode;
-    private String type;
+    private AccommodationHistory.AccommodationType type;
     private String fullAddress;
     private String hostName;
     private String hostPhone;

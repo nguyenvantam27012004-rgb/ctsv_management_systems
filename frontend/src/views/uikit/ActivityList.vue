@@ -52,7 +52,7 @@ const openCreateModal = () => {
         maxParticipants: 300,
         semester: null,
         isUnlimited: false,
-        assignedStaffIds: []
+        assignedAssistantIds: []
     };
     displayModal.value = true;
 };
@@ -248,13 +248,14 @@ const handleSave = async () => {
         const assistantIds = Array.isArray(newActivity.value.assignedAssistantIds) 
             ? newActivity.value.assignedAssistantIds.map(s => s.id) 
             : [];
+        const deadlineValue = newActivity.value.isUnlimited ? newActivity.value.startTime : newActivity.value.registrationDeadline;
         const payload = {
             ...newActivity.value,
             assignedAssistantIds: assistantIds,
             pointReward: parseFloat(newActivity.value.pointReward),
             startTime: toLocalISOString(newActivity.value.startTime),
             endTime: toLocalISOString(newActivity.value.endTime),
-            registrationDeadline: toLocalISOString(newActivity.value.registrationDeadline),
+            registrationDeadline: toLocalISOString(deadlineValue),
             semester: selectedSemester.value ? `${selectedSemester.value}_${selectedYear.value}` : null
         };
         if (!validateForm()) return;
@@ -333,7 +334,7 @@ const openEditModal = (activity) => {
         endTime: activity.endTime ? new Date(activity.endTime) : null,
         registrationDeadline: activity.registrationDeadline ? new Date(activity.registrationDeadline) : null,
         semester: activity.semester || null,
-        assignedStaffIds: activity.assignedStaffIds ? activity.assignedStaffIds : []
+        assignedAssistantIds: activity.assignedAssistantIds ? activity.assignedAssistantIds : []
     };
     displayModal.value = true;
 };
@@ -355,22 +356,34 @@ const validateForm = () => {
         errors.value.endTime = 'Thời gian kết thúc không được để trống';
         isValid = false;
     }
-    if (!newActivity.value.registrationDeadline) {
-        errors.value.registrationDeadline = 'Hạn chót đăng ký không được để trống';
-        isValid = false;
-    }
-    if (newActivity.value.startTime && newActivity.value.endTime && newActivity.value.registrationDeadline) {
-        const start = new Date(newActivity.value.startTime).getTime();
-        const end = new Date(newActivity.value.endTime).getTime();
-        const deadline = new Date(newActivity.value.registrationDeadline).getTime();
-
-        if (deadline > start) {
-            errors.value.registrationDeadline = 'Hạn chót đăng ký phải diễn ra trước thời gian bắt đầu';
+    if(!newActivity.value.isUnlimited) {
+        if (!newActivity.value.registrationDeadline) {
+            errors.value.registrationDeadline = 'Hạn chót đăng ký không được để trống';
             isValid = false;
         }
-        if (end < start) {
-            errors.value.endTime = 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu';
-            isValid = false;
+
+        if (newActivity.value.startTime && newActivity.value.endTime && newActivity.value.registrationDeadline) {
+            const start = new Date(newActivity.value.startTime).getTime();
+            const end = new Date(newActivity.value.endTime).getTime();
+            const deadline = new Date(newActivity.value.registrationDeadline).getTime();
+
+            if (deadline > start) {
+                errors.value.registrationDeadline = 'Hạn chót đăng ký phải diễn ra trước thời gian bắt đầu';
+                isValid = false;
+            }
+            if (end < start) {
+                errors.value.endTime = 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu';
+                isValid = false;
+            }
+        }
+    }else {
+        if (newActivity.value.startTime && newActivity.value.endTime) {
+            const start = new Date(newActivity.value.startTime).getTime();
+            const end = new Date(newActivity.value.endTime).getTime();
+            if (end < start) {
+                errors.value.endTime = 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu';
+                isValid = false;
+            }
         }
     }
     if (newActivity.value.pointReward === null || newActivity.value.pointReward < 0) {
@@ -461,7 +474,6 @@ const validateForm = () => {
                     <img :src="s.data.bannerImage || 'https://via.placeholder.com/150x80'" class="w-16 h-10 object-cover border-round shadow-1" />
                 </template>
             </Column>
-
             <Column header="Sự kiện" style="min-width: 14rem">
                 <template #body="s">
                     <div class="font-bold text-base text-surface-900 dark:text-surface-0">{{ s.data.title }}</div>
@@ -571,13 +583,13 @@ const validateForm = () => {
                         <small v-if="errors.startTime" class="text-red-500 text-xs flex items-center mt-0.5"> <i class="pi pi-times-circle mr-1"></i> {{ errors.startTime }} </small>
                     </div>
                     <div class="flex flex-col gap-1">
-                        <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Thời gian kết thúc <span class="text-red-500">*</span></label>
+                        <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Thời gian kết thúc <span  class="text-red-500">*</span></label>
                         <Calendar v-model="newActivity.endTime" showTime hourFormat="24" placeholder="Chọn ngày & giờ" :class="{ 'p-invalid border-red-500': errors.endTime }" class="w-full" fluid />
                         <small v-if="errors.endTime" class="text-red-500 text-xs flex items-center mt-0.5"> <i class="pi pi-times-circle mr-1"></i> {{ errors.endTime }} </small>
                     </div>
                     <div class="flex flex-col gap-1">
-                        <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Hạn chót đăng ký <span class="text-red-500">*</span></label>
-                        <Calendar v-model="newActivity.registrationDeadline" showTime hourFormat="24" placeholder="Chọn ngày & giờ" :class="{ 'p-invalid border-red-500': errors.registrationDeadline }" class="w-full" fluid />
+                        <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Hạn chót đăng ký <span v-if="!newActivity.isUnlimited" class="text-red-500">*</span></label>
+                        <Calendar v-model="newActivity.registrationDeadline" showTime hourFormat="24" placeholder="Chọn ngày & giờ" :disabled="newActivity.isUnlimited"  :class="{ 'p-invalid border-red-500': errors.registrationDeadline }" class="w-full" fluid />
                         <small v-if="errors.registrationDeadline" class="text-red-500 text-xs flex items-center mt-0.5"> <i class="pi pi-times-circle mr-1"></i> {{ errors.registrationDeadline }} </small>
                     </div>
                 </div>

@@ -1,9 +1,12 @@
 package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.request.ActivityRequest;
+import com.ctsv.backend.dto.response.ActivityMonthYearResponse;
 import com.ctsv.backend.dto.response.ActivityResponse;
 import com.ctsv.backend.dto.response.RegistrationDetailResponse;
+import com.ctsv.backend.entity.Activity;
 import com.ctsv.backend.entity.User;
+import com.ctsv.backend.repository.ActivityRepository;
 import com.ctsv.backend.repository.UserRepository;
 import com.ctsv.backend.service.ActivityService;
 import com.ctsv.backend.service.StudentService;
@@ -25,6 +28,7 @@ public class AdminActivityController {
     private final ActivityService activityService;
     private final UserRepository userRepository;
     private final StudentService studentService;
+    private final ActivityRepository activityRepository;
     private Map<String, String> createErrorBody(String message) {
         Map<String, String> errorMap = new HashMap<>();
         errorMap.put("status", "error");
@@ -89,4 +93,8 @@ public class AdminActivityController {
             return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
         }
     }
+    @GetMapping("/by-month-year")
+    public ResponseEntity<List<ActivityMonthYearResponse>> getActivitiesByMonthYear(@RequestParam Integer month, @RequestParam Integer year) {
+        List<ActivityMonthYearResponse> activities = activityRepository.findByMonthAndYear(month, year);
+        return ResponseEntity.ok(activities);    }
 }

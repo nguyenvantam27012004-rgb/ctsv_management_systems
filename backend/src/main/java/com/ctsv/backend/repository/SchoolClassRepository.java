@@ -17,5 +17,5 @@ public interface SchoolClassRepository extends JpaRepository<SchoolClass,Long> {
     Optional<SchoolClass> findById(Long id);
     Optional<SchoolClass> findByClassCode(String classcode);
     Page<SchoolClass> findAll(Pageable pageable);
-    List<SchoolClass> findByAcademicYearId(Long academicYearId);
+    List<SchoolClass> findByFacultyId(Long facultyId);
 }

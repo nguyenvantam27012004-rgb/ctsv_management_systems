@@ -33,7 +33,7 @@ public class ActivityRegistration {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "attendance_status")
-    private AttendanceStatus attendanceStatus = AttendanceStatus.REGISTERED; // Sử dụng Inner Enum ở đây
+    private AttendanceStatus attendanceStatus = AttendanceStatus.REGISTERED;
 
     @Column(name = "note", columnDefinition = "TEXT")
     private String note;

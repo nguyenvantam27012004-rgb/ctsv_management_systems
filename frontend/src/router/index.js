@@ -1,7 +1,6 @@
 import AppLayout from '@/layout/AppLayout.vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import SV_Layout from '@/layout/Student/S_Layout.vue';
-import Staff_Layout from '@/layout/Staff/Staff_Layout.vue';
 const router = createRouter({
     history: createWebHistory(),
     routes: [
@@ -97,6 +96,11 @@ const router = createRouter({
                     path: 'academicyears',
                     name: 'academicyears',
                     component: () => import('@/views/pages/Academicyear.vue')
+                },
+                {
+                    path: '/admin',
+                    name: 'tonghop',
+                    component: () => import('@/views/uikit/StudentFilterManage.vue')
                 },
                 {
                     path: 'input',

@@ -3,9 +3,11 @@ package com.ctsv.backend.service;
 import com.ctsv.backend.dto.request.*;
 import com.ctsv.backend.dto.response.CtxhResponse;
 import com.ctsv.backend.dto.response.ProfileResponse;
+import com.ctsv.backend.dto.response.StudentFilterResponse;
 import com.ctsv.backend.dto.response.StudentSearchResponse;
 import com.ctsv.backend.entity.*;
 import com.ctsv.backend.repository.*;
+import com.ctsv.backend.repository.specification.StudentSpecification;
 import com.fasterxml.jackson.core.format.DataFormatMatcher;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -32,6 +35,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -51,7 +55,9 @@ public class StudentService {
     private final CtxhHistoryRepository ctxhHistoryRepository;
     private final SchoolAcademicYearRepository academicYearRepository;
     private final StudentGroupHistoryRepository studentGroupHistoryRepository;
-    private final ActivityRepository activityRepository;
+    private final AccommodationHistoryRepository accommodationHistoryRepository;
+    private final ActivityRegistrationRepository activityRegistrationRepository;
+    private final AccommodationPeriodRepository accommodationPeriodRepository;
     //create sv
     @Transactional
     public void createStudent(StudentCreateRequest request){
@@ -507,6 +513,75 @@ public class StudentService {
                         s.getClassId() != null ? s.getClassId().getClassCode() : "N/A"
                 ))
                 .collect(Collectors.toList());
+    }
+    @Transactional
+    public Page<StudentFilterResponse> searchStudentsAdvanced(StudentFilterRequest filter, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        AccommodationPeriod latestPeriod = accommodationPeriodRepository.findTopByOrderByIdDesc().orElse(null);// lấy đơt khai báo gần nhất
+        Specification<Student> spec = StudentSpecification.getStudentsByFilters(filter,latestPeriod);
+        Page<Student> studentPage = studentRepository.findAll(spec, pageable);
+        return studentPage.map(s -> {
+            StudentFilterResponse res = new StudentFilterResponse();
+            res.setId(s.getId());
+            res.setStudentCode(s.getStudentCode());
+            res.setFullName(s.getUser() != null ? s.getUser().getFullName() : "N/A");
+            res.setBirthDate(s.getUser() != null ? s.getUser().getBirthDate() : null);
+            res.setGender(s.getUser() != null && s.getUser().getGender() != null ? s.getUser().getGender().name() : "N/A");
+            res.setClassCode(s.getClassId() != null ? s.getClassId().getClassCode() : "N/A");
+            res.setAcademicYearName(s.getAcademicYear() != null ? s.getAcademicYear().getName() : "N/A");
+            Integer targetYear = filter.getSchoolYear();
+            if (targetYear == null) {
+                targetYear = java.time.LocalDate.now().getYear();
+            }
+            StudentGroupHistory groupHistory = studentGroupHistoryRepository
+                    .findByStudentIdAndSchoolYear(s.getId(), targetYear)
+                    .orElse(null);
+            if (groupHistory != null) {
+                res.setGroupId(Long.valueOf(Long.valueOf(groupHistory.getGroup())));
+            } else {
+                res.setGroupId(null);
+            }
+            if (filter.getAccommodationType() != null || filter.getIsDeclared() != null) {
+                AccommodationHistory acc = null;
+                if (latestPeriod != null) {
+                    // Kiểm tra đúng trong đợt khai báo mới nhất
+                    Timestamp start = Timestamp.valueOf(latestPeriod.getStartDate());
+                    Timestamp end = Timestamp.valueOf(latestPeriod.getEndDate());
+                    acc = accommodationHistoryRepository
+                            .findFirstByStudentIdAndCreatedAtBetween(s.getId(), start, end)
+                            .orElse(null);
+                }
+
+                if (acc != null) {
+                    res.setAccommodationStatus("Đã khai báo");
+                    res.setAccommodationType(acc.getType() != null ? acc.getType().name() : "N/A");
+                } else {
+                    res.setAccommodationStatus("Chưa khai báo");
+                    res.setAccommodationType("N/A");
+                }
+            }
+            double totalPoints = 0.0;
+            List<CtxhHistory> ctxhList = ctxhHistoryRepository.findAllByStudentIdOrderByCreatedAtDesc(s.getId());
+            if (filter.getActivityId() != null) {
+                ActivityRegistration reg = activityRegistrationRepository
+                        .findByActivityIdAndStudentStudentCode(filter.getActivityId(), s.getStudentCode())
+                        .orElse(null);
+                if (reg != null) {
+                    res.setActivityTitle(reg.getActivity().getTitle());
+                    res.setCheckinTime(reg.getCheckinTime());
+                }
+                totalPoints = ctxhList.stream()
+                        .filter(h -> h.getActivity() != null && h.getActivity().getId().equals(filter.getActivityId()))
+                        .mapToDouble(CtxhHistory::getPointsEarned).sum();
+            }
+            double missing = 10.0 - totalPoints;
+            if (missing < 0) {
+                missing = 0.0;
+            }
+            res.setPointsEarned(totalPoints);
+            res.setPointsMissing(missing);
+            return res;
+        });
     }
 
 }

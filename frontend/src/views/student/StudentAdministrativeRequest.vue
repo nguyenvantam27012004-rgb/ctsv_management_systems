@@ -1,7 +1,6 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
-
 const requests = ref([]);
 const formTypes = ref([]);
 const activeTabCode = ref('');
@@ -12,7 +11,6 @@ const currentPage = ref(0);
 const toast = useToast();
 const isEditing = ref(false);
 const editingRequestId = ref(null);
-
 const displaySubmitModal = ref(false);
 const studentProfile = ref({
     id: null,
@@ -53,18 +51,8 @@ const formExtraData = ref({
     currentYear: '2026',
     studentNote: '',
 });
-watch(() => studentProfile.value.classCode, (newClassCode) => {
-    if (newClassCode) {
-        const firstChar = newClassCode.trim().charAt(0).toUpperCase();
-        if (firstChar === 'D') {
-            studentProfile.value.degreeType = 'Đại học';
-        } else if (firstChar === 'C') {
-            studentProfile.value.degreeType = 'Cao đẳng';
-        }
-    }
-}, { immediate: true });
 const newRequest = ref({
-    requestTypeId: null,
+    requestTypeId: null,    
     title: '',
     reason: '',
     fileUrl: ''
@@ -136,13 +124,7 @@ const fetchActiveStudentProfile = async () => {
                 let calculatedYear = schoolYearStart - startYear + 1;
                 if (calculatedYear < 1) calculatedYear = 1;
                 if (calculatedYear > 4) calculatedYear = 4; 
-                
                 studentProfile.value.currentYear = String(calculatedYear);
-            if (data.classCode && data.classCode.toUpperCase().startsWith('D')) {
-                const yearPrefix = data.classCode.substring(1, 3);
-                const startYear = 2000 + parseInt(yearPrefix);
-                studentProfile.value.academicYear = `${startYear}-${startYear + 4}`;
-            }
             if (data.classCode) {
                 const upperClass = data.classCode.toUpperCase();
                 if (upperClass.includes('TH')) {
@@ -501,7 +483,7 @@ onMounted(() => {
                             tháng <input type="text" :value="formatBirthDate(studentProfile.birthDate).m" disabled class="border-b border-gray-400 w-7 text-center bg-gray-50 focus:outline-none" /> 
                             năm <input type="text" :value="formatBirthDate(studentProfile.birthDate).y" disabled class="border-b border-gray-400 w-12 text-center bg-gray-50 focus:outline-none" />
                             <span class="ml-2">Giới tính:</span>
-                            <label class="ml-1"><input type="radio" :checked="studentProfile.gender === 'MALE' || studentProfile.gender === 'MALE'" disabled /> Nam</label>
+                            <label class="ml-1"><input type="radio" :checked="studentProfile.gender === 'MALE'" disabled /> Nam</label>
                             <label class="ml-1"><input type="radio" :checked="studentProfile.gender === 'FEMALE'" disabled /> Nữ</label>
                         </div>
                         <div class="w-full">Hộ khẩu thường trú: <input type="text" v-model="formExtraData.permanentAddress" class="border-b border-gray-400 w-4/5 px-1 focus:outline-none" placeholder="Nhập địa chỉ đăng ký thường trú..." /></div>

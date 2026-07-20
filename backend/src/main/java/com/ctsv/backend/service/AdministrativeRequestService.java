@@ -168,7 +168,6 @@ public class AdministrativeRequestService {
         } else {
             request.setDueDate(processDTO.getDueDate());
         }
-        request.setDueDate(processDTO.getDueDate());
         request.setProcessedBy(admin);
         request.setProcessedAt(LocalDateTime.now());
         if (targetStatus == AdministrativeRequest.RequestStatus.APPROVED) {

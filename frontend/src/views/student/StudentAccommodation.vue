@@ -26,7 +26,8 @@ const activeYearInfo = ref({
 });
 const systemPeriod = ref({
     startDate: null,
-    endDate: null
+    endDate: null,
+    updatedAt:null
 });
 const fetchSystemPeriod = async () => {
     try {
@@ -39,6 +40,8 @@ const fetchSystemPeriod = async () => {
             if (data.startDate && data.endDate) {
                 systemPeriod.value.startDate = new Date(data.startDate);
                 systemPeriod.value.endDate = new Date(data.endDate);
+                systemPeriod.value.updatedAt = data.updatedAt ? new Date(data.updatedAt) : null;
+                checkAndShowPeriodNotification();
             }
         }
     } catch (e) {
@@ -153,7 +156,7 @@ const handleSaveAccommodation = async () => {
             formData.value.hostName = null;
             formData.value.hostPhone = null;
         }
-        const url = `http://localhost:8080/student/accommodation/update?startYear=${activeYearInfo.value.startYear}`;
+        const url = `http://localhost:8080/student/accommodation/update`;
         const response = await fetch(url, {
             method: 'POST',
             headers: {
@@ -174,9 +177,30 @@ const handleSaveAccommodation = async () => {
         loading.value = false;
     }
 };
-
+const hasShownNotification = ref(false);
+const checkAndShowPeriodNotification = () => {
+    if (!systemPeriod.value.updatedAt || hasShownNotification.value) return;
+    const lastSeenKey = 'accommodation_period_last_seen';
+    const lastSeenTime = localStorage.getItem(lastSeenKey);
+    const configUpdateTime = systemPeriod.value.updatedAt.getTime();
+    if (!lastSeenTime || configUpdateTime > parseInt(lastSeenTime)) {
+        
+        const dtf = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+        const startStr = dtf.format(systemPeriod.value.startDate);
+        const endStr = dtf.format(systemPeriod.value.endDate);
+        toast.add({
+            severity: 'info',
+            summary: 'Thông báo thời hạn mới',
+            detail: `Nhà trường đã cập nhật thời hạn khai báo thông tin nơi ở: Từ ${startStr} đến ${endStr}. Vui lòng kiểm tra và hoàn thành bản khai đúng hạn!`,
+            life: 10000 
+        });
+        hasShownNotification.value = true;
+        localStorage.setItem(lastSeenKey, configUpdateTime.toString());
+    }
+};
 onMounted(() => {
     fetchActiveAcademicYear();
+    fetchSystemPeriod();
 });
 </script>
 

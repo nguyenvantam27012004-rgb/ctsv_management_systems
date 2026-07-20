@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Timestamp;
 import java.util.Optional;
 
 @Repository
@@ -33,7 +34,8 @@ public interface AccommodationHistoryRepository extends JpaRepository<Accommodat
             @Param("facultyId") Long facultyId,
             @Param("classId") Long classId,
             @Param("academicYearId") Long academicYearId,
-            @Param("type") String type,
+            @Param("type") AccommodationHistory.AccommodationType type,
             @Param("keyword") String keyword,
             Pageable pageable);
+    Optional<AccommodationHistory> findFirstByStudentIdAndCreatedAtBetween(Long studentId, Timestamp startDate, Timestamp endDate);
 }

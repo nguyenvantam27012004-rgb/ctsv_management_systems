@@ -18,6 +18,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AdminClassController {
     private final SchoolClassService classService;
+    private final SchoolClassRepository classRepository;
     private Map<String, String> createErrorBody(String message) {
         Map<String, String> errorMap = new HashMap<>();
         errorMap.put("status", "error");
@@ -48,5 +49,9 @@ public class AdminClassController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(classService.getAllClasses(page, size));
+    }
+    @GetMapping("/by-faculty")
+    public ResponseEntity<?> getClassesByFaculty(@RequestParam Long facultyId) {
+        return ResponseEntity.ok(classRepository.findByFacultyId(facultyId));
     }
 }
