@@ -49,7 +49,28 @@ const router = createRouter({
                     path: 'accommodation',
                     name: 'student_accommodation',
                     component: () => import('@/views/student/StudentAccommodation.vue')
+                },
+                {
+                    path: 'quiz',
+                    name: 'student_quiz',
+                    component: () => import('@/views/student/StudentQuizList.vue')
+                },
+                {
+                    path: '/student/quiz_Detail',
+                    name: 'ExamRoom',
+                    component: () => import('@/views/student/StudentQuizDetail.vue')
+                },
+                {
+                    path: 'quizzes/result',
+                    name: 'StudentQuizResult',
+                    component: () => import('@/views/student/StudentQuizResult.vue')
+                },
+                {
+                    path: 'quizzes/quiz_History',
+                    name: 'StudentQuizHistory',
+                    component: () => import('@/views/student/StudentQuizHistory.vue')
                 }
+
             ]
         },
         {
@@ -104,9 +125,14 @@ const router = createRouter({
                     component: () => import('@/views/pages/Quizz_Topics.vue')
                 },
                 {
-                   path: 'questions',
+                    path: 'questions',
                     name: 'questions',
                     component: () => import('@/views/pages/Quizz_Question.vue')
+                },
+                {
+                    path: 'quizzes',
+                    name: 'quizzes',
+                    component: () => import('@/views/pages/Quizzes.vue')
                 },
                 {
                     path: '/admin',
@@ -223,6 +249,7 @@ const router = createRouter({
         }
     ]
 });
+
 router.beforeEach((to, from, next) => {
     const token = localStorage.getItem('token');
     const role = localStorage.getItem('role');

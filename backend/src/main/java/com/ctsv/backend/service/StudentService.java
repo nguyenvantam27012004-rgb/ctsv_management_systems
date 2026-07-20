@@ -4,6 +4,7 @@ import com.ctsv.backend.dto.request.*;
 import com.ctsv.backend.dto.response.CtxhResponse;
 import com.ctsv.backend.dto.response.ProfileResponse;
 import com.ctsv.backend.dto.response.StudentFilterResponse;
+import com.ctsv.backend.dto.response.StudentScoreResponse;
 import com.ctsv.backend.dto.response.StudentSearchResponse;
 import com.ctsv.backend.entity.*;
 import com.ctsv.backend.repository.*;
@@ -55,6 +56,9 @@ public class StudentService {
     private final CtxhHistoryRepository ctxhHistoryRepository;
     private final SchoolAcademicYearRepository academicYearRepository;
     private final StudentGroupHistoryRepository studentGroupHistoryRepository;
+     private final QuizResultRepository quizResultRepository;
+    private final QuizRepository quizRepository;
+    private final ActivityRepository activityRepository;
     private final AccommodationHistoryRepository accommodationHistoryRepository;
     private final ActivityRegistrationRepository activityRegistrationRepository;
     private final AccommodationPeriodRepository accommodationPeriodRepository;
@@ -615,4 +619,21 @@ public class StudentService {
         });
     }
 
+    @Transactional
+    public List<StudentScoreResponse> getMyQuizScores() {
+        Authentication authentication = checkAuthentication();
+        String username = extractUsername(authentication);
+        Student student = fetchStudentProfile(username);
+
+        String fullName = student.getUser() != null ? student.getUser().getFullName() : "Không tên";
+
+        List<QuizResult> results = quizResultRepository.findByStudentId(student.getId());
+
+        return results.stream().map(res -> {
+            String quizTitle = quizRepository.findById(res.getQuizId())
+                    .map(Quiz::getTitle).orElse("Bài thi đã bị xóa");
+
+            return new StudentScoreResponse(fullName, quizTitle, res.getScore());
+        }).collect(Collectors.toList());
+    }
 }

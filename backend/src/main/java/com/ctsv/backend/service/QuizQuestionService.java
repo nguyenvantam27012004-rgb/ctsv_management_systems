@@ -20,7 +20,6 @@ public class QuizQuestionService {
     private QuestionResponse mapToResponse(QuizQuestion q) {
         QuestionResponse response = new QuestionResponse();
         response.setId(q.getId());
-        // Rút dữ liệu Topic ngay tại đây khi Database Session vẫn đang mở
         response.setTopicId(q.getTopic().getId());
         response.setTopicName(q.getTopic().getTopicName());
 
@@ -33,9 +32,13 @@ public class QuizQuestionService {
         return response;
     }
     @Transactional
-    public Page<QuestionResponse> getQuestions(Long topicId, Pageable pageable) {
+    public Page<QuestionResponse> getQuestions(Long topicId,  Pageable pageable) {
         Page<QuizQuestion> questions = quizQuestionRepository.findByTopicId(topicId, pageable);
-        // Map Page<QuizQuestion> thành Page<QuestionResponse>
+        return questions.map(this::mapToResponse);
+    }
+    @Transactional
+    public Page<QuestionResponse> searchQuestions(String keyword, Pageable pageable) {
+        Page<QuizQuestion> questions = quizQuestionRepository.findByQuestionTextContainingIgnoreCase(keyword.trim(), pageable);
         return questions.map(this::mapToResponse);
     }
     @Transactional

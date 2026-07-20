@@ -43,4 +43,11 @@ public class QuizQuestionController {
         service.deleteQuestion(id);
         return ResponseEntity.ok("Xóa thành công");
     }
+    @GetMapping("/search")
+    public ResponseEntity<Page<QuestionResponse>> searchQuestions(
+            @RequestParam String keyword,
+            @PageableDefault(size = 20) Pageable pageable) {
+
+        return ResponseEntity.ok(service.searchQuestions(keyword, pageable));
+    }
 }

@@ -37,4 +37,6 @@ public class QuizAssignment {
 
     @Column(name = "end_time", nullable = false)
     private LocalDateTime endTime;
+    @Column(name = "allow_others_in_group")
+    private Boolean allowOthersInGroup = false;
 }

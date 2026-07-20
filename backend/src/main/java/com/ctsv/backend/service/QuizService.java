@@ -2,13 +2,20 @@ package com.ctsv.backend.service;
 
 
 import com.ctsv.backend.dto.request.QuizRequest;
+import com.ctsv.backend.dto.response.QuizResponse;
 import com.ctsv.backend.entity.*;
 import com.ctsv.backend.repository.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -18,8 +25,16 @@ public class QuizService {
     private final QuizQuestionRepository questionRepo;
     private final SchoolClassRepository classRepository;
     private final QuizAssignmentRepository assignmentRepository;
+    private final QuizResultRepository quizResultRepository;
     @Transactional
     public Quiz createQuiz(QuizRequest request) {
+        LocalDateTime now = LocalDateTime.now();
+        if (request.getStartTime().isBefore(now.minusMinutes(1))) {
+            throw new IllegalArgumentException("Thời gian bắt đầu không hợp lệ");
+        }
+        if (!request.getEndTime().isAfter(request.getStartTime())) {
+            throw new IllegalArgumentException("Thời gian kết thúc phải diễn ra sau thời gian bắt đầu!");
+        }
         Quiz quiz = new Quiz();
         quiz.setTitle(request.getTitle());
         quiz.setDuration(request.getDuration());
@@ -44,6 +59,7 @@ public class QuizService {
                 assignment.setQuiz(savedQuiz);
                 SchoolClass clazz = classRepository.findById(classId).orElseThrow();
                 assignment.setStudentClass(clazz);
+                assignment.setAllowOthersInGroup(request.getAllowOthersInGroup());
                 assignment.setTargetGroup(request.getTargetGroup());
                 assignment.setSchoolYear(request.getSchoolYear());
                 assignment.setStartTime(request.getStartTime());
@@ -61,63 +77,84 @@ public class QuizService {
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đề thi"));
 
         quiz.setTitle(request.getTitle());
+        quiz.setDescription(request.getDescription());
         quiz.setDuration(request.getDuration());
         quiz.setMinScore(request.getMinScore());
         quiz.setMaxAttempts(request.getMaxAttempts() != null ? request.getMaxAttempts() : 1);
-
-        quizRepo.save(quiz);
         mappingRepo.deleteByQuizId(quizId);
-        if (request.getQuestionIds() != null) { // THÊM DÒNG NÀY
-            for (Long qId : request.getQuestionIds()) {
-                QuizQuestion question = questionRepo.findById(qId)
-                        .orElseThrow(() -> new RuntimeException("Không tìm thấy câu hỏi"));
-                QuizQuestionMapping mapping = new QuizQuestionMapping();
-                mapping.setQuiz(quiz);
-                mapping.setQuestion(question);
-                mappingRepo.save(mapping);
-            }
+        if (request.getQuestionIds() != null && !request.getQuestionIds().isEmpty()) {
+            List<QuizQuestion> questions = questionRepo.findAllById(request.getQuestionIds());
+
+            List<QuizQuestionMapping> mappings = questions.stream().map(q -> {
+                QuizQuestionMapping m = new QuizQuestionMapping();
+                m.setQuiz(quiz);
+                m.setQuestion(q);
+                return m;
+            }).toList();
+
+            mappingRepo.saveAll(mappings);
         }
 
-        assignmentRepository.deleteByQuizId(quizId);
-        if (request.getClassIds() != null) { // THÊM DÒNG NÀY
-            for (Long classId : request.getClassIds()) {
-                QuizAssignment assignment = new QuizAssignment();
-                assignment.setQuiz(quiz);
+        List<QuizAssignment> existingAssignments = assignmentRepository.findByQuizId(quizId);
 
-                SchoolClass clazz = classRepository.findById(classId)
-                        .orElseThrow(() -> new RuntimeException("Không tìm thấy lớp học"));
-                assignment.setStudentClass(clazz);
-
-                assignment.setTargetGroup(request.getTargetGroup());
-                assignment.setSchoolYear(request.getSchoolYear());
+        if (existingAssignments != null && !existingAssignments.isEmpty()) {
+            existingAssignments.forEach(assignment -> {
                 assignment.setStartTime(request.getStartTime());
                 assignment.setEndTime(request.getEndTime());
-
-                assignmentRepository.save(assignment);
-            }
+            });
+            assignmentRepository.saveAll(existingAssignments);
         }
+
         return quiz;
     }
     @Transactional
+    public Page<QuizResponse> getAllQuizzes(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+
+        return quizRepo.findAll(pageable).map(quiz -> {
+            QuizResponse resp = new QuizResponse();
+            resp.setId(quiz.getId());
+            resp.setTitle(quiz.getTitle());
+            resp.setDuration(quiz.getDuration());
+            resp.setMaxAttempts(quiz.getMaxAttempts());
+            resp.setMinScore(quiz.getMinScore());
+            resp.setDescription(quiz.getDescription());
+            List<QuizAssignment> assignments = assignmentRepository.findByQuizId(quiz.getId());
+            if (assignments != null && !assignments.isEmpty()) {
+                QuizAssignment firstAssig = assignments.get(0);
+                resp.setTargetGroup(firstAssig.getTargetGroup());
+                resp.setAllowOthersInGroup(firstAssig.getAllowOthersInGroup());
+                resp.setStartTime(firstAssig.getStartTime());
+                resp.setEndTime(firstAssig.getEndTime());
+                resp.setSchoolYear(firstAssig.getSchoolYear());
+                List<Long> classIds = assignments.stream()
+                        .map(a -> a.getStudentClass().getId())
+                        .collect(Collectors.toList());
+                resp.setClassIds(classIds);
+            }
+
+            List<QuizQuestionMapping> mappings = mappingRepo.findByQuizId(quiz.getId());
+            if (mappings != null && !mappings.isEmpty()) {
+                List<Long> questionIds = mappings.stream()
+                        .map(m -> m.getQuestion().getId())
+                        .collect(Collectors.toList());
+                resp.setQuestionIds(questionIds);
+            }
+
+            return resp;
+        });
+    }
+    @Transactional
     public void deleteQuiz(Long id) {
-        // Kiểm tra xem đề thi có tồn tại không trước khi xóa
         if (!quizRepo.existsById(id)) {
             throw new RuntimeException("Không tìm thấy đề thi với ID: " + id);
         }
-        quizRepo.deleteById(id); // Cascade sẽ tự động xóa các liên kết trong bảng mapping
-    }
-    @Transactional
-    public Quiz createQuizWithQuestions(Quiz quiz, List<Long> questionIds) {
-        Quiz savedQuiz = quizRepo.save(quiz);
-        for (Long qId : questionIds) {
-            QuizQuestion question = questionRepo.findById(qId)
-                    .orElseThrow(() -> new RuntimeException("Câu hỏi không tồn tại: " + qId));
+        boolean hasStudentsParticipated = quizResultRepository.existsByQuizId(id);
 
-            QuizQuestionMapping mapping = new QuizQuestionMapping();
-            mapping.setQuiz(savedQuiz);
-            mapping.setQuestion(question);
-            mappingRepo.save(mapping);
+        if (hasStudentsParticipated) {
+            throw new RuntimeException("Không thể xóa bài thi này vì đã có học sinh tham gia làm bài!");
         }
-        return savedQuiz;
+        quizRepo.deleteById(id);
     }
+
 }

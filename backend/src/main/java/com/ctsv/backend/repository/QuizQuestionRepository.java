@@ -10,4 +10,5 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface QuizQuestionRepository extends JpaRepository<QuizQuestion, Long> {
     Page<QuizQuestion> findByTopicId(Long topicId, Pageable pageable);
+    Page<QuizQuestion> findByQuestionTextContainingIgnoreCase(String keyword, Pageable pageable);
 }

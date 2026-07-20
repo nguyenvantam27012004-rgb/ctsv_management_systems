@@ -67,4 +67,7 @@ public class SchoolClassService {
         }
         classRepository.deleteById(Id);
     }
+    public List<SchoolClass> getClassesByStartYears(List<Integer> startYears) {
+        return classRepository.findByAcademicYear_StartYearIn(startYears);
+    }
 }

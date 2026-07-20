@@ -10,7 +10,6 @@ import java.util.List;
 @Repository
 public interface QuizQuestionMappingRepository extends JpaRepository<QuizQuestionMapping, Long> {
     void deleteByQuizId(Long quizId);
-
-    // Tìm danh sách liên kết câu hỏi của một đề
     List<QuizQuestionMapping> findByQuizId(Long quizId);
+    // Tìm danh sách liên kết câu hỏi của một đề
 }

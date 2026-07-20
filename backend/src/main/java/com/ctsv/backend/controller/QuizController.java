@@ -1,9 +1,11 @@
 package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.request.QuizRequest;
+import com.ctsv.backend.dto.response.QuizResponse;
 import com.ctsv.backend.entity.Quiz;
 import com.ctsv.backend.service.QuizService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,5 +28,11 @@ public class QuizController {
     public ResponseEntity<String> deleteQuiz(@PathVariable Long id) {
         quizService.deleteQuiz(id);
         return ResponseEntity.ok("Đã xóa đề thi thành công và các liên kết liên quan.");
+    }
+    @GetMapping
+    public ResponseEntity<Page<QuizResponse>> getAllQuizzes(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(quizService.getAllQuizzes(page, size));
     }
 }

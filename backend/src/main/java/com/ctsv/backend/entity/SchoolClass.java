@@ -3,6 +3,7 @@ package com.ctsv.backend.entity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -28,6 +29,7 @@ public class SchoolClass {
     private String educationLevel;
     @Column(name = "class_number")
     private Integer classNumber;
+    @CreationTimestamp
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

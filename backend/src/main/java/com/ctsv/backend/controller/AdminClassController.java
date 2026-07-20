@@ -50,6 +50,11 @@ public class AdminClassController {
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(classService.getAllClasses(page, size));
     }
+    @GetMapping("/bystartyears")
+    public ResponseEntity<List<SchoolClass>> getClassesByStartYears(@RequestParam List<Integer> startYears) {
+        List<SchoolClass> classes = classService.getClassesByStartYears(startYears);
+        return ResponseEntity.ok(classes);
+    }
     @GetMapping("/by-faculty")
     public ResponseEntity<?> getClassesByFaculty(@RequestParam Long facultyId) {
         return ResponseEntity.ok(classRepository.findByFacultyId(facultyId));

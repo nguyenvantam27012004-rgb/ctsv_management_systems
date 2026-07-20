@@ -11,11 +11,11 @@ import java.util.List;
 import java.util.Optional;
 @Repository
 public interface SchoolClassRepository extends JpaRepository<SchoolClass,Long> {
-    boolean existsByClassCode(String classCode);
     boolean existsById(Long classId);
     boolean existsByFaculty(Faculty faculty);
     Optional<SchoolClass> findById(Long id);
     Optional<SchoolClass> findByClassCode(String classcode);
     Page<SchoolClass> findAll(Pageable pageable);
+    List<SchoolClass> findByAcademicYear_StartYearIn(List<Integer> startYears);
     List<SchoolClass> findByFacultyId(Long facultyId);
 }

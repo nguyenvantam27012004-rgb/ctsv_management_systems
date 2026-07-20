@@ -12,6 +12,20 @@ onMounted(() => {
 const classList = ref([]);
 const academicYears = ref([]);
 const groupOptions = ref([1, 2, 3]);
+const lockDialog = ref(false);
+const studentToLock = ref(null);
+const selectedLockReason = ref('SUSPENDED');
+const lockReasons = ref([
+    { label: 'Bị đình chỉ / Bảo lưu', value: 'SUSPENDED' },
+    { label: 'Đã thôi học', value: 'DROPPED_OUT' },
+    { label: 'Đã tốt nghiệp', value: 'GRADUATED' }
+]);
+
+const confirmLockStudent = (studentData) => {
+    studentToLock.value = studentData;
+    selectedLockReason.value = 'SUSPENDED';
+    lockDialog.value = true;
+};
 const fetchAcademicYears = async () => {
     const token = localStorage.getItem('token');
     const response = await fetch('http://localhost:8080/admin/academicyears/latest-10', {
@@ -93,13 +107,6 @@ const onPage = (event) => {
     fetchStudentsFromBackend();
 };
 
-const academicStatuses = ref([
-    { label: 'Đang học', value: 'STUDYING' },
-    { label: 'Đã tốt nghiệp', value: 'GRADUATED' },
-    { label: 'Bị đình chỉ', value: 'SUSPENDED' },
-    { label: 'Đã thôi học', value: 'DROPPED_OUT' }
-]);
-
 const fetchStudentsFromBackend = async () => {
     const token = localStorage.getItem('token');
 
@@ -157,32 +164,27 @@ const fetchStudentsFromBackend = async () => {
     }
 };
 
-const lockStudentAccount = async (studentData) => {
+const lockStudentAccount = async () => {
     const token = localStorage.getItem('token');
-    if (!studentData.userId) {
-        toast.add({ severity: 'error', summary: 'Lỗi dữ liệu', detail: 'Không tìm thấy thông tin User liên kết của sinh viên này.', life: 3000 });
-        return;
-    }
+    if (!studentToLock.value?.userId) return;
+
     try {
-        const response = await fetch(`http://localhost:8080/admin/students/${studentData.userId}/lock`, {
+        const response = await fetch(`http://localhost:8080/admin/students/${studentToLock.value.userId}/lock?reason=${selectedLockReason.value}`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`
-            }
+            headers: { Authorization: `Bearer ${token}` }
         });
-        const data = await response.json();
-        if (data.status === 'alreadyLocked') {
-            toast.add({ severity: 'warn', summary: 'Thông báo', detail: data.message, life: 3000 });
-        } else if (data.status === 'successResult') {
-            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã khóa tài khoản sinh viên thành công!', life: 3000 });
-            studentData.userStatus = 'LOCKED';
-        } else if (data.status === 'failResult') {
-            toast.add({ severity: 'error', summary: 'Thất bại', detail: data.message, life: 3000 });
+
+        const message = await response.text();
+
+        if (response.ok) {
+            toast.add({ severity: 'success', summary: 'Thành công', detail: message, life: 3000 });
+            lockDialog.value = false;
+            fetchStudentsFromBackend();
+        } else {
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: message, life: 3000 });
         }
     } catch (error) {
-        console.error('Lỗi thực thi khóa:', error);
-        toast.add({ severity: 'error', summary: 'Lỗi hệ thống', detail: 'Không thể kết nối đến máy chủ để thực hiện khóa tài khoản.', life: 3000 });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể kết nối máy chủ.', life: 3000 });
     }
 };
 
@@ -208,22 +210,16 @@ const unlockStudentAccount = async (studentData) => {
             return;
         }
 
-        const data = await response.json();
+        const message = await response.text();
 
-        if (data.status === 'alreadyActive') {
-            toast.add({ severity: 'info', summary: 'Thông báo', detail: data.message, life: 3000 });
-        } else if (data.status === 'successResult') {
-            toast.add({ severity: 'success', summary: 'Thành công', detail: data.message, life: 3000 });
-            studentData.userStatus = 'ACTIVE';
-            if (studentData.user) {
-                studentData.userStatus = 'ACTIVE';
-            }
-        } else if (data.status === 'failResult') {
-            toast.add({ severity: 'error', summary: 'Thất bại', detail: data.message, life: 3000 });
+        if (response.ok) {
+            toast.add({ severity: 'success', summary: 'Thành công', detail: message, life: 3000 });
+            fetchStudentsFromBackend();
+        } else {
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: message, life: 3000 });
         }
     } catch (error) {
-        console.error('Lỗi thực thi mở khóa:', error);
-        toast.add({ severity: 'error', summary: 'Lỗi hệ thống', detail: 'Không thể kết nối đến máy chủ để thực hiện mở khóa.', life: 3000 });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể kết nối máy chủ.', life: 3000 });
     }
 };
 
@@ -547,7 +543,7 @@ async function deleteSelectedStudents() {
                                 class="!m-0"
                                 :severity="slotProps.data.userStatus === 'LOCKED' ? 'success' : 'warn'"
                                 v-tooltip.top="slotProps.data.userStatus === 'LOCKED' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'"
-                                @click="slotProps.data.userStatus === 'LOCKED' ? unlockStudentAccount(slotProps.data) : lockStudentAccount(slotProps.data)"
+                                @click="slotProps.data.userStatus === 'LOCKED' ? unlockStudentAccount(slotProps.data) : confirmLockStudent(slotProps.data)"
                             />
                         </div>
                     </template>
@@ -662,6 +658,25 @@ async function deleteSelectedStudents() {
             <template #footer>
                 <Button label="No" icon="pi pi-times" text @click="deleteStudentsDialog = false" />
                 <Button label="Yes" icon="pi pi-check" text @click="deleteSelectedStudents" />
+            </template>
+        </Dialog>
+        <Dialog v-model:visible="lockDialog" :style="{ width: '450px' }" header="Xác nhận Khóa tài khoản" :modal="true">
+            <div class="flex flex-col gap-4 mt-2">
+                <div class="flex items-center gap-4 text-orange-500">
+                    <i class="pi pi-exclamation-triangle text-3xl" />
+                    <span v-if="studentToLock">
+                        Bạn đang khóa tài khoản sinh viên: <b>{{ studentToLock.fullname }}</b
+                        >. Vui lòng chọn lý do khóa.
+                    </span>
+                </div>
+                <div class="flex flex-col gap-2 mt-4">
+                    <label class="font-bold">Lý do khóa <span class="text-red-500">*</span></label>
+                    <Dropdown v-model="selectedLockReason" :options="lockReasons" optionLabel="label" optionValue="value" placeholder="-- Chọn lý do --" class="w-full" />
+                </div>
+            </div>
+            <template #footer>
+                <Button label="Hủy" icon="pi pi-times" text @click="lockDialog = false" severity="secondary" />
+                <Button label="Khóa tài khoản" icon="pi pi-check" severity="danger" @click="lockStudentAccount" />
             </template>
         </Dialog>
     </div>

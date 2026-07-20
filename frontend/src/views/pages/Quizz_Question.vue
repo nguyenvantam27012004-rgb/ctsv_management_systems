@@ -52,7 +52,6 @@ const fetchTopics = async () => {
     }
 };
 
-// Gọi lại API khi đổi trang hoặc đổi chuyên đề
 watch(selectedFilterTopicId, () => {
     lazyParams.value.page = 0;
     fetchQuestionsFromBackend();
@@ -62,8 +61,10 @@ const onPage = (event) => {
     lazyParams.value = event;
     fetchQuestionsFromBackend();
 };
-
-// Lấy danh sách câu hỏi theo Topic ID[cite: 6]
+const onSearch = () => {
+    lazyParams.value.page = 0;
+    fetchQuestionsFromBackend();
+};
 const fetchQuestionsFromBackend = async () => {
     if (!selectedFilterTopicId.value) return;
 
@@ -73,9 +74,18 @@ const fetchQuestionsFromBackend = async () => {
         const page = lazyParams.value.page;
         const size = lazyParams.value.rows;
 
-        // Trỏ đến endpoint /{topicId} của QuizQuestionController[cite: 6]
-        const url = `http://localhost:8080/admin/questions/${selectedFilterTopicId.value}?page=${page}&size=${size}`;
+       let url = '';
 
+        if (searchKeyword.value && searchKeyword.value.trim() !== '') {
+            url = `http://localhost:8080/admin/questions/search?keyword=${encodeURIComponent(searchKeyword.value.trim())}&page=${page}&size=${size}`;
+        }
+        else {
+            if (!selectedFilterTopicId.value) {
+                loading.value = false;
+                return; 
+            }
+            url = `http://localhost:8080/admin/questions/${selectedFilterTopicId.value}?page=${page}&size=${size}`;
+        }
         const response = await fetch(url, {
             method: 'GET',
             headers: {
@@ -112,7 +122,6 @@ function hideDialog() {
     submitted.value = false;
 }
 
-// Lưu hoặc cập nhật câu hỏi[cite: 6, 7]
 async function saveQuestion() {
     submitted.value = true;
     const isUpdate = !!Question.value.id;
@@ -124,7 +133,6 @@ async function saveQuestion() {
 
     const token = localStorage.getItem('token');
 
-    // Payload khớp với QuestionRequest[cite: 7]
     const payload = {
         topicId: Question.value.topicId,
         questionText: Question.value.questionText,
@@ -181,7 +189,6 @@ function confirmDeleteQuestion(questionData) {
     deleteQuestionDialog.value = true;
 }
 
-// Xóa câu hỏi[cite: 6]
 async function deleteQuestion() {
     const token = localStorage.getItem('token');
 
@@ -204,30 +211,22 @@ async function deleteQuestion() {
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ.', life: 3000 });
     }
 }
-
-// Tạo tỷ lệ ảo cho cột "% Đúng" vì BE chưa có
-const getMockProgress = (id) => {
-    return (id * 17) % 100;
-};
 </script>
 
 <template>
     <div>
         <Toast />
         <div class="card bg-white rounded-lg shadow-sm border border-slate-200">
-            <!-- Phần Tiêu đề và Nút Thêm Mới -->
             <div class="px-6 pt-6 pb-4">
                 <div class="flex items-center gap-4 mb-4">
                     <h2 class="text-xl font-medium text-slate-800 m-0">Ngân hàng câu hỏi</h2>
                     <Button label="Thêm mới" size="small" outlined class="!py-1 !px-3 text-sm" @click="openNew" :disabled="!selectedFilterTopicId" />
                 </div>
 
-                <!-- Khu vực Bộ lọc (Tìm kiếm & Dropdown) được bọc trong khối xám mượt mà -->
                 <div class="flex flex-col md:flex-row justify-between items-center bg-slate-50 p-3 rounded-md border border-slate-200 gap-4">
-                    <!-- Nhóm Tìm kiếm -->
                     <div class="p-inputgroup w-full md:max-w-md">
-                        <InputText placeholder="Tìm..." v-model="searchKeyword" class="bg-white" />
-                        <Button label="Tìm" class="!bg-slate-200 !text-slate-700 !border-slate-300 hover:!bg-slate-300" />
+                        <InputText placeholder="Tìm câu hỏi..." v-model="searchKeyword" class="bg-white" @keyup.enter="onSearch" />
+                        <Button label="Tìm" class="!bg-slate-200 !text-slate-700 !border-slate-300 hover:!bg-slate-300" @click="onSearch" />
                     </div>
 
                     <!-- Dropdown Chọn Loại -->
@@ -235,7 +234,6 @@ const getMockProgress = (id) => {
                 </div>
             </div>
 
-            <!-- Bảng danh sách câu hỏi -->
             <div class="border-t border-slate-200">
                 <DataTable
                     ref="dt"
@@ -276,16 +274,6 @@ const getMockProgress = (id) => {
                             <span class="text-sm text-slate-600">
                                 {{ slotProps.data.topicName }}
                             </span>
-                        </template>
-                    </Column>
-
-                    <!-- Cột % Đúng -->
-                    <Column header="% Đúng" style="width: 8rem" headerClass="bg-slate-100 text-slate-700 font-semibold">
-                        <template #body="slotProps">
-                            <div class="flex flex-col gap-1 w-full mt-1">
-                                <ProgressBar :value="getMockProgress(slotProps.data.id)" :showValue="false" class="h-1.5 w-16" :style="{ 'background-color': '#e2e8f0' }" />
-                                <span class="text-[10px] text-slate-500 font-medium">{{ getMockProgress(slotProps.data.id) }}%</span>
-                            </div>
                         </template>
                     </Column>
 

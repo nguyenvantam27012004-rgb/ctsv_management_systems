@@ -22,11 +22,12 @@ const classDialog = ref(false);
 const submitted = ref(false);
 
 const classData = ref({
-    
+
     facultyId: null,
     educationLevel: '',
     academicYearId: null,
-    classNumber: null
+    classNumber: null,
+    createdAt: null
 });
 
 const openNew = () => {
@@ -34,7 +35,8 @@ const openNew = () => {
         facultyId: null,
         educationLevel: '',
         academicYearId: null,
-        classNumber: null
+        classNumber: null,
+        createdAt: new Date().toISOString()
     };
 
     submitted.value = false;
