@@ -140,7 +140,7 @@ function formatDate(dateStr) {
                             </div>
                             
                             <div class="border-t border-surface pt-3 flex flex-col gap-1 text-xs text-surface-400">
-                                <span><i class="pi pi-calendar mr-1"></i> {{ formatDate(item.createdAt) }}</span>
+                                <span><i class="pi pi-calendar mr-1"></i> {{ formatDate(item.created_at) }}</span>
                                 <span><i class="pi pi-user text-blue-400 mr-1"></i> Đăng bởi: <b class="text-surface-700 dark:text-surface-200">{{ item.createdByFullname || 'Ban quản trị' }}</b></span>
                             </div>
                         </div>
@@ -154,7 +154,7 @@ function formatDate(dateStr) {
         <div v-if="selectedNotification" class="flex flex-col gap-4 mt-2">
             <div class="flex flex-wrap gap-4 text-xs bg-surface-50 dark:bg-surface-800 p-3 rounded-lg border border-surface text-surface-500">
                 <span><i class="pi pi-user text-blue-500 mr-1"></i> <b>Nơi ban hành:</b> {{ selectedNotification.createdByFullname || 'Ban quản trị' }}</span>
-                <span><i class="pi pi-calendar text-blue-500 mr-1"></i> <b>Ngày đăng:</b> {{ formatDate(selectedNotification.createdAt) }}</span>
+                <span><i class="pi pi-calendar text-blue-500 mr-1"></i> <b>Ngày đăng:</b> {{ formatDate(selectedNotification.created_at) }}</span>
             </div>
 
             <div v-if="selectedNotification.summary" class="p-3 bg-blue-50 dark:bg-blue-950/40 border-l-4 border-blue-500 rounded-r-lg text-sm text-surface-700 dark:text-surface-300 italic font-medium">

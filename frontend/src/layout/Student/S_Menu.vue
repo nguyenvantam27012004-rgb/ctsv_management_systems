@@ -4,63 +4,63 @@ import AppMenuItem from '../AppMenuItem.vue';
 
 const model = ref([
     {
-        label: 'Announcement',
+        label: 'Thông báo và truyền thông ',
         path: '/student',
         items: [
             {
-                label: 'News',
+                label: 'Thông báo',
                 icon: 'pi pi-fw pi-bell',
                 to: '/student'
             }
         ]
     },
     {
-        label: 'Personal',
+        label: 'Cá nhân',
         icon: 'pi pi-fw pi-user',
         path: '/student',
         items: [
              {
-                label: 'Information',
+                label: 'Thông tin cá nhân',
                 icon: 'pi pi-fw pi-id-card',
                 to: '/student/profile'
             },
             {
-                label: 'Affairs Points ',
+                label: 'Số ngày công tác xã hội',
                 icon: 'pi pi-fw pi-star',
                 to: '/student/affairs_Points'
             }
         ]
     },
     {
-        label: 'Event',
+        label: 'Sự kiện',
         icon: 'pi pi-fw pi-calendar',
         path: '/student',
         items: [
              {
-                label: 'Register Activity',
+                label: 'Đăng kí sự kiện',
                 icon: 'pi pi-fw pi-calendar-plus',
                 to: '/student/register_Activity'
             },
         ]
     },
      {
-        label: 'Administrative Request',
+        label: 'Thông tin xử lý thủ tục hành chính',
         icon: 'pi pi-fw pi-user',
         path: '/student',
         items: [
              {
-                label: 'Administrative Request',
+                label: 'Đơn thủ tục hành chính',
                 icon: 'pi pi-fw pi-id-card',
                 to: '/student/administrative_Request'
             },
         ]
     },
     {
-        label:'Accommodation Declare',
+        label:'Khai báo thông tin cư trú',
         path:'/student',
         items:[
             {
-                label: 'Accommodation Declare',
+                label: 'Thông tin khai báo',
                 icon: 'pi pi-fw pi-home', 
                 to: '/student/accommodation'
             },

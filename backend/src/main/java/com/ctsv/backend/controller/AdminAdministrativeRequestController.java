@@ -1,6 +1,7 @@
 package com.ctsv.backend.controller;
 
 import com.ctsv.backend.dto.request.AdminProcessRequest;
+import com.ctsv.backend.dto.request.BatchProcessRequest;
 import com.ctsv.backend.dto.response.AdministrativeRequestResponse;
 import com.ctsv.backend.service.AdministrativeRequestService;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -68,6 +70,15 @@ public class AdminAdministrativeRequestController {
             return ResponseEntity.ok(Map.of("status", "success", "message", "Xóa đơn yêu cầu hành chính thành công!"));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(createErrorBody(e.getMessage()));
+        }
+    }
+    @PostMapping("/batch-process")
+    public ResponseEntity<?> processBatchRequests(Principal principal, @RequestBody BatchProcessRequest requests){
+        try {
+            requestService.processBatchRequests(principal.getName(), requests);
+            return ResponseEntity.ok(Map.of("message", "Đã xử lý hàng loạt thành công " + requests.getRequestIds().size() + " hồ sơ!"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }
 }

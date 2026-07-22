@@ -51,6 +51,19 @@ const formExtraData = ref({
     currentYear: '2026',
     studentNote: '',
 });
+const getStartOfCurrentSemester = () => {
+    const now = new Date();
+    const month = now.getMonth() + 1; 
+    const year = now.getFullYear();
+    
+    if (month >= 9 && month <= 12) {
+        return new Date(year, 8, 1, 0, 0, 0);
+    } else if (month >= 1 && month <= 6) {
+        return new Date(year, 1, 1, 0, 0, 0);
+    } else {
+        return new Date(year, 6, 1, 0, 0, 0);
+    }
+};
 const newRequest = ref({
     requestTypeId: null,    
     title: '',
@@ -211,6 +224,21 @@ const openCreateModal = () => {
     const currentType = formTypes.value.find(t => t.typeCode === activeTabCode.value);
     if (!currentType) {
         toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không xác định được cấu trúc biểu mẫu!' });
+        return;
+    }
+    const startOfSemester = getStartOfCurrentSemester();
+    const hasExistingInSemester = requests.value.some(r => {
+        const createdDate = new Date(r.createdAt);
+        return r.typeCode === currentType.typeCode && createdDate >= startOfSemester && r.status !== 'REJECTED';
+    });
+
+    if (hasExistingInSemester) {
+        toast.add({ 
+            severity: 'warn', 
+            summary: 'Chặn trùng lặp', 
+            detail: `Trong học kỳ này, bạn đã gửi đơn "${currentType.typeCode}" rồi. Mỗi học kỳ bạn chỉ được tạo 01 đơn cho mỗi loại thủ tục!`,
+            life: 5000
+        });
         return;
     }
     newRequest.value = {
@@ -473,7 +501,7 @@ onMounted(() => {
                         <div class="font-bold text-[11px]">Độc lập – Tự do – Hạnh phúc</div>
                         <div class="w-32 h-[1px] bg-black mx-auto mt-1"></div>
                     </div>
-                    <div class="text-center mb-4"><h4 class="font-bold text-sm uppercase">ĐƠN XIN XÁC NHẬN 2</h4></div>
+                    <div class="text-center mb-4"><h4 class="font-bold text-sm uppercase">ĐƠN XIN XÁC NHẬN TẠM HOÃN NGHĨA VỤ QUÂN SỰ</h4></div>
                     <div class="mb-4">Kính gửi: Ban Giám Học Trường Đại học Công nghệ Sài Gòn</div>
 
                     <div class="flex flex-wrap gap-y-2.5 text-xs font-times items-center">
@@ -559,7 +587,7 @@ onMounted(() => {
                         <div class="font-bold text-[11px]">Độc lập – Tự do – Hạnh phúc</div>
                         <div class="w-32 h-[1px] bg-black mx-auto mt-1"></div>
                     </div>
-                    <div class="text-center mb-4"><h4 class="font-bold text-sm uppercase">ĐƠN XIN XÁC NHẬN 1</h4></div>
+                    <div class="text-center mb-4"><h4 class="font-bold text-sm uppercase">ĐƠN XIN XÁC NHẬN </h4></div>
                     <div class="mb-4">Kính gửi: Phòng Công tác Sinh viên</div>
 
                     <div class="flex flex-wrap gap-y-2.5 text-xs font-times items-center">
@@ -610,7 +638,7 @@ onMounted(() => {
                         <div class="font-bold text-[11px]">Độc lập – Tự do – Hạnh phúc</div>
                         <div class="w-32 h-[1px] bg-black mx-auto mt-1"></div>
                     </div>
-                    <div class="text-center mb-4"><h4 class="font-bold text-sm uppercase">GIẤY XÁC NHẬN</h4></div>
+                    <div class="text-center mb-4"><h4 class="font-bold text-sm uppercase">GIẤY XÁC NHẬN VAY VỐN SINH VIÊN</h4></div>
                     <div class="flex flex-wrap gap-y-2.5 text-xs font-times items-center">
                         <div class="w-full sm:w-1/2">Họ và tên: <input type="text" :value="studentProfile.fullName" disabled class="border-b border-gray-400 w-2/3bg-transparent px-1 focus:outline-none font-medium text-gray-900" style="opacity: 1; -webkit-text-fill-color: currentcolor;" /></div>
                         <div class="w-full sm:w-1/2">Sinh ngày: <input type="text" :value="studentProfile.birthDate" disabled class="border-b border-gray-400 w-24 text-center bg-gray-50 focus:outline-none" /> 

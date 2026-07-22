@@ -271,7 +271,7 @@ public class ActivityService {
                 throw new IllegalArgumentException("Sinh viên này đã được điểm danh từ trước!");
             }
             if (registration.getAttendanceStatus() != ActivityRegistration.AttendanceStatus.REGISTERED) {
-                throw new IllegalArgumentException("Trạng thái đăng ký không hợp lệ (Sinh viên có thể đã hủy tham gia).");
+                throw new IllegalArgumentException("Trạng thái đăng ký không hợp lệ");
             }
             registration.setCheckinTime(LocalDateTime.now());
             registration.setCheckedInByUser(executor);

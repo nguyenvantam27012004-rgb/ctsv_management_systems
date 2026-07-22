@@ -2,6 +2,7 @@ package com.ctsv.backend.service;
 
 import com.ctsv.backend.dto.request.AdminProcessRequest;
 import com.ctsv.backend.dto.request.AdministrativeSubmitRequest;
+import com.ctsv.backend.dto.request.BatchProcessRequest;
 import com.ctsv.backend.dto.response.AdministrativeRequestResponse;
 import com.ctsv.backend.dto.response.RequestTypeResponse;
 import com.ctsv.backend.entity.AdministrativeRequest;
@@ -30,6 +31,7 @@ public class AdministrativeRequestService {
     private final RequestTypeRepository typeRepository;
     private final StudentRepository studentRepository;
     private final UserRepository userRepository;
+    private final AdministrativeRequestRepository administrativeRequestRepository;
     public AdministrativeRequestResponse convertToResponse(AdministrativeRequest request) {
         AdministrativeRequestResponse res = new AdministrativeRequestResponse();
         res.setId(request.getId());
@@ -65,6 +67,22 @@ public class AdministrativeRequestService {
                 .orElseThrow(()->new RuntimeException("Không tìm thấy thông tin sinh viên "));
         RequestType requestType= typeRepository.findById(requestDTO.getRequestTypeId())
                 .orElseThrow(()-> new RuntimeException("Loại thủ tục đó không tồn tại"));
+        LocalDateTime now = LocalDateTime.now();
+        int month=now.getMonthValue();
+        int year =now.getYear();
+        LocalDateTime startOfSemester;
+        if(month>=9 && month<=12){
+            startOfSemester=LocalDateTime.of(year,9,1,0,0);
+        }else  if(month>=1 && month<=6){
+            startOfSemester=LocalDateTime.of(year,1,1,0,0);
+        }
+        else{
+         startOfSemester=LocalDateTime.of(year,6,1,0,0);
+        }
+        long count= administrativeRequestRepository.countRequestsInCurrentSemester(student.getId(), requestDTO.getRequestTypeId(),startOfSemester);
+        if(count >0){
+            throw new IllegalArgumentException("Mỗi 1 học kì bạn chỉ có thể gửi 1 đơn thôi!!!");
+        }
         AdministrativeRequest request = new AdministrativeRequest();
         request.setStudent(student);
         request.setRequestType(requestType);
@@ -83,7 +101,7 @@ public class AdministrativeRequestService {
         if (!request.getStudent().getUser().getUsername().equals(username)) {
             throw new IllegalArgumentException("Bạn không có quyền chỉnh sửa đơn này!");
         }
-        if (request.getStatus() != AdministrativeRequest.RequestStatus.PENDING || request.getStatus() != AdministrativeRequest.RequestStatus.REJECTED) {
+        if (request.getStatus() != AdministrativeRequest.RequestStatus.PENDING && request.getStatus() != AdministrativeRequest.RequestStatus.REJECTED) {
             throw new IllegalArgumentException("Chỉ được phép cập nhật đơn khi ở trạng thái chờ tiếp nhận (PENDING) hoặc ở trạng thái bị từ chối (REJECTED)");
         }
         RequestType requestType = typeRepository.findById(requestDTO.getRequestTypeId())
@@ -134,12 +152,16 @@ public class AdministrativeRequestService {
         User admin = userRepository.findByUsername(adminUsername)
                 .orElseThrow(() -> new IllegalArgumentException("Cán bộ xử lý không hợp lệ"));
         AdministrativeRequest.RequestStatus targetStatus = AdministrativeRequest.RequestStatus.valueOf(processDTO.getStatus().toUpperCase());
-        if (targetStatus != AdministrativeRequest.RequestStatus.REJECTED && processDTO.getDueDate() == null) {
+        if (targetStatus == AdministrativeRequest.RequestStatus.PROCESSING && processDTO.getDueDate() == null) {
             throw new IllegalArgumentException("Bắt buộc phải thiết lập ngày hẹn trả kết quả chính thức cho sinh viên!");
         }
         request.setStatus(targetStatus);
         request.setAdminNote(processDTO.getAdminNote());
-        request.setDueDate(processDTO.getDueDate());
+        if (targetStatus == AdministrativeRequest.RequestStatus.REJECTED) {
+            request.setDueDate(null);
+        } else if (processDTO.getDueDate() != null) {
+            request.setDueDate(processDTO.getDueDate());
+        }
         request.setProcessedBy(admin);
         request.setProcessedAt(LocalDateTime.now());
         if (targetStatus == AdministrativeRequest.RequestStatus.APPROVED) {
@@ -188,5 +210,38 @@ public class AdministrativeRequestService {
             request.setIsDeleted(true);
             requestRepository.save(request);
         }
+    }
+    @Transactional
+    public void processBatchRequests(String username, BatchProcessRequest batchProcessRequest){
+        User admin = userRepository.findByUsername(username).orElseThrow(()->new IllegalArgumentException("Cán bộ xử lí không hợp lệ!!"));
+        AdministrativeRequest.RequestStatus targetStatus= AdministrativeRequest.RequestStatus.valueOf(batchProcessRequest.getStatus().toUpperCase());
+        if (targetStatus == AdministrativeRequest.RequestStatus.PROCESSING) {
+            if (batchProcessRequest.getDueDate() == null || batchProcessRequest.getDueDate().isBefore(LocalDateTime.now())) {
+                throw new IllegalArgumentException("Ngày hẹn trả kết quả không được trống và phải nằm ở tương lai!");
+            }
+        }
+        List<AdministrativeRequest> requests = requestRepository.findAllById(batchProcessRequest.getRequestIds());
+
+        for (AdministrativeRequest request : requests) {
+            if (request.getStatus() == AdministrativeRequest.RequestStatus.PENDING ||
+                    request.getStatus() == AdministrativeRequest.RequestStatus.PROCESSING) {
+
+                request.setStatus(targetStatus);
+                request.setAdminNote(batchProcessRequest.getAdminNote());
+                if (targetStatus == AdministrativeRequest.RequestStatus.REJECTED) {
+                    request.setDueDate(null);
+                } else if (batchProcessRequest.getDueDate() != null) {
+                    request.setDueDate(batchProcessRequest.getDueDate());
+                }
+                request.setProcessedBy(admin);
+                request.setProcessedAt(LocalDateTime.now());
+                if (targetStatus == AdministrativeRequest.RequestStatus.APPROVED) {
+                    request.setSignedBy(batchProcessRequest.getSignedBy());
+                }
+            }
+        }
+
+        requestRepository.saveAll(requests);
+
     }
 }

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, computed } from 'vue';
 import { useToast } from 'primevue/usetoast';
 
 const requests = ref([]);
@@ -13,6 +13,100 @@ const toast = useToast();
 const displayProcessModal = ref(false);
 const isEditingProcess = ref(false);
 const selectedRequest = ref(null);
+const selectedIds = ref([]);
+const displayBatchModal = ref(false);
+const batchStepAction = ref('PROCESSING');
+const batchForm = ref({
+    dueDate: null,
+    signedBy: 'Hiệu Trưởng',
+    adminNote: 'Đã phê duyệt hàng loạt'
+});
+
+const isAllSelected = computed(() => {
+ const selectableRequests = requests.value.filter(r => {
+        if (activeTab.value === 'PENDING') return r.status === 'PENDING';
+        if (activeTab.value === 'PROCESSING') return r.status === 'PROCESSING';
+        return r.status === 'PENDING' || r.status === 'PROCESSING';
+    });
+    return selectableRequests.length > 0 && selectedIds.value.length === selectableRequests.length;
+});
+
+const toggleSelectAll = (e) => {
+    if (e.target.checked) {
+        selectedIds.value = requests.value
+            .filter(r => {
+                if (activeTab.value === 'PENDING') return r.status === 'PENDING';
+                if (activeTab.value === 'PROCESSING') return r.status === 'PROCESSING';
+                return r.status === 'PENDING' || r.status === 'PROCESSING';
+            })
+            .map(r => r.id);
+    } else {
+        selectedIds.value = [];
+    }
+};
+
+// Mở duyệt hàng loạt
+const openBatchModal = (targetAction) => {
+    if (selectedIds.value.length === 0) {
+        toast.add({ severity: 'warn', summary: 'Thông báo', detail: 'Vui lòng chọn ít nhất 01 hồ sơ để xử lý hàng loạt!' });
+        return;
+    }
+    batchStepAction.value = targetAction;
+    if (targetAction === 'PROCESSING') {
+        batchForm.value.adminNote = 'Đã tiếp nhận hồ sơ và hẹn ngày trả kết quả.';
+    } else if (targetAction === 'APPROVED') {
+        batchForm.value.adminNote = 'Đã phê duyệt và hoàn tất hồ sơ.';
+    } else if (targetAction === 'REJECTED') {
+        batchForm.value.adminNote = 'Hồ sơ chưa đạt yêu cầu, vui lòng kiểm tra lại.';
+    }
+    displayBatchModal.value = true;
+};
+
+// Hàm duyệt hàng loạt
+const handleSaveBatchProcess = async () => {
+    if (batchStepAction.value === 'PROCESSING' && !batchForm.value.dueDate) {
+        toast.add({ severity: 'warn', summary: 'Cảnh báo', detail: 'Bắt buộc phải chọn Ngày hẹn trả kết quả khi phê duyệt hàng loạt!' });
+        return;
+    }
+
+    loading.value = true;
+    try {
+        const token = localStorage.getItem('token');
+        const formattedDueDate = (batchStepAction.value === 'PROCESSING' && batchForm.value.dueDate)
+            ? new Date(batchForm.value.dueDate).toISOString()
+            : null;
+        const payload = {
+            requestIds: selectedIds.value,
+            status: batchStepAction.value,
+            adminNote: batchForm.value.adminNote,
+            dueDate: formattedDueDate,
+            signedBy: batchStepAction.value === 'APPROVED' ? batchForm.value.signedBy : null
+        };
+
+        const response = await fetch('http://localhost:8080/admin/administrative-requests/batch-process', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}` 
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (response.ok) {
+            displayBatchModal.value = false;
+            toast.add({ severity: 'success', summary: 'Thành công', detail: result.message || 'Đã xử lý hàng loạt thành công!' });
+            selectedIds.value = []; 
+            loadRequests(currentPage.value, rowsPerPage.value); 
+        } else {
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: result.message || 'Lỗi xử lý hàng loạt' });
+        }
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ' });
+    } finally {
+        loading.value = false;
+    }
+};
 
 const statusFilters = ref([
     { label: 'Tất cả đơn', value: 'ALL' },
@@ -26,7 +120,7 @@ const processForm = ref({
     status: 'PROCESSING',
     dueDate: null,
     adminNote: '',
-    signedBy: 'Trưởng phòng CTSV'
+    signedBy: 'Hiệu Trưởng'
 });
 
 const getStatusBadge = (status) => {
@@ -104,20 +198,14 @@ const viewData = ref({
 });
 const openViewModal = (request) => {
     selectedRequest.value = request;
-    
-    // Gán dữ liệu cơ bản từ request DTO
     viewData.value.fullName = request.studentName;
     viewData.value.studentCode = request.studentCode;
     viewData.value.classCode = request.classCode;
     viewData.value.typeCode = request.typeCode;
     viewData.value.createdAt = request.createdAt ? new Date(request.createdAt).toLocaleDateString('vi-VN') : '---';
-    
-    // Nhận diện hệ đào tạo dựa trên chữ cái đầu của mã lớp
     const upperClass = request.classCode ? request.classCode.toUpperCase().trim() : '';
     let isCaoDang = upperClass.startsWith('C');
     viewData.value.degreeType = isCaoDang ? 'Cao đẳng' : 'Đại học';
-
-    // Tự động phân loại Khoa & Ngành mặc định theo mã lớp học
     viewData.value.faculty = 'Công nghệ Thông tin';
     viewData.value.majorName = 'Công nghệ thông tin';
     if (upperClass.includes('VT')) { viewData.value.faculty = 'Điện tử - Viễn thông'; viewData.value.majorName = 'Công nghệ Kỹ thuật Điện tử - Viễn thông'; }
@@ -260,6 +348,7 @@ const triggerPrintRequest = (request) => {
     // 1. Lấy chuỗi reason thô từ API response và bẻ mảng
     const reasonRaw = request.reason || '';
     const parts = reasonRaw.split(' | ');
+    const signedByTitle = (request.signedBy || 'Hiệu trưởng').toUpperCase();
 
     // 2. Khởi tạo sẵn các biến động mặc định chứa thông tin bóc tách
     let phoneStr = 'Chưa cập nhật';
@@ -379,7 +468,7 @@ const triggerPrintRequest = (request) => {
                     <div class="print-line"></div>
                 </div>
                 <div class="text-center" style="margin-top: 15px; margin-bottom: 15px;">
-                    <h4 class="font-bold text-14 uppercase">ĐƠN XIN XÁC NHẬN</h4>
+                    <h4 class="font-bold text-14 uppercase">ĐƠN XIN XÁC NHẬN TẠM HOÃN NGHĨA VỤ QUÂN SỰ</h4>
                 </div>
                 <div class="mb-3"><b>Kính gửi:</b> Ban Giám Hiệu Trường Đại học Công nghệ Sài Gòn</div>
 
@@ -455,7 +544,8 @@ const triggerPrintRequest = (request) => {
                         <td style="width: 45%;"></td>
                         <td style="width: 55%; text-align: center; vertical-align: top;">
                             <div class="italic">Tp.Hồ Chí Minh, ngày ..... tháng ..... năm 2026</div>
-                            <div class="font-bold uppercase" style="margin-top: 5px;">HIỆU TRƯỞNG</div>
+                            <!-- 🌟 Đã sửa: Tự động đổi theo signedByTitle (HIỆU TRƯỞNG hoặc PHÓ HIỆU TRƯỞNG) -->
+                            <div class="font-bold uppercase" style="margin-top: 5px;">${signedByTitle}</div>
                             <div class="text-11 italic font-normal">(Hoặc người thừa lệnh ký duyệt)</div>
                             <div style="height: 55px;"></div>
                             <div class="font-bold">PGS. TS. Cao Hào Thi</div>
@@ -469,7 +559,7 @@ const triggerPrintRequest = (request) => {
         htmlContent = `
             <div class="print-container">
                 <div class="text-center" style="margin-bottom: 25px;">
-                    <div class="font-bold text-16 uppercase" style="margin: 0; letter-spacing: 0.5px;">GIẤY XÁC NHẬN VAY VỐN TÍN DỤNG</div>
+                    <div class="font-bold text-16 uppercase" style="margin: 0; letter-spacing: 0.5px;">GIẤY XÁC NHẬN VAY VỐN TÍN DỤNG SINH VIÊN</div>
                 </div>
 
                 <table class="table-data" style="line-height: 1.8;">
@@ -526,10 +616,10 @@ const triggerPrintRequest = (request) => {
                             <div class="font-bold">${request.studentName || '---'}</div>
                         </td>
                         <td style="width: 55%; text-align: center; vertical-align: top;">
-                            <div class="italic">Tp.Hồ Chí Minh, ngày ${currentDay} tháng ${currentMonth} năm ${currentYear}</div>
-                            <div class="font-bold">THỪA LỆNH HIỆU TRƯỞNG</div>
-                            <div class="uppercase font-bold">${request.signedBy || 'TRƯỞNG PHÒNG CTSV'}</div>
-                            <div style="height: 65px;"></div>
+                            <div class="italic">Tp.Hồ Chí Minh, ngày ..... tháng ..... năm 2026</div>
+                            <div class="font-bold uppercase" style="margin-top: 5px;">${signedByTitle}</div>
+                            <div class="text-11 italic font-normal">(Hoặc người thừa lệnh ký duyệt)</div>
+                            <div style="height: 55px;"></div>
                             <div class="font-bold">PGS. TS. Cao Hào Thi</div>
                         </td>
                     </tr>
@@ -586,9 +676,10 @@ const triggerPrintRequest = (request) => {
                             <div class="font-normal">Hiện là sinh viên năm thứ <span class="font-bold">${currentYearStr}</span> Học kỳ: <span class="font-bold">${currentSemesterStr}</span></div>
                             <div class="font-normal">Năm học: <span class="font-bold">${schoolYearStr}</span> Khóa học: <span class="font-bold">${academicYearStr}</span></div>
                         </td>
-                        <td style="width: 55%; text-align: center; padding-top: 15px; vertical-align: top;">
-                            <div class="italic">Tp.Hồ Chí Minh, ngày ${currentDay} tháng ${currentMonth} năm ${currentYear}</div>
-                            <div class="font-bold uppercase" style="margin-top: 5px;">HIỆU TRƯỞNG</div>
+                        <td style="width: 55%; text-align: center; vertical-align: top;">
+                            <div class="italic">Tp.Hồ Chí Minh, ngày ..... tháng ..... năm 2026</div>
+                            <div class="font-bold uppercase" style="margin-top: 5px;">${signedByTitle}</div>
+                            <div class="text-11 italic font-normal">(Hoặc người thừa lệnh ký duyệt)</div>
                             <div style="height: 55px;"></div>
                             <div class="font-bold">PGS. TS. Cao Hào Thi</div>
                         </td>
@@ -679,8 +770,52 @@ onMounted(() => loadRequests());
                         @click="switchTab(tab.value)" />
             </div>
         </div>
+        <div v-if="selectedIds.length > 0" class="bg-blue-50 border border-blue-200 p-3 rounded-lg mb-4 flex items-center justify-between shadow-sm">
+            <div class="text-sm font-semibold text-blue-900 flex items-center gap-2">
+                <i class="pi pi-check-square text-blue-600 text-lg"></i>
+                <span>Đã chọn <b class="text-blue-700 font-bold">{{ selectedIds.length }}</b> hồ sơ</span>
+            </div>
+            <div class="flex gap-2">
+                <!-- NÚT BƯỚC 1: Hiện khi ở Tab "Tất cả" hoặc Tab "Chờ tiếp nhận" -->
+                <Button v-if="activeTab === 'PENDING' || activeTab === 'ALL'" 
+                        label="Tiếp nhận & Hẹn ngày trả" 
+                        icon="pi pi-calendar-plus" 
+                        severity="info" 
+                        size="small" 
+                        @click="openBatchModal('PROCESSING')" />
+
+                <!-- NÚT BƯỚC 2: Hiện khi ở Tab "Đang xử lý" hoặc Tab "Tất cả" -->
+                <Button v-if="activeTab === 'PROCESSING' || activeTab === 'ALL'" 
+                        label="Phê duyệt ký duyệt" 
+                        icon="pi pi-check-circle" 
+                        severity="success" 
+                        size="small" 
+                        @click="openBatchModal('APPROVED')" />
+
+                <Button v-if="activeTab === 'PROCESSING' || activeTab === 'ALL'" 
+                        label="Từ chối hàng loạt" 
+                        icon="pi pi-times-circle" 
+                        severity="danger" 
+                        size="small" 
+                        @click="openBatchModal('REJECTED')" />
+            </div>
+        </div>
 
         <DataTable :value="requests" lazy paginator :rows="rowsPerPage" :totalRecords="totalRecords" @page="onPageChange" responsiveLayout="scroll" class="p-datatable-sm">
+            <Column class="w-[50px] text-center">
+                <template #header>
+                    <input type="checkbox" @change="toggleSelectAll" :checked="isAllSelected" title="Chọn tất cả" />
+                </template>
+                <template #body="s">
+                    <!-- Tích chọn linh hoạt theo từng trạng thái -->
+                    <input type="checkbox" 
+                        v-if="(activeTab === 'PENDING' && s.data.status === 'PENDING') || 
+                                (activeTab === 'PROCESSING' && s.data.status === 'PROCESSING') || 
+                                (activeTab === 'ALL' && (s.data.status === 'PENDING' || s.data.status === 'PROCESSING'))" 
+                        :value="s.data.id" 
+                        v-model="selectedIds" />
+                </template>
+            </Column>
             <Column field="id" header="Mã đơn" class="font-bold w-[90px]"></Column>
             <Column header="Thông tin Sinh viên" style="min-width: 14rem">
                 <template #body="s">
@@ -752,7 +887,6 @@ onMounted(() => loadRequests());
                     <select v-model="processForm.signedBy" class="w-full p-2 border border-surface rounded bg-transparent">
                         <option value="Hiệu trưởng">Hiệu trưởng</option>
                         <option value="Phó Hiệu trưởng">Phó Hiệu trưởng</option>
-                        <option value="Trưởng phòng CTSV">Trưởng phòng CTSV</option>
                     </select>
                 </div>
                 <div class="flex flex-col gap-1">
@@ -778,7 +912,7 @@ onMounted(() => loadRequests());
 
                 <div v-if="viewData.typeCode.toLowerCase().includes('nghĩa vụ quân sự')">
                     <div class="text-center mb-6">
-                        <h4 class="font-bold text-base uppercase">ĐƠN XIN XÁC NHẬN</h4>
+                        <h4 class="font-bold text-base uppercase">ĐƠN XIN XÁC NHẬN TẠM HOẠN NGHĨA VỤ QUÂN SỰ</h4>
                     </div>
                     <div class="mb-4"><b>Kính gửi:</b> Ban Giám Hiệu Trường Đại học Công nghệ Sài Gòn</div>
 
@@ -856,11 +990,11 @@ onMounted(() => loadRequests());
                         </td>
                         <td style="width: 55%; text-align: center; vertical-align: top;">
                             <div class="italic text-gray-700">Tp.Hồ Chí Minh, ngày {{ viewData.createdAt.split('/')[0] }} tháng {{ viewData.createdAt.split('/')[1] }} năm {{ viewData.createdAt.split('/')[2] }}</div>
-                            <div class="font-bold uppercase mt-1 text-gray-900">
-                                {{ viewData.typeCode.toLowerCase().includes('vay vốn') ? 'THỪA LỆNH HIỆU TRƯỞNG' : 'HIỆU TRƯỞNG' }}
+                           <div class="font-bold uppercase mt-1 text-gray-900">
+                                {{ viewData.typeCode.toLowerCase().includes('vay vốn') ? 'THỪA LỆNH HIỆU TRƯỞNG' : (selectedRequest?.signedBy ? selectedRequest.signedBy.toUpperCase() : 'HIỆU TRƯỞNG') }}
                             </div>
                             <div v-if="viewData.typeCode.toLowerCase().includes('vay vốn')" class="font-bold text-xs uppercase text-gray-700">
-                                [ {{ selectedRequest?.signedBy || 'TRƯỞNG PHÒNG CTSV' }} ]
+                                [ {{ selectedRequest?.signedBy || 'HIỆU TRƯỞNG' }} ]
                             </div>
                             <div class="text-[11px] italic text-gray-500 font-normal" v-if="!viewData.typeCode.toLowerCase().includes('vay vốn')">
                                 (Hoặc người thừa lệnh ký duyệt văn bản)
@@ -881,6 +1015,48 @@ onMounted(() => loadRequests());
                 <div class="flex justify-end gap-2 pt-2 border-t">
                     <Button v-if="selectedRequest?.status === 'PENDING'" label="Tiếp nhận thụ lý đơn này" icon="pi pi-shield" class="bg-blue-600 text-white border-none text-xs px-3 py-1.5" @click="displayViewModal = false; openProcessModal(selectedRequest, false)" />
                     <Button label="Đóng cửa sổ" icon="pi pi-times" severity="secondary" outlined class="text-xs px-3 py-1.5" @click="displayViewModal = false" />
+                </div>
+            </template>
+        </Dialog>
+        <!-- 🌟 DIALOG XỬ LÝ THEO BƯỚC -->
+        <Dialog v-model:visible="displayBatchModal" 
+                :header="batchStepAction === 'PROCESSING' ? 'Tiếp nhận & Hẹn ngày trả kết quả hàng loạt' : (batchStepAction === 'APPROVED' ? 'Phê duyệt & Ký duyệt hàng loạt' : 'Từ chối hàng loạt')" 
+                modal class="w-full sm:w-[85vw] md:w-[50vw] lg:w-[35vw]">
+            <div class="flex flex-col gap-4 mt-2 text-left">
+                <div class="p-3 bg-blue-50 border border-blue-200 rounded text-sm text-blue-800">
+                    Bạn đang chuẩn bị xử lý <b>{{ selectedIds.length }}</b> hồ sơ ➔ Chuyển trạng thái sang: 
+                    <b class="uppercase">{{ batchStepAction === 'PROCESSING' ? 'Đang xử lý' : (batchStepAction === 'APPROVED' ? 'Đã phê duyệt' : 'Bị từ chối') }}</b>
+                </div>
+
+                <!-- BẮT BUỘC NHẬP HẠN TRẢ Ở BƯỚC 1 (PROCESSING) -->
+                <div v-if="batchStepAction === 'PROCESSING'" class="flex flex-col gap-1">
+                    <label class="text-sm font-semibold">Thiết lập Ngày & Giờ hẹn trả kết quả <span class="text-red-500">*</span></label>
+                    <input type="datetime-local" v-model="batchForm.dueDate" class="w-full p-2 border border-surface rounded bg-transparent" />
+                </div>
+
+                <!-- BƯỚC 2 (APPROVED) CHO CHỌN NGƯỜI KÝ -->
+                <div v-if="batchStepAction === 'APPROVED'" class="flex flex-col gap-1">
+                    <label class="text-sm font-semibold">Cấp thẩm quyền ký duyệt</label>
+                    <select v-model="batchForm.signedBy" class="w-full p-2 border border-surface rounded bg-transparent">
+                        <option value="Hiệu trưởng">Hiệu trưởng</option>
+                        <option value="Phó Hiệu trưởng">Phó Hiệu trưởng</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-semibold">Ý kiến / Ghi chú phản hồi chung</label>
+                    <Textarea v-model="batchForm.adminNote" rows="3" class="w-full p-2 border border-surface rounded" />
+                </div>
+            </div>
+
+            <template #footer>
+                <div class="flex justify-end gap-2 mt-4 pt-2 border-t">
+                    <Button label="Hủy bỏ" icon="pi pi-times" text severity="secondary" @click="displayBatchModal = false" :disabled="loading" />
+                    <Button :label="batchStepAction === 'PROCESSING' ? 'Xác nhận tiếp nhận' : 'Xác nhận quyết định'" 
+                            icon="pi pi-check" 
+                            class="bg-blue-600 hover:bg-blue-700 text-white border-none" 
+                            @click="handleSaveBatchProcess" 
+                            :loading="loading" />
                 </div>
             </template>
         </Dialog>
