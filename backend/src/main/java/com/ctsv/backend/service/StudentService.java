@@ -236,7 +236,13 @@ public class StudentService {
         }
     }
 
-
+//^[A-Z][a-z][0-9]$"
+//            ^[a-zA-Z0-9]{6,}$"
+//            "^SV\\d{5}$"// Kiểm tra "thẳng" bằng các hàm chuỗi cơ bản:
+//    boolean hopLe = ms.startsWith("DH")              // Bắt đầu bằng DH
+//            && ms.length() == 4                  // Độ dài đúng 4 ký tự
+//            && Character.isDigit(ms.charAt(2))   // Ký tự thứ 3 là số
+//            && Character.isDigit(ms.charAt(3));
 
     private Authentication checkAuthentication() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
