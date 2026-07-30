@@ -18,6 +18,8 @@ public interface ActivityRegistrationRepository extends JpaRepository<ActivityRe
     @Query("SELECT COUNT(ar) FROM ActivityRegistration ar WHERE ar.activity.id = :activityId AND ar.student.id IS NOT NULL")
     long countStudentsByActivityId(@Param("activityId") Long activityId);
 
+    //long countByStudentIdAndStatus(Long studentId, ActivityRegistration.AttendanceStatus status);
+
     @Query("SELECT COUNT(ar) > 0 FROM ActivityRegistration ar WHERE ar.activity.id = :activityId AND ar.student.id = :studentId")
     boolean existsByActivityIdAndStudentId(@Param("activityId") Long activityId, @Param("studentId") Long studentId);
 
@@ -36,7 +38,7 @@ public interface ActivityRegistrationRepository extends JpaRepository<ActivityRe
     List<MyActivityResponse> findMyActivitiesAsStudent(@Param("studentId") Long studentId);
     Optional<ActivityRegistration> findByActivityIdAndStudentQrToken(Long activityId, String qrToken);
     Optional<ActivityRegistration> findByActivityIdAndStudentStudentCode(Long activityId, String studentCode);
-    List<ActivityRegistration> findByActivityIdAndAttendanceStatus(Long activityId, ActivityRegistration.AttendanceStatus status);
+
     @Modifying
     @Transactional
     @Query("UPDATE ActivityRegistration r SET r.attendanceStatus = 'ABSENT' " +

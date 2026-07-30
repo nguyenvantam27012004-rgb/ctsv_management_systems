@@ -125,21 +125,21 @@ const fetchActiveAcademicYear = async () => {
 };
 const validateForm = () => {
     if (!formData.value.cityProvince.trim() || !formData.value.district.trim() || !formData.value.addressDetail.trim()) {
-        toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền đầy đủ thông tin địa chỉ cư trú cụ thể!' });
+        toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền đầy đủ thông tin địa chỉ cư trú cụ thể!',life: 3000  });
         return false;
     }
     if (formData.value.type === 'EXTERNAL') {
         if (!formData.value.hostName.trim()) {
-            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Sinh viên ở ngoại trú bắt buộc phải điền Họ tên chủ trọ hoặc Người bảo lãnh!' });
+            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Sinh viên ở ngoại trú bắt buộc phải điền Họ tên chủ trọ hoặc Người bảo lãnh!',life: 3000  });
             return false;
         }
         if (!formData.value.hostPhone.trim()) {
-            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng nhập Số điện thoại liên lạc của chủ trọ!' });
+            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng nhập Số điện thoại liên lạc của chủ trọ!',life: 3000  });
             return false;
         }
         const regexOnlyNumbers = /^\d+$/;
         if (!regexOnlyNumbers.test(formData.value.hostPhone.trim())) {
-            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Số điện thoại chủ trọ bắt buộc phải là ký tự số!' });
+            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Số điện thoại chủ trọ bắt buộc phải là ký tự số!',life: 3000  });
             return false;
         }
     }
@@ -167,12 +167,12 @@ const handleSaveAccommodation = async () => {
         });
         const result = await response.json();
         if (response.ok && result.status === 'success') {
-            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Cập nhật thông tin nơi ở hiện tại thành công!' });
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Cập nhật thông tin nơi ở hiện tại thành công!',life: 3000  });
         } else {
-            toast.add({ severity: 'error', summary: 'Bị từ chối', detail: result.message || 'Lưu thất bại.' });
+            toast.add({ severity: 'error', summary: 'Bị từ chối', detail: result.message || 'Lưu thất bại.',life: 3000  });
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ, không thể gửi dữ liệu.' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ, không thể gửi dữ liệu.',life: 3000  });
     } finally {
         loading.value = false;
     }

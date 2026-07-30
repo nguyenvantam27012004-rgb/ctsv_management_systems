@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, computed } from 'vue';
+import { onMounted, ref, computed,onUnmounted } from 'vue';
 import { useToast } from 'primevue/usetoast';
 
 const requests = ref([]);
@@ -20,6 +20,46 @@ const batchForm = ref({
     dueDate: null,
     signedBy: 'Hiệu Trưởng',
     adminNote: 'Đã phê duyệt hàng loạt'
+});
+const pendingCount = ref(0);
+let pollingInterval = null;
+const fetchPendingCount = async () => {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch('http://localhost:8080/admin/administrative-requests/pending-count', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            const newCount = data.count;
+            if (pendingCount.value !== null && newCount > pendingCount.value) {
+                const diff = newCount - pendingCount.value;
+                toast.add({
+                    severity: 'info',
+                    summary: 'Thông báo mới',
+                    detail: `Có ${diff} đơn đăng ký mới vừa được sinh viên gửi lên!`,
+                    life: 5000
+                });
+                // Nạp lại danh sách đơn nếu admin đang ở trang danh sách
+                if (typeof loadRequests === 'function') {
+                    loadRequests(currentPage.value, rowsPerPage.value);
+                }
+            }
+            
+            pendingCount.value = newCount;
+        }
+    } catch (error) {
+        console.error('Lỗi khi tải số lượng đơn mới:', error);
+    }
+};
+onMounted(() => {
+    fetchPendingCount();
+    pollingInterval = setInterval(fetchPendingCount, 10000);
+});
+
+onUnmounted(() => {
+    if (pollingInterval) clearInterval(pollingInterval);
 });
 
 const isAllSelected = computed(() => {
@@ -95,14 +135,14 @@ const handleSaveBatchProcess = async () => {
         const result = await response.json();
         if (response.ok) {
             displayBatchModal.value = false;
-            toast.add({ severity: 'success', summary: 'Thành công', detail: result.message || 'Đã xử lý hàng loạt thành công!' });
+            toast.add({ severity: 'success', summary: 'Thành công', detail: result.message || 'Đã xử lý hàng loạt thành công!',life: 3000  });
             selectedIds.value = []; 
             loadRequests(currentPage.value, rowsPerPage.value); 
         } else {
-            toast.add({ severity: 'error', summary: 'Thất bại', detail: result.message || 'Lỗi xử lý hàng loạt' });
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: result.message || 'Lỗi xử lý hàng loạt',life: 3000  });
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ',life: 3000  });
     } finally {
         loading.value = false;
     }
@@ -147,7 +187,7 @@ const loadRequests = async (page = 0, size = 10) => {
         requests.value = data.content || [];
         totalRecords.value = data.totalElements || 0;
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải danh sách hồ sơ hành chính' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải danh sách hồ sơ hành chính',life: 3000  });
     } finally {
         loading.value = false;
     }
@@ -279,11 +319,11 @@ const openViewModal = (request) => {
 
 const handleSaveProcess = async () => {
     const currentStatus = processForm.value.status;
-    if ((currentStatus === 'PROCESSING' || currentStatus === 'APPROVED') && !processForm.value.dueDate) {
+    if (currentStatus === 'PROCESSING' && !processForm.value.dueDate) {
         toast.add({ 
             severity: 'warn', 
             summary: 'Cảnh báo', 
-            detail: 'Bắt buộc phải thiết lập ngày hẹn trả kết quả khi tiếp nhận hoặc phê duyệt hồ sơ!' 
+            detail: 'Bắt buộc phải thiết lập ngày hẹn trả kết quả khi tiếp nhận hoặc phê duyệt hồ sơ!' ,life: 3000 
         });
         return;
     }
@@ -314,10 +354,10 @@ const handleSaveProcess = async () => {
             toast.add({ severity: 'success', summary: 'Thành công', detail: result.message, life: 3000 });
             loadRequests(currentPage.value, rowsPerPage.value);
         } else {
-            toast.add({ severity: 'error', summary: 'Thất bại', detail: result.message || 'Lỗi xử lý đơn' });
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: result.message || 'Lỗi xử lý đơn',life: 3000  });
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ',life: 3000  });
     } finally {
         loading.value = false;
     }
@@ -332,11 +372,11 @@ const deleteRequest = async (id) => {
         });
         const result = await response.json();
         if (response.ok && result.status === 'success') {
-            toast.add({ severity: 'success', summary: 'Thành công', detail: result.message });
+            toast.add({ severity: 'success', summary: 'Thành công', detail: result.message,life: 3000  });
             loadRequests(currentPage.value, rowsPerPage.value);
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể xóa hồ sơ' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể xóa hồ sơ',life: 3000  });
     }
 };
 const onPageChange = (event) => {
@@ -766,9 +806,18 @@ onMounted(() => loadRequests());
         <div class="flex flex-col md:flex-row justify-between items-center mb-6 border-b pb-4">
             <h2 class="text-xl font-bold text-surface-900 mb-4 md:mb-0">Xét Duyệt Thủ Tục Hành Chính</h2>
             <div class="flex flex-wrap gap-2">
-                <Button v-for="tab in statusFilters" :key="tab.value" :severity="activeTab === tab.value ? 'info' : 'secondary'" :outlined="activeTab !== tab.value" :label="tab.label"size="small"
-                        @click="switchTab(tab.value)" />
-            </div>
+                <div v-for="tab in statusFilters" :key="tab.value" class="relative inline-flex">
+                    <Button :severity="activeTab === tab.value ? 'info' : 'secondary'" 
+                            :outlined="activeTab !== tab.value" 
+                            :label="tab.label" 
+                            size="small"
+                            @click="switchTab(tab.value)" />
+                    <span v-if="tab.value === 'PENDING' && pendingCount > 0" 
+                        class="absolute -top-2 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center animate-pulse border-2 border-white shadow-sm pointer-events-none">
+                        {{ pendingCount }}
+                    </span>
+                </div>
+            </div>  
         </div>
         <div v-if="selectedIds.length > 0" class="bg-blue-50 border border-blue-200 p-3 rounded-lg mb-4 flex items-center justify-between shadow-sm">
             <div class="text-sm font-semibold text-blue-900 flex items-center gap-2">
@@ -816,7 +865,6 @@ onMounted(() => loadRequests());
                         v-model="selectedIds" />
                 </template>
             </Column>
-            <Column field="id" header="Mã đơn" class="font-bold w-[90px]"></Column>
             <Column header="Thông tin Sinh viên" style="min-width: 14rem">
                 <template #body="s">
                     <div class="font-bold text-surface-900 dark:text-surface-0">{{ s.data.studentName }}</div>
@@ -865,9 +913,9 @@ onMounted(() => loadRequests());
             <div class="flex flex-col gap-4 mt-2 text-left">
                 <div class="p-3 bg-surface-50 border rounded text-sm">
                     <div class="mb-1"><b>Lý do sinh viên:</b> {{ selectedRequest?.reason }}</div>
-                    <div v-if="selectedRequest?.fileUrl" class="mt-2">
+                    <div v-if="selectedRequest?.fileUrl || selectedRequest?.file_url" class="mt-2">
                         <i class="pi pi-paperclip mr-1 text-blue-500"></i>
-                        <a :href="selectedRequest.fileUrl" target="_blank" class="text-blue-600 font-medium hover:underline">Xem file đính kèm minh chứng</a>
+                        <a :href="selectedRequest.fileUrl || selectedRequest.file_url" target="_blank" class="text-blue-600 font-medium hover:underline">Xem file đính kèm minh chứng</a>
                     </div>
                 </div>
                 <div class="flex flex-col gap-1">

@@ -16,14 +16,33 @@ const showQRDialog = ref(false);
 const studentCodeInput = ref('');
 const currentActivityId = ref(null);
 const cameraError = ref('');
+const isAttendanceExpired = (startTimeStr) => {
+    if (!startTimeStr) return true;
+    const now = new Date().getTime();
+    const startTime = new Date(startTimeStr).getTime();
+    const expireTime = startTime + 30 * 60 * 1000; // startTime + 30 phút
+
+    // Trả về true nếu chưa tới giờ bắt đầu HOẶC đã quá 30 phút sau giờ bắt đầu
+    return now < startTime || now > expireTime;
+};
 
 const openManualCheckin = (activityId) => {
+    const act = supportedActivities.value.find(a => a.id === activityId);
+    if (act && isAttendanceExpired(act.startTime)) {
+        toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Hệ thống đã khóa điểm danh (Chỉ cho phép điểm danh 30p từ khi bắt đầu)', life: 3000 });
+        return;
+    }
     currentActivityId.value = activityId;
     studentCodeInput.value = '';
     showManualDialog.value = true;
 };
 
 const openQRScanner = (activityId) => {
+    const act = supportedActivities.value.find(a => a.id === activityId);
+    if (act && isAttendanceExpired(act.startTime)) {
+        toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Hệ thống đã khóa điểm danh (Chỉ cho phép điểm danh 30p từ khi bắt đầu)', life: 3000 });
+        return;
+    }
     currentActivityId.value = activityId;
     cameraError.value = '';
     showQRDialog.value = true;
@@ -99,7 +118,7 @@ const loadMySupportActivities = async () => {
             supportedActivities.value = data.content || data;
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải sự kiện hỗ trợ' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải sự kiện hỗ trợ',life: 3000  });
     } finally {
         loading.value = false;
     }
@@ -116,7 +135,7 @@ const loadActivities = async (page = 0, size = 6) => {
         activities.value = allActivities.filter(a => a.status !== 'CANCELLED');
         totalRecords.value = data.totalElements || 0;
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải sự kiện' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải sự kiện',life: 3000  });
     } finally {
         loading.value = false;
     }
@@ -133,13 +152,13 @@ const handleRegister = async (activityId) => {
         
         const result = await response.json();
         if (response.ok) {
-            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đăng ký tham gia thành công!' });
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đăng ký tham gia thành công!',life: 3000  });
             loadActivities(); 
         } else {
-            toast.add({ severity: 'error', summary: 'Lỗi', detail: result.message || 'Đăng ký thất bại' });
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: result.message || 'Đăng ký thất bại',life: 3000  });
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Kết nối máy chủ thất bại' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Kết nối máy chủ thất bại', life: 3000 });
     }
 };
 const canRegister = (activity) => {
@@ -160,7 +179,7 @@ const loadMyActivities = async () => {
             myActivities.value = data || [];
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải danh sách cá nhân' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải danh sách cá nhân',life: 3000  });
     } finally {
         loading.value = false;
     }
@@ -199,7 +218,7 @@ onMounted(() => loadActivities());
         <DataView v-if="activeTab === 'all'" :value="activities" :layout="layout" paginator :rows="6" :totalRecords="totalRecords" lazy @page="(e) => loadActivities(e.page, e.rows)">
             <template #list="slotProps">
                 <div v-for="item in slotProps.items" :key="item.id" class="flex flex-col md:flex-row gap-4 p-4 border-b border-surface">
-                    <img :src="item.bannerImage" class="w-full md:w-40 h-24 object-cover rounded" />
+                    <img :src="item.bannerImage" class="w-full md:w-40 h-24 object-cover rounded-xl shadow-sm border border-surface-200" />
                     <div class="flex-1">
                         <h3 class="font-bold text-lg">{{ item.title }}</h3>
                         <p class="text-sm text-surface-500">{{ item.location }} | Hạn ĐK: {{ new Date(item.registrationDeadline).toLocaleString() }}</p>
@@ -250,10 +269,13 @@ onMounted(() => loadActivities());
                 <Column field="title" header="Tên sự kiện"></Column>
                 <Column header="Điểm danh" class="text-center">
                     <template #body="s">
-                        <div class="flex gap-2">
+                        <div v-if="!isAttendanceExpired(s.data.startTime)" class="flex gap-2">
                             <Button icon="pi pi-qrcode" severity="info" size="small" @click="openQRScanner(s.data.id)" title="Quét mã SV" />
                             <Button icon="pi pi-pen-to-square" severity="warning" size="small" @click="openManualCheckin(s.data.id)" title="Nhập MSSV" />
                         </div>
+                        <span v-else class="text-xs font-bold text-red-500 bg-red-100 px-2 py-1 rounded">
+                            <i class="pi pi-lock mr-1"></i>Đã khóa điểm danh
+                        </span>
                     </template>
                 </Column>
             </DataTable>

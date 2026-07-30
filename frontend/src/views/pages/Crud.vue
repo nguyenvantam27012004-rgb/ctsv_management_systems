@@ -476,8 +476,8 @@ async function deleteSelectedStudents() {
         <div class="card">
             <Toolbar class="mb-6">
                 <template #start>
-                    <Button label="New" icon="pi pi-plus" severity="secondary" class="mr-2" @click="openNew" />
-                    <Button label="Delete" icon="pi pi-trash" severity="secondary" @click="confirmDeleteSelected" :disabled="!selectedStudents || !selectedStudents.length" />
+                    <Button label="Thêm mới" icon="pi pi-plus" severity="secondary" class="mr-2" @click="openNew" />
+                    <Button label="Xóa" icon="pi pi-trash" severity="secondary" @click="confirmDeleteSelected" :disabled="!selectedStudents || !selectedStudents.length" />
                 </template>
 
                 <template #end>
@@ -510,7 +510,7 @@ async function deleteSelectedStudents() {
                             <InputIcon>
                                 <i class="pi pi-search" />
                             </InputIcon>
-                            <InputText v-model="filters['global'].value" placeholder="Search..." @keyup.enter="fetchStudentsFromBackend" showClear />
+                            <InputText v-model="filters['global'].value" placeholder="Tìm kiếm..." @keyup.enter="fetchStudentsFromBackend" showClear />
                         </IconField>
                     </div>
                 </template>

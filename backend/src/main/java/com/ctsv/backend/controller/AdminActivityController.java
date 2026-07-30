@@ -37,9 +37,10 @@ public class AdminActivityController {
     }
     @GetMapping
     public ResponseEntity<Page<ActivityResponse>> getAllActivities(
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(activityService.getAllActivities(page, size));
+        return ResponseEntity.ok(activityService.getAllActivities(keyword,page, size));
     }
     @PostMapping("/create")
     public ResponseEntity<?> createActivity(@RequestBody ActivityRequest request) {

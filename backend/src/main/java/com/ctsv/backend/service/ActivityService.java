@@ -110,9 +110,10 @@ public class ActivityService {
         }
     }
     @Transactional
-    public Page<ActivityResponse> getAllActivities(int page, int size) {
+    public Page<ActivityResponse> getAllActivities(String keyword,int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        return activityRepository.findByStatusNot(Activity.ActivityStatus.CANCELLED, pageable)
+        String searchKey = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
+        return activityRepository.searchActivities(Activity.ActivityStatus.CANCELLED, searchKey, pageable)
                 .map(this::mapToActivityResponse);
     }
     @Transactional
@@ -250,6 +251,13 @@ public class ActivityService {
                 throw new IllegalArgumentException("Bạn không được phân công hỗ trợ sự kiện này!");
             }
         }
+        /*LocalDateTime now = LocalDateTime.now();
+        LocalDateTime startTime = activity.getStartTime();
+        LocalDateTime allowStart = startTime.plusMinutes(30);
+        if(now.isAfter(allowStart)){
+            throw new IllegalArgumentException("Cổng điểm danh chỉ mở từ khoảng bắt đầu đến 30 phút sau");
+           minus là trừ đi
+        }*/
         ActivityRegistration registration = activityRegistrationRepository
                 .findByActivityIdAndStudentQrToken(activityId, scannedQrToken)
                 .orElse(null);

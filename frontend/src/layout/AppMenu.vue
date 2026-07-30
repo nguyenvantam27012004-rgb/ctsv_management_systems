@@ -4,7 +4,7 @@ import AppMenuItem from './AppMenuItem.vue';
 
 const model = ref([
     {
-        label: 'Danh sách sinh viên',
+        label: 'Quản lý danh sách sinh viên',
         items: [
             {
                 label: 'Tổng hợp danh sách ',
@@ -23,6 +23,13 @@ const model = ref([
                 icon: 'pi pi-fw pi-user',
                 to: '/admin/crud'
             },
+        ]
+    },
+    {
+        label: 'Quản lý danh mục đào tạo',
+        path: '/admin',
+        items:
+        [
             {
                 label: 'Khoa',
                 icon: 'pi pi-fw pi-building',

@@ -12,6 +12,7 @@ const toast = useToast();
 const isEditing = ref(false);
 const editingRequestId = ref(null);
 const displaySubmitModal = ref(false);
+const uploadLoading = ref(false);
 const studentProfile = ref({
     id: null,
     studentCode: '',
@@ -160,7 +161,7 @@ const fetchActiveStudentProfile = async () => {
         }
     }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi đồng bộ', detail: 'Không thể bóc tách thông tin tài khoản' });
+        toast.add({ severity: 'error', summary: 'Lỗi đồng bộ', detail: 'Không thể bóc tách thông tin tài khoản',life: 3000  });
     }
 };
 
@@ -223,7 +224,7 @@ const openCreateModal = () => {
     editingRequestId.value = null;
     const currentType = formTypes.value.find(t => t.typeCode === activeTabCode.value);
     if (!currentType) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không xác định được cấu trúc biểu mẫu!' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không xác định được cấu trúc biểu mẫu!',life: 3000  });
         return;
     }
     const startOfSemester = getStartOfCurrentSemester();
@@ -252,7 +253,7 @@ const openCreateModal = () => {
 
 const validateForm = () => {
     if (!formExtraData.value.currentDay || !formExtraData.value.currentMonth || !formExtraData.value.currentYear) {
-        toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền đầy đủ Ngày / Tháng / Năm làm đơn ở cuối văn bản!' });
+        toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền đầy đủ Ngày / Tháng / Năm làm đơn ở cuối văn bản!',life: 3000  });
         return false;
     }
     const regexOnlyLetters = /^[\p{L}\s]+$/u;
@@ -260,61 +261,61 @@ const validateForm = () => {
     const regexCccd = /^\d{12}$/;
     if (activeTabCode.value.includes('nghĩa vụ quân sự')) {
         if (!formExtraData.value.permanentAddress.trim()) {
-            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Hộ khẩu thường trú là bắt buộc, vui lòng không để trống!' });
+            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Hộ khẩu thường trú là bắt buộc, vui lòng không để trống!',life: 3000  });
             return false;
         }
         if (!formExtraData.value.phone.trim()) {
-            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng nhập Số điện thoại liên lạc!' });
+            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng nhập Số điện thoại liên lạc!',life: 3000  });
             return false;
         }
         if (!regexOnlyNumbers.test(formExtraData.value.phone.trim())) {
-            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Số điện thoại liên lạc bắt buộc phải là ký tự số!' });
+            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Số điện thoại liên lạc bắt buộc phải là ký tự số!',life: 3000  });
             return false;
         }
         if (!formExtraData.value.reasonNVQS.trim()) {
-            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền chi tiết Lý do xác nhận hoãn NVQS!' });
+            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền chi tiết Lý do xác nhận hoãn NVQS!',life: 3000  });
             return false;
         }
     } 
     else if (activeTabCode.value.includes('vay vốn')) {
         if (!formExtraData.value.idCard.trim() || !formExtraData.value.idCardDate.trim() || !formExtraData.value.idCardPlace.trim()) {
-            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng nhập đầy đủ thông tin CMND/CCCD (Số, ngày cấp, nơi cấp)!' });
+            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng nhập đầy đủ thông tin CMND/CCCD (Số, ngày cấp, nơi cấp)!',life: 3000  });
             return false;
         }
         const cleanIdCard = formExtraData.value.idCard.trim();
         if (!regexCccd.test(cleanIdCard)) {
-            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Số CCCD không hợp lệ! Bản khai bắt buộc phải nhập đúng 12 chữ số.' });
+            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Số CCCD không hợp lệ! Bản khai bắt buộc phải nhập đúng 12 chữ số!',life: 3000  });
             return false;
         }
         if (!formExtraData.value.major.trim()) {
-            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền tên Ngành học của bạn!' });
+            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền tên Ngành học của bạn!',life: 3000  });
             return false;
         }
         if (!regexOnlyLetters.test(formExtraData.value.major.trim())) {
-            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Tên ngành học chỉ được chứa ký tự chữ, không chứa chữ số!' });
+            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Tên ngành học chỉ được chứa ký tự chữ, không chứa chữ số!',life: 3000  });
             return false;
         }
         const cleanTuition = formExtraData.value.tuitionFee ? String(formExtraData.value.tuitionFee).trim() : '';
         if (!cleanTuition) {
-            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền số tiền học phí hàng tháng!' });
+            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Vui lòng điền số tiền học phí hàng tháng!',life: 3000  });
             return false;
         }
         const rawNumbersOnly = cleanTuition.replace(/[\.,\sđđ]/g, ''); 
         if (!/^\d+$/.test(rawNumbersOnly)) {
-            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Số tiền học phí bắt buộc phải là ký tự số!' });
+            toast.add({ severity: 'warn', summary: 'Sai định dạng', detail: 'Số tiền học phí bắt buộc phải là ký tự số!',life: 3000  });
             return false;
         }
     } 
     else {
         if (!formExtraData.value.permanentAddress.trim()) {
-            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Hộ khẩu thường trú là bắt buộc, vui lòng không để trống!' });
+            toast.add({ severity: 'warn', summary: 'Thiếu thông tin', detail: 'Hộ khẩu thường trú là bắt buộc, vui lòng không để trống!',life: 3000  });
             return false;
         }
         if (!formExtraData.value.isFamilyDifficult && !formExtraData.value.otherReason.trim()) {
             toast.add({ 
                 severity: 'warn', 
                 summary: 'Thiếu thông tin', 
-                detail: 'Vui lòng nhập nội dung yêu cầu cần xác nhận khác hoặc tích chọn xác nhận hoàn cảnh khó khăn!' 
+                detail: 'Vui lòng nhập nội dung yêu cầu cần xác nhận khác hoặc tích chọn xác nhận hoàn cảnh khó khăn!' ,life: 3000 
             });
             return false;
         }
@@ -341,6 +342,34 @@ const openEditModal = (request) => {
         }
     }
     displaySubmitModal.value = true;
+};
+const handleFileUpload = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    uploadLoading.value = true;
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch('http://localhost:8080/api/files/upload', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` }, // KHÔNG thêm Content-Type
+            body: formData
+        });
+        const result = await response.json();
+        if (response.ok && result.status === 'success') {
+            newRequest.value.fileUrl = result.fileUrl; // Gán URL thật từ Backend trả về
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Tải minh chứng lên thành công!', life: 3000 });
+        } else {
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: result.message || 'Tải ảnh thất bại', life: 3000 });
+        }
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ', life: 3000 });
+    } finally {
+        uploadLoading.value = false;
+    }
 };
 const handleSaveRequest = async () => {
     if (!validateForm()) return;
@@ -373,11 +402,11 @@ const handleSaveRequest = async () => {
         const result = await response.json();
         if (response.ok && result.status === 'success') {
             displaySubmitModal.value = false;
-            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đơn của bạn đã gửi thành công lên phòng CTSV!' });
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đơn của bạn đã gửi thành công lên phòng CTSV!',life: 3000  });
             loadMyRequests(currentPage.value, rowsPerPage.value);
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ không thể gửi đơn' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ không thể gửi đơn',life: 3000  });
     } finally {
         loading.value = false;
     }
@@ -396,10 +425,10 @@ const handleDeleteStudentRequest = async (id) => {
             toast.add({ severity: 'success', summary: 'Đã hủy đơn', detail: result.message });
             loadMyRequests(currentPage.value, rowsPerPage.value); // Tải lại danh sách sau khi xóa
         } else {
-            toast.add({ severity: 'error', summary: 'Lỗi', detail: result.message || 'Không thể xóa đơn tại thời điểm này' });
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: result.message || 'Không thể xóa đơn tại thời điểm này',life: 3000  });
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ khi thực hiện xóa' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ khi thực hiện xóa',life: 3000  });
     } finally {
         loading.value = false;
     }
@@ -690,7 +719,12 @@ onMounted(() => {
                     <div class="mb-3">
                         <span class="font-bold block mb-1">Thêm các minh chứng (Các file hình)</span>
                         <div class="flex gap-2 items-center">
-                            <input type="file" class="border p-1 text-xs" @change="e => { newRequest.fileUrl = 'https://drive.google.com/mock-file-url-image'; }" />
+                            <div class="flex flex-col gap-2">
+                                <input type="file" accept=".jpg,.png,.pdf" class="w-full text-xs text-gray-600 file:cursor-pointer file:mr-3 file:py-1.5 file:px-4 file:rounded-md file:border-0 file:font-bold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200 transition-colors border border-gray-300 rounded p-1"
+                                 @change="handleFileUpload" :disabled="uploadLoading" />
+                                <span v-if="uploadLoading" class="text-blue-500 italic text-xs"><i class="pi pi-spin pi-spinner mr-1"></i>Đang xử lý file...</span>
+                                <span v-if="newRequest.fileUrl" class="text-green-600 font-semibold text-xs"><i class="pi pi-check mr-1"></i>Đã tải file thành công</span>
+                            </div>
                             <span class="text-gray-400 italic">(Hệ thống tự động lưu trữ liên kết minh chứng)</span>
                         </div>
                     </div>

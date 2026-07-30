@@ -29,4 +29,6 @@ public interface AdministrativeRequestRepository extends JpaRepository<Administr
     long countRequestsInCurrentSemester(@Param("studentId") Long studentId,
                                         @Param("typeId") Long typeId,
                                         @Param("startOfSemester") LocalDateTime startOfSemester);
+    @Query("SELECT COUNT(r) FROM AdministrativeRequest r WHERE r.status = 'PENDING' AND r.isDeleted = false")
+    long countPendingRequests();
 }

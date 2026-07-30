@@ -47,7 +47,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/login", "/auth/forgot-password", "/auth/reset-password", "/error").permitAll()
                         .requestMatchers("/auth/change-password", "/auth/logout").authenticated()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/admin/notifications", "/api/activities").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/admin/notifications", "/api/activities","/api/files").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/student/**").hasAnyRole("STUDENT")
                         .anyRequest().authenticated()

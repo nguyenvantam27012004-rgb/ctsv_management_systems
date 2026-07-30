@@ -38,59 +38,32 @@ const model = ref([
         items: [
              {
                 label: 'Đăng kí sự kiện',
-            {
-                label: 'Register Activity',
                 icon: 'pi pi-fw pi-calendar-plus',
                 to: '/student/register_Activity'
-            }
+            },
         ]
     },
      {
         label: 'Thông tin xử lý thủ tục hành chính',
-    {
-        label: 'Administrative Request',
         icon: 'pi pi-fw pi-user',
         path: '/student',
         items: [
              {
                 label: 'Đơn thủ tục hành chính',
-            {
-                label: 'Administrative Request',
                 icon: 'pi pi-fw pi-id-card',
                 to: '/student/administrative_Request'
-            }
+            },
         ]
     },
     {
         label:'Khai báo thông tin cư trú',
         path:'/student',
         items:[
-        label: 'Accommodation Declare',
-        path: '/student',
-        items: [
             {
                 label: 'Thông tin khai báo',
-                icon: 'pi pi-fw pi-home',
-
+                icon: 'pi pi-fw pi-home', 
                 to: '/student/accommodation'
-            }
-        ]
-    },
-    {
-        label: 'Bài thi',
-        icon: 'pi pi-fw pi-book',
-        path: '/student',
-        items: [
-            {
-                label: 'Thi',
-                icon: 'pi pi-fw pi-book',
-                to: '/student/quiz'
             },
-            {
-                label: 'Kết quả thi',
-                icon: 'pi pi-fw pi-flag-fill',
-                to: '/student/quizzes/quiz_History'
-            }
         ]
     }
 ]);

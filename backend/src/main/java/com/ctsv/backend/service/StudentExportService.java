@@ -57,7 +57,6 @@ public class StudentExportService {
             if (filter.getFacultyId() != null || filter.getClassId() != null || filter.getGroupId() != null) {
                 headers.add("Nhóm");
             }
-
             if (filter.getAccommodationType() != null || filter.getIsDeclared() != null) {
                 headers.add("Tình trạng cư trú");
                 headers.add("Hình thức");

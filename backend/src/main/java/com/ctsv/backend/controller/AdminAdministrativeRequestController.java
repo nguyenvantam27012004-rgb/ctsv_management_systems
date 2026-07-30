@@ -11,6 +11,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -80,5 +81,10 @@ public class AdminAdministrativeRequestController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
+    }
+    @GetMapping("/pending-count")
+    public ResponseEntity<Map<String, Long>> getPendingCount() {
+        long count = requestService.getPendingCount();
+        return ResponseEntity.ok(Collections.singletonMap("count", count));
     }
 }

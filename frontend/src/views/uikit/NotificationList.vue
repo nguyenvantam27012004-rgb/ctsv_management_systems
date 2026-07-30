@@ -1,5 +1,8 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import { useToast } from 'primevue/usetoast';
+
+const toast = useToast();
 
 const notifications = ref([]);
 const layout = ref('list');
@@ -58,6 +61,36 @@ const onPageChange = (event) => {
 onMounted(() => {
     loadNotifications(currentPage.value, rowsPerPage.value);
 });
+const uploadLoading = ref(false);
+
+const handleThumbnailUpload = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    uploadLoading.value = true;
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch('http://localhost:8080/api/files/upload', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` },
+            body: formData
+        });
+        const result = await response.json();
+        if (response.ok && result.status === 'success') {
+            newNotification.value.thumbnailUrl = result.fileUrl;
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Tải Thumbnail thành công!', life: 3000 });
+        } else {
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: result.message || 'Lỗi tải ảnh', life: 3000 });
+        }
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Lỗi kết nối máy chủ', life: 3000 });
+    } finally {
+        uploadLoading.value = false;
+    }
+};
 
 const openCreateModal = () => {
     newNotification.value = { title: '', summary: '', content: '', thumbnailUrl: '' };
@@ -157,7 +190,7 @@ function formatDate(dateStr) {
             <div>
                 <div class="font-bold text-xl text-surface-900 dark:text-surface-0 flex items-center">
                     <i class="pi pi-folder-open mr-3 text-blue-600 text-2xl"></i>
-                    Quản Lý Văn Bản & Thông Báo Công Tác
+                    QUẢN LÝ THÔNG BÁO VÀ TIN TỨC
                 </div>
                 <p class="text-xs text-surface-500 mt-1 dark:text-surface-400">Xem danh sách, cập nhật tin tức hoặc tạo văn bản thông báo mới gửi tới toàn bộ sinh viên.</p>
             </div>
@@ -190,7 +223,7 @@ function formatDate(dateStr) {
                         <div class="flex flex-col md:flex-row p-4 gap-6 items-start" :class="{ 'border-t border-surface': index !== 0 }">
                             
                             <div class="w-full md:w-40 h-24 bg-surface-100 dark:bg-surface-800 rounded-lg flex items-center justify-center shrink-0 overflow-hidden border border-surface">
-                                <img v-if="item.thumbnailUrl" :src="item.thumbnailUrl" class="object-cover w-full h-full" alt="thumbnail" />
+                                <img v-if="item.thumbnailUrl || item.thumbnail_url" :src="item.thumbnailUrl || item.thumbnail_url" class="object-cover w-full h-full" alt="thumbnail" />
                                 <i v-else class="pi pi-image text-surface-400 text-2xl"></i>
                             </div>
                             
@@ -201,7 +234,7 @@ function formatDate(dateStr) {
                                 </div>
                                 
                                 <div class="flex flex-wrap items-center gap-4 text-xs text-surface-400 mt-1">
-                                    <span><i class="pi pi-calendar mr-1"></i> Ngày tạo: {{ formatDate(item.createdAt) }}</span>
+                                    <span><i class="pi pi-calendar mr-1"></i> Ngày tạo: {{ formatDate(item.created_at) }}</span>
                                     <span><i class="pi pi-user mr-1"></i> Người đăng: <b class="text-surface-700 dark:text-surface-200">{{ item.createdByFullname || 'Hệ thống' }}</b></span>
                                 </div>
                             </div>
@@ -220,7 +253,7 @@ function formatDate(dateStr) {
                         <div class="p-4 border border-surface-200 dark:border-surface-700 bg-surface-0 dark:bg-surface-900 rounded-xl h-full flex flex-col justify-between gap-4 shadow-sm">
                             <div>
                                 <div class="w-full h-36 bg-surface-100 dark:bg-surface-800 rounded-lg flex items-center justify-center overflow-hidden border border-surface mb-3">
-                                    <img v-if="item.thumbnailUrl" :src="item.thumbnailUrl" class="object-cover w-full h-full" alt="thumbnail" />
+                                    <img v-if="item.thumbnailUrl || item.thumbnail_url" :src="item.thumbnailUrl || item.thumbnail_url" class="object-cover w-full h-full" alt="thumbnail" />
                                     <i v-else class="pi pi-image text-surface-400 text-3xl"></i>
                                 </div>
                                 <div class="font-bold text-sm text-surface-900 dark:text-surface-0 line-clamp-2 mb-1">{{ item.title }}</div>
@@ -229,7 +262,7 @@ function formatDate(dateStr) {
                             
                             <div class="border-t border-surface pt-3 flex items-center justify-between">
                                 <div class="flex flex-col gap-0.5 text-[11px] text-surface-400">
-                                    <span><i class="pi pi-calendar mr-0.5"></i> {{ formatDate(item.createdAt) }}</span>
+                                    <span><i class="pi pi-calendar mr-0.5"></i> {{ formatDate(item.created_at) }}</span>
                                     <span><i class="pi pi-user mr-0.5"></i> {{ item.createdByFullname || 'Hệ thống' }}</span>
                                 </div>
                                 <Button icon="pi pi-trash" severity="danger" text class="hover:bg-red-50 dark:hover:bg-red-950/20" @click="handleDelete(item.id)" />
@@ -253,8 +286,11 @@ function formatDate(dateStr) {
                 </div>
 
                 <div class="flex flex-col gap-1 w-full">
-                    <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Đường dẫn ảnh thu nhỏ (Thumbnail URL)</label>
-                    <InputText v-model="newNotification.thumbnailUrl" placeholder="https://example.com/image.jpg (Không bắt buộc)" class="w-full p-2" />
+                    <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Hình ảnh Banner </label>
+                    <div class="flex gap-2 items-center">
+                        <input type="file" accept="image/png, image/jpeg" @change="handleThumbnailUpload" class="w-full text-xs text-gray-600 file:cursor-pointer file:mr-3 file:py-1.5 file:px-4 file:rounded-md file:border-0 file:font-bold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200 transition-colors border border-gray-300 rounded p-1" :disabled="uploadLoading" />
+                    </div>
+                    <small v-if="uploadLoading" class="text-blue-500"><i class="pi pi-spin pi-spinner mr-1"></i>Đang xử lý ảnh...</small>
                 </div>
 
                 <div class="flex flex-col gap-1 w-full">

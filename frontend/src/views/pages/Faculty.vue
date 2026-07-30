@@ -109,7 +109,7 @@ const saveFaculty = async () => {
 
 const deleteFaculty = async () => {
     if (!faculty.value.id) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không tìm thấy ID của khoa cần xóa' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không tìm thấy ID của khoa cần xóa',life: 3000  });
         return;
     }
 
@@ -124,15 +124,15 @@ const deleteFaculty = async () => {
         const result = await response.json();
 
         if (response.ok) {
-            toast.add({ severity: 'success', summary: 'Thành công', detail: result.message || 'Đã xóa khoa' });
+            toast.add({ severity: 'success', summary: 'Thành công', detail: result.message || 'Đã xóa khoa',life: 3000  });
             deleteFacultyDialog.value = false;
             loadFaculties();
         } else {
-            toast.add({ severity: 'error', summary: 'Thất bại', detail: result.message || 'Xóa khoa thất bại' });
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: result.message || 'Xóa khoa thất bại',life: 3000  });
         }
     } catch (error) {
         console.error('Lỗi khi xóa khoa:', error);
-        toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể kết nối đến server' });
+        toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể kết nối đến server',life: 3000  });
     }
 };
 </script>

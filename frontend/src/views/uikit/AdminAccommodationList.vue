@@ -19,11 +19,11 @@ const periodData = ref({
 
 const handleUpdatePeriod = async () => {
     if (!periodData.value.startDate || !periodData.value.endDate) {
-        toast.add({ severity: 'warn', summary: 'Thiếu dữ liệu', detail: 'Vui lòng chọn đầy đủ ngày mở và đóng cổng!' });
+        toast.add({ severity: 'warn', summary: 'Thiếu dữ liệu', detail: 'Vui lòng chọn đầy đủ ngày mở và đóng cổng!',life: 3000  });
         return;
     }
     if (periodData.value.startDate >= periodData.value.endDate) {
-        toast.add({ severity: 'warn', summary: 'Sai logic', detail: 'Ngày kết thúc phải lớn hơn ngày bắt đầu!' });
+        toast.add({ severity: 'warn', summary: 'Sai logic', detail: 'Ngày kết thúc phải lớn hơn ngày bắt đầu!',life: 3000  });
         return;
     }
     saveLoading.value = true;
@@ -52,12 +52,12 @@ const handleUpdatePeriod = async () => {
         });
         
         if (res.ok) {
-            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Áp dụng thời hạn khai báo mới toàn trường thành công!' });
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Áp dụng thời hạn khai báo mới toàn trường thành công!',life: 3000  });
         } else {
-            toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể cập nhật cấu hình.' });
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể cập nhật cấu hình.',life: 3000  });
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối hệ thống máy chủ.' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối hệ thống máy chủ.',life: 3000  });
     } finally {
         saveLoading.value = false;
     }
@@ -105,10 +105,10 @@ const loadAccommodations = async (page = 0, size = 10) => {
             accommodations.value = data.content || [];
             totalRecords.value = data.totalElements || 0;
         } else {
-            toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể lấy dữ liệu cư trú.' });
+            toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể lấy dữ liệu cư trú',life: 3000  });
         }
     } catch (e) {
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối tới máy chủ!' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối tới máy chủ!',life: 3000  });
     } finally {
         loading.value = false;
     }
@@ -135,7 +135,7 @@ const loadFilterDropdowns = async () => {
         }
     } catch (e) {
         console.error('Không thể đồng bộ danh sách bộ lọc phụ trợ:', e);
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải danh mục bộ lọc từ máy chủ' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Không thể tải danh mục bộ lọc từ máy chủ',life: 3000  });
     }
 };
 const handleFilterSubmit = () => {
@@ -175,7 +175,7 @@ const exportToExcel = () => {
     const maxCols = [{ wch: 6 }, { wch: 15 }, { wch: 25 }, { wch: 25 }, { wch: 12 }, { wch: 15 }, { wch: 40 }, { wch: 25 }, { wch: 15 }, { wch: 20 }];
     worksheet['!cols'] = maxCols;
     XLSX.writeFile(workbook, `Bao_Cao_Nhan_Khau_Cu_Tru_${new Date().toISOString().slice(0,10)}.xlsx`);  
-    toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã kết xuất báo cáo Excel tổng hợp nhân khẩu thành công!' });
+    toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã kết xuất báo cáo Excel tổng hợp nhân khẩu thành công!',life: 3000  });
 };
 onMounted(() => {
     loadFilterDropdowns();

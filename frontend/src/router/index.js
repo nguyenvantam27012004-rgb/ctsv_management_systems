@@ -160,11 +160,6 @@ const router = createRouter({
                     component: () => import('@/views/uikit/ListDoc.vue')
                 },
                 {
-                    path: 'staff',
-                    name: 'staff',
-                    component: () => import('@/views/pages/Crud_Staff.vue')
-                },
-                {
                     path: 'notifications',
                     name: 'notifications',
                     component: () => import('@/views/uikit/NotificationList.vue')

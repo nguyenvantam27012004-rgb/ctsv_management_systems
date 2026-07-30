@@ -24,6 +24,7 @@ const showManualDialog = ref(false);
 const showQRDialog = ref(false);
 const studentCodeInput = ref('');
 const cameraError = ref('');
+const searchQuery = ref('');
 const newActivity = ref({
     title: '',
     bannerImage: '',
@@ -56,20 +57,39 @@ const openCreateModal = () => {
     };
     displayModal.value = true;
 };
+const isAttendanceExpired = (startTimeStr) => {
+    if (!startTimeStr) return true;
+    const now = new Date().getTime();
+    const startTime = new Date(startTimeStr).getTime();
+    const expireTime = startTime + 30 * 60 * 1000; // startTime + 30 phút
+
+    // Trả về true nếu chưa tới giờ bắt đầu HOẶC đã quá 30 phút sau giờ bắt đầu
+    return now < startTime || now > expireTime;
+};
 const openManualCheckin = (activityId) => {
+    const act = supportedActivities.value.find(a => a.id === activityId);
+    if (act && isAttendanceExpired(act.startTime)) {
+        toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Hệ thống đã khóa điểm danh (Chỉ cho phép điểm danh 30p từ khi bắt đầu)', life: 3000 });
+        return;
+    }
     currentActivityId.value = activityId;
     studentCodeInput.value = '';
     showManualDialog.value = true;
 };
 
 const openQRScanner = (activityId) => {
+    const act = supportedActivities.value.find(a => a.id === activityId);
+    if (act && isAttendanceExpired(act.startTime)) {
+        toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Hệ thống đã khóa điểm danh (Chỉ cho phép điểm danh 30p từ khi bắt đầu)', life: 3000 });
+        return;
+    }
     currentActivityId.value = activityId;
     cameraError.value = '';
     showQRDialog.value = true;
 };
 const submitManualCheckin = async () => {
     if (!studentCodeInput.value.trim()) {
-        toast.add({ severity: 'warn', summary: 'Cảnh báo', detail: 'Vui lòng nhập Mã số sinh viên' });
+        toast.add({ severity: 'warn', summary: 'Cảnh báo', detail: 'Vui lòng nhập Mã số sinh viên',life: 3000  });
         return;
     }
     try {
@@ -231,7 +251,8 @@ const loadActivities = async (page = 0, size = 10) => {
     loading.value = true;
     try {
         const token = localStorage.getItem('token');
-        const response = await fetch(`http://localhost:8080/admin/activities?page=${page}&size=${size}`, {
+        const queryParam = searchQuery.value ? `&keyword=${encodeURIComponent(searchQuery.value.trim())}` : '';
+        const response = await fetch(`http://localhost:8080/admin/activities?page=${page}&size=${size}${queryParam}`, {
             headers: { Authorization: `Bearer ${token}` }
         });
         const data = await response.json();
@@ -240,6 +261,36 @@ const loadActivities = async (page = 0, size = 10) => {
         totalRecords.value = data.totalElements || 0;
     } finally {
         loading.value = false;
+    }
+};
+const uploadLoading = ref(false);
+
+const handleBannerUpload = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    uploadLoading.value = true;
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch('http://localhost:8080/api/files/upload', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` },
+            body: formData
+        });
+        const result = await response.json();
+        if (response.ok && result.status === 'success') {
+            newActivity.value.bannerImage = result.fileUrl; 
+            toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã lưu Banner sự kiện!', life: 3000 });
+        } else {
+            toast.add({ severity: 'error', summary: 'Lỗi', detail: result.message || 'Lỗi tải ảnh', life: 3000 });
+        }
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: 'Mất kết nối máy chủ', life: 3000 });
+    } finally {
+        uploadLoading.value = false;
     }
 };
 const handleSave = async () => {
@@ -303,11 +354,11 @@ const deleteActivity = async (id) => {
         headers: { Authorization: `Bearer ${token}` }
     });
     if (response.ok) {
-        toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã xóa sự kiện' });
+        toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã xóa sự kiện',life: 3000  });
         loadActivities();
     } else {
         const errorData = await response.json();
-        toast.add({ severity: 'error', summary: 'Lỗi', detail: errorData.message || 'Không thể xóa sự kiện đang diễn ra' });
+        toast.add({ severity: 'error', summary: 'Lỗi', detail: errorData.message || 'Không thể xóa sự kiện đang diễn ra',life: 3000  });
     }
 };
 const openEditModal = (activity) => {
@@ -338,7 +389,12 @@ const openEditModal = (activity) => {
     };
     displayModal.value = true;
 };
+const onSearch = () => {
+    currentPage.value = 0;
+    loadActivities(0, rowsPerPage.value);
+};
 const onPageChange = (event) => {
+    currentPage.value = event.page;
     loadActivities(event.page, event.rows);
 };
 const validateForm = () => {
@@ -414,6 +470,16 @@ const validateForm = () => {
             <h2 class="text-xl font-bold">Quản lý sự kiện</h2>
             <Button label="Tạo sự kiện" icon="pi pi-plus" @click="openCreateModal" />
         </div>
+        <div class="flex justify-between items-center mb-4 gap-2 flex-wrap">
+            <div class="flex items-center gap-2 w-full sm:w-auto flex-1 max-w-md">
+                <IconField iconPosition="left" class="w-full">
+                    <InputIcon class="pi pi-search" />
+                    <InputText v-model="searchQuery" placeholder="Tìm theo tên sự kiện, địa điểm, loại..." class="w-full text-sm p-2 border border-surface rounded"@keyup.enter="onSearch"/>
+                </IconField>
+                <Button label="Tìm" icon="pi pi-search" size="small" @click="onSearch" />
+                <Button v-if="searchQuery" icon="pi pi-times" outlined severity="secondary" size="small" @click="searchQuery = ''; onSearch();" title="Xóa tìm kiếm"/>
+            </div>
+        </div>
         <div class="flex justify-end mb-3">
             <SelectButton v-model="layout" :options="options" :allowEmpty="false">
                 <template #option="slotProps">
@@ -429,7 +495,7 @@ const validateForm = () => {
                         <div :class="{ 'opacity-50 grayscale': item.status === 'CANCELLED' }">
                             <div class="card border-1 surface-border p-3 border-round shadow-1 h-full flex flex-col justify-between">
                                 <div class="flex-1">
-                                    <img :src="item.bannerImage || 'https://via.placeholder.com/400x200'" class="w-full h-10rem object-cover border-round mb-2" />
+                                    <img :src="item.bannerImage || item.banner_image || 'https://via.placeholder.com/400x200'" class="w-full h-10rem object-cover rounded-xl shadow-sm border border-surface-200 mb-2" />
                                     <div class="text-xl font-bold mt-2">
                                         {{ item.title }}
                                         <span v-if="item.semester" class="text-[12px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded font-bold uppercase ml-2 align-middle inline-block">
@@ -458,7 +524,13 @@ const validateForm = () => {
                                         <Button icon="pi pi-pencil" outlined size="small" :disabled="item.status === 'COMPLETED' || item.status === 'CANCELLED'" @click="openEditModal(item)" />
                                         <Button icon="pi pi-trash" outlined severity="danger" size="small" :disabled="item.status === 'COMPLETED' || item.status === 'CANCELLED'" @click="deleteActivity(item.id)" />
                                         <Button icon="pi pi-users" outlined severity="success" size="small" @click="openRegistrationsModal(item.id, 'STUDENT')" title="Danh sách SV" />
-                                        
+                                        <template v-if="!isAttendanceExpired(item.startTime)">
+                                            <Button icon="pi pi-qrcode" severity="info" size="small" @click="openQRScanner(item.id)" title="Quét mã QR" />
+                                            <Button icon="pi pi-pen-to-square" severity="warning" size="small" @click="openManualCheckin(item.id)" title="Nhập MSSV" />
+                                        </template>
+                                        <span v-else class="text-xs font-bold text-red-500 bg-red-50 px-2 py-1 rounded border border-red-200 flex items-center">
+                                            <i class="pi pi-lock mr-1"></i>Đã khóa điểm danh
+                                        </span> 
                                     </div>
                                 </div>
                             </div>
@@ -471,7 +543,7 @@ const validateForm = () => {
         <DataTable v-else :value="activities" paginator :rows="rowsPerPage" :totalRecords="totalRecords" @page="onPageChange" responsiveLayout="scroll">
             <Column header="Hình ảnh" class="w-[100px]">
                 <template #body="s">
-                    <img :src="s.data.bannerImage || 'https://via.placeholder.com/150x80'" class="w-16 h-10 object-cover border-round shadow-1" />
+                    <img :src="s.data.bannerImage || s.data.banner_image || 'https://via.placeholder.com/150x80'" class="w-16 h-10 object-cover rounded-xl shadow-sm border border-surface-200 shadow-1" />
                 </template>
             </Column>
             <Column header="Sự kiện" style="min-width: 14rem">
@@ -528,15 +600,19 @@ const validateForm = () => {
                         <Button icon="pi pi-pencil" outlined size="small" :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" @click="openEditModal(s.data)" />
                         <Button icon="pi pi-trash" outlined severity="danger" size="small" :disabled="s.data.status === 'COMPLETED' || s.data.status === 'CANCELLED'" @click="deleteActivity(s.data.id)" />
                         <Button icon="pi pi-users" severity="success" outlined @click="openRegistrationsModal(s.data.id, 'STUDENT')" title="SV" />
+                        
                     </div>
                 </template>
             </Column>
             <Column header="Điểm danh" class="text-center w-[150px]">
                 <template #body="s">
-                    <div class="flex gap-2 justify-center">
+                    <div v-if="!isAttendanceExpired(s.data.startTime)" class="flex gap-2 justify-center">
                         <Button icon="pi pi-qrcode" severity="info" outlined size="small" @click="openQRScanner(s.data.id)" title="Quét mã QR" />
                         <Button icon="pi pi-pen-to-square" severity="warning" outlined size="small" @click="openManualCheckin(s.data.id)" title="Nhập MSSV" />
                     </div>
+                    <span v-else class="text-xs font-bold text-red-500 bg-red-100 px-2 py-1 rounded">
+                        <i class="pi pi-lock mr-1"></i>Đã khóa điểm danh
+                    </span>
                 </template>
             </Column>
         </DataTable>
@@ -547,10 +623,12 @@ const validateForm = () => {
                     <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Tên sự kiện <span class="text-red-500">*</span></label>
                     <InputText v-model="newActivity.title" placeholder="Nhập tên chính thức của sự kiện..." class="w-full p-2 border border-surface rounded" />
                 </div>
-
                 <div class="flex flex-col gap-1 w-full">
                     <label class="text-sm font-semibold text-surface-700 dark:text-surface-300">Đường dẫn ảnh nền (Banner URL)</label>
-                    <InputText v-model="newActivity.bannerImage" placeholder="https://example.com/banner.jpg (Không bắt buộc)" class="w-full p-2 border border-surface rounded" />
+                    <div class="flex gap-2 items-center">
+                        <input type="file" accept="image/png, image/jpeg" @change="handleBannerUpload" class="w-full text-xs text-gray-600 file:cursor-pointer file:mr-3 file:py-1.5 file:px-4 file:rounded-md file:border-0 file:font-bold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200 transition-colors border border-gray-300 rounded p-1" :disabled="uploadLoading" />
+                    </div>
+                    <small v-if="uploadLoading" class="text-blue-500"><i class="pi pi-spin pi-spinner mr-1"></i>Đang tải ảnh lên Cloud...</small>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

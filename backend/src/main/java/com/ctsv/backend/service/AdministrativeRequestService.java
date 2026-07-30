@@ -240,8 +240,9 @@ public class AdministrativeRequestService {
                 }
             }
         }
-
         requestRepository.saveAll(requests);
-
+    }
+    public long getPendingCount() {
+        return requestRepository.countPendingRequests();
     }
 }

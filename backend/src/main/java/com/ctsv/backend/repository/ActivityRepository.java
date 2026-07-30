@@ -12,6 +12,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
+    @Query("SELECT a FROM Activity a WHERE a.status != :status " +
+            "AND (:keyword IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            "OR LOWER(a.location) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            "OR LOWER(a.activityType) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+    Page<Activity> searchActivities(@Param("status") Activity.ActivityStatus status,
+                                    @Param("keyword") String keyword,
+                                    Pageable pageable);
     Page<Activity> findByStatusNot(Activity.ActivityStatus status, Pageable pageable);
     @Query("SELECT DISTINCT a FROM Activity a " +
             "JOIN FETCH a.assignedAssistants s " +
