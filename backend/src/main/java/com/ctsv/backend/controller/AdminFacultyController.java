@@ -43,6 +43,15 @@ public class AdminFacultyController {
             return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
         }
     }
+    @PutMapping("/update/{id}")
+    public ResponseEntity<?> updateFaculty(@PathVariable Long id, @RequestBody FacultyRequest request){
+        try {
+            facultyService.update(id, request); // Lưu ý: Cần thêm hàm update(id, request) vào FacultyService
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Cập nhật khoa thành công!"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
+        }
+    }
     @GetMapping
     public ResponseEntity<Page<Faculty>> getAllFaculty(
             @RequestParam(defaultValue = "0") int page,

@@ -86,145 +86,76 @@ const router = createRouter({
                 {
                     path: 'crud',
                     name: 'crud',
-                    component: () => import('@/views/pages/Crud.vue')
+                    component: () => import('@/views/admin/Crud.vue')
                 },
                 {
                     path: 'faculty',
                     name: 'faculties',
-                    component: () => import('@/views/pages/Faculty.vue')
+                    component: () => import('@/views/admin/Faculty.vue')
                 },
                 {
                     path: 'classes',
                     name: 'classes',
-                    component: () => import('@/views/pages/Class.vue')
+                    component: () => import('@/views/admin/Class.vue')
                 },
                 {
                     path: 'activities',
                     name: 'activities',
-                    component: () => import('@/views/uikit/ActivityList.vue')
+                    component: () => import('@/views/admin/ActivityList.vue')
                 },
                 {
                     path: 'administrative_Requestt',
                     name: 'administrative_Requestt',
-                    component: () => import('@/views/uikit/AdminAdministrativeRequest.vue')
+                    component: () => import('@/views/admin/AdminAdministrativeRequest.vue')
                 },
                 {
                     path: 'accommodation_list',
                     name: 'admin_accommodation_list',
-                    component: () => import('@/views/uikit/AdminAccommodationList.vue')
+                    component: () => import('@/views/admin/AdminAccommodationList.vue')
                 },
                 {
                     path: 'academicyears',
                     name: 'academicyears',
-                    component: () => import('@/views/pages/Academicyear.vue')
+                    component: () => import('@/views/admin/Academicyear.vue')
                 },
 
                 {
                     path: 'topics',
                     name: 'topics',
-                    component: () => import('@/views/pages/Quizz_Topics.vue')
+                    component: () => import('@/views/admin/Quizz_Topics.vue')
                 },
                 {
                     path: 'questions',
                     name: 'questions',
-                    component: () => import('@/views/pages/Quizz_Question.vue')
+                    component: () => import('@/views/admin/Quizz_Question.vue')
                 },
                 {
                     path: 'quizzes',
                     name: 'quizzes',
-                    component: () => import('@/views/pages/Quizzes.vue')
+                    component: () => import('@/views/admin/Quizzes.vue')
                 },
                 {
                     path: '/admin',
                     name: 'tonghop',
-                    component: () => import('@/views/uikit/StudentFilterManage.vue')
+                    component: () => import('@/views/admin/StudentFilterManage.vue')
                 },
                 {
-                    path: 'input',
-                    name: 'input',
-                    component: () => import('@/views/uikit/InputDoc.vue')
-                },
-                {
-                    path: 'button',
-                    name: 'button',
-                    component: () => import('@/views/uikit/ButtonDoc.vue')
-                },
-                {
-                    path: 'table',
-                    name: 'table',
-                    component: () => import('@/views/uikit/TableDoc.vue')
-                },
-                {
-                    path: 'list',
-                    name: 'list',
-                    component: () => import('@/views/uikit/ListDoc.vue')
+                    path: 'staff',
+                    name: 'staff',
+                    component: () => import('@/views/admin/Crud_Staff.vue')
                 },
                 {
                     path: 'notifications',
                     name: 'notifications',
-                    component: () => import('@/views/uikit/NotificationList.vue')
+                    component: () => import('@/views/admin/NotificationList.vue')
                 },
-                {
-                    path: 'tree',
-                    name: 'tree',
-                    component: () => import('@/views/uikit/TreeDoc.vue')
-                },
-                {
-                    path: 'panel',
-                    name: 'panel',
-                    component: () => import('@/views/uikit/PanelsDoc.vue')
-                },
-                {
-                    path: 'overlay',
-                    name: 'overlay',
-                    component: () => import('@/views/uikit/OverlayDoc.vue')
-                },
-                {
-                    path: 'media',
-                    name: 'media',
-                    component: () => import('@/views/uikit/MediaDoc.vue')
-                },
-                {
-                    path: 'message',
-                    name: 'message',
-                    component: () => import('@/views/uikit/MessagesDoc.vue')
-                },
-                {
-                    path: 'file',
-                    name: 'file',
-                    component: () => import('@/views/uikit/FileDoc.vue')
-                },
-                {
-                    path: 'menu',
-                    name: 'menu',
-                    component: () => import('@/views/uikit/MenuDoc.vue')
-                },
-                {
-                    path: 'charts',
-                    name: 'charts',
-                    component: () => import('@/views/uikit/ChartDoc.vue')
-                },
-                {
-                    path: 'misc',
-                    name: 'misc',
-                    component: () => import('@/views/uikit/MiscDoc.vue')
-                },
-                {
-                    path: 'timeline',
-                    name: 'timeline',
-                    component: () => import('@/views/uikit/TimelineDoc.vue')
-                },
-                {
-                    path: 'empty',
-                    name: 'empty',
-                    component: () => import('@/views/pages/Empty.vue')
-                }
+
             ]
         },
         {
             path: '/pages/notfound',
             name: 'notfound',
-            component: () => import('@/views/pages/NotFound.vue')
+            component: () => import('@/views/admin/NotFound.vue')
         },
 
         // {

@@ -110,6 +110,7 @@ const saveAcademicYear = async () => {
                 <Button label="Thêm Niên Khóa" icon="pi pi-plus" @click="openNew" />
             </template>
         </Toolbar>
+        <div class="font-bold text-2xl mb-6 text-surface-900 dark:text-surface-0">Danh Sách Niên Khóa</div>
 
         <DataTable :value="academicYears" :lazy="true" :paginator="true" :rows="rows" :totalRecords="totalRecords" :first="first" @page="onPage" responsiveLayout="scroll">
             <Column field="name" header="Tên niên khóa" />

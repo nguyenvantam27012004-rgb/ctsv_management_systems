@@ -8,8 +8,8 @@ const { toggleMenu, toggleDarkMode, isDarkTheme } = useLayout();
 const showPasswordDialog = ref(false);
 const op = ref();
 const handleOpenPassword = () => {
-    op.value.hide(); 
-    showPasswordDialog.value = true; 
+    op.value.hide();
+    showPasswordDialog.value = true;
 };
 const toggleProfileMenu = (event) => {
     op.value.toggle(event);
@@ -24,7 +24,7 @@ const toggleProfileMenu = (event) => {
                 <i class="pi pi-bars"></i>
             </button>
             <router-link to="/" class="layout-topbar-logo">
-                <span class="font-bold">Student Portal</span>
+                <span class="font-bold">CỔNG SINH VIÊN</span>
             </router-link>
         </div>
         <div class="layout-topbar-actions">
@@ -43,8 +43,8 @@ const toggleProfileMenu = (event) => {
 
             <div class="layout-topbar-menu hidden lg:block">
                  <div class="layout-topbar-menu-content flex align-items-center gap-2">
-                    <Avatar 
-                        icon="pi pi-user" class="cursor-pointer" style="background-color: #2196F3; color: #ffffff" shape="circle" @click="toggleProfileMenu" 
+                    <Avatar
+                        icon="pi pi-user" class="cursor-pointer" style="background-color: #2196F3; color: #ffffff" shape="circle" @click="toggleProfileMenu"
                     />
                     <OverlayPanel ref="op">
                         <UserMenu @open-password-dialog="handleOpenPassword" />

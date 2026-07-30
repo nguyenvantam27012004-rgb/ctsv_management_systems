@@ -6,8 +6,6 @@ const toast = useToast();
 
 // --- QUẢN LÝ DANH SÁCH BÀI THI ---
 const exams = ref([]);
-const layout = ref('grid');
-const options = ref(['list', 'grid']);
 const loadingExams = ref(false);
 const filteredClasses = ref([]);
 

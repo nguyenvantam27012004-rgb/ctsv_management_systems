@@ -34,6 +34,19 @@ public class FacultyService {
         }
         facultyRepository.delete(faculty);
     }
+    public Faculty update(Long id, FacultyRequest request) {
+        Faculty faculty = facultyRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy khoa cần cập nhật"));
+
+        if (!faculty.getFacultyCode().equals(request.getFacultyCode())) {
+            if (facultyRepository.existsByFacultyCode(request.getFacultyCode())) {
+                throw new IllegalArgumentException("Mã khoa mới đã tồn tại");
+            }
+        }
+        faculty.setFacultyCode(request.getFacultyCode());
+        faculty.setFacultyName(request.getFacultyName());
+        return facultyRepository.save(faculty);
+    }
     public Page<Faculty> getAllFaculty(int page, int size){
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         return facultyRepository.findAll(pageable);

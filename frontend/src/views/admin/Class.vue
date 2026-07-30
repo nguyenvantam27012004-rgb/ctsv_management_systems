@@ -22,7 +22,6 @@ const classDialog = ref(false);
 const submitted = ref(false);
 
 const classData = ref({
-
     facultyId: null,
     educationLevel: '',
     academicYearId: null,
@@ -198,11 +197,13 @@ const deleteClass = async (id) => {
 
 <template>
     <div class="card">
+
         <Toolbar class="mb-4">
             <template #start>
                 <Button label="Thêm Lớp" icon="pi pi-plus" @click="openNew" />
             </template>
         </Toolbar>
+        <div class="font-bold text-2xl mb-6 text-surface-900 dark:text-surface-0">Danh Sách Lớp</div>
 
         <DataTable :value="classes" :lazy="true" :paginator="true" :rows="rows" :totalRecords="totalRecords" :first="first" @page="onPage" responsiveLayout="scroll">
             <Column field="classCode" header="Mã lớp" />
@@ -211,7 +212,7 @@ const deleteClass = async (id) => {
 
             <Column field="educationLevel" header="Hệ" />
 
-            <Column field="academicYear" header="Niên khóa" >
+            <Column field="academicYear" header="Niên khóa">
                 <template #body="slotProps">
                     {{ slotProps.data.academicYear?.name }}
                 </template>

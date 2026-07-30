@@ -6,8 +6,8 @@ const toast = useToast();
 const API_URL = 'http://localhost:8080/admin/faculty';
 
 const faculties = ref([]);
-const totalRecords = ref(0); 
-const rows = ref(10);        
+const totalRecords = ref(0);
+const rows = ref(10);
 const first = ref(0);
 const facultyDialog = ref(false);
 const deleteFacultyDialog = ref(false);
@@ -17,13 +17,13 @@ const submitted = ref(false);
 const loadFaculties = async (page = 0, size = 10) => {
     const token = localStorage.getItem('token');
     try {
-        const response = await fetch(`http://localhost:8080/admin/faculty?page=${page}&size=${size}`, {
-            method: 'GET', 
+        const response = await fetch(`${API_URL}?page=${page}&size=${size}`, {
+            method: 'GET',
             headers: {
-                'Authorization': `Bearer ${token}`,
+                Authorization: `Bearer ${token}`,
                 'Content-Type': 'application/json'
-    }
-        })
+            }
+        });
         if (response.ok) {
             const data = await response.json();
             faculties.value = data.content;
@@ -33,23 +33,29 @@ const loadFaculties = async (page = 0, size = 10) => {
         console.error('Lỗi tải danh sách khoa:', error);
     }
 };
+
 const onPage = (event) => {
     first.value = event.first;
     loadFaculties(event.page, event.rows);
 };
+
 onMounted(() => {
     loadFaculties(0, rows.value);
 });
 
+// SỬA: Đổi tên trường thành camelCase khi mở form mới
 const openNew = () => {
-    faculty.value = { faculty_code: '', faculty_name: '' };
+    faculty.value = { facultyCode: '', facultyName: '' };
     submitted.value = false;
     facultyDialog.value = true;
 };
+
 const editFaculty = (data) => {
     faculty.value = { ...data };
+    submitted.value = false;
     facultyDialog.value = true;
 };
+
 const confirmDeleteFaculty = (data) => {
     faculty.value = data;
     deleteFacultyDialog.value = true;
@@ -57,21 +63,27 @@ const confirmDeleteFaculty = (data) => {
 
 const saveFaculty = async () => {
     submitted.value = true;
-    if (!faculty.value.faculty_code || !faculty.value.faculty_name) {
+
+    // SỬA: Kiểm tra validation theo camelCase
+    if (!faculty.value.facultyCode || !faculty.value.facultyName) {
         return;
     }
+
     const token = localStorage.getItem('token');
+    const isUpdate = !!faculty.value.id;
+    const url = isUpdate ? `${API_URL}/update/${faculty.value.id}` : `${API_URL}/create`;
+    const method = isUpdate ? 'PUT' : 'POST';
 
     try {
-        const response = await fetch(`${API_URL}/create`, {
-            method: 'POST',
+        const response = await fetch(url, {
+            method: method,
             headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}` 
+                Authorization: `Bearer ${token}`
             },
             body: JSON.stringify({
-                facultyCode: faculty.value.faculty_code, 
-                facultyName: faculty.value.faculty_name
+                facultyCode: faculty.value.facultyCode,
+                facultyName: faculty.value.facultyName
             })
         });
 
@@ -81,23 +93,22 @@ const saveFaculty = async () => {
             toast.add({
                 severity: 'success',
                 summary: 'Thành công',
-                detail: result.message || 'Tạo khoa thành công!',
+                detail: result.message || (isUpdate ? 'Cập nhật khoa thành công!' : 'Tạo khoa thành công!'),
                 life: 3000
             });
 
             facultyDialog.value = false;
-            await loadFaculties(); 
+            await loadFaculties();
         } else {
             toast.add({
                 severity: 'error',
                 summary: 'Lỗi',
-                detail: result.message || 'Tạo khoa thất bại',
+                detail: result.message || 'Thao tác thất bại',
                 life: 3000
             });
         }
     } catch (error) {
         console.error(error);
-
         toast.add({
             severity: 'error',
             summary: 'Lỗi',
@@ -144,10 +155,9 @@ const deleteFaculty = async () => {
                 <Button label="Thêm Khoa" icon="pi pi-plus" @click="openNew" />
             </template>
         </Toolbar>
+        <div class="font-bold text-2xl mb-6 text-surface-900 dark:text-surface-0">Danh Sách Khoa</div>
 
-        <DataTable :value="faculties" tableStyle="min-width: 50rem" :lazy="true" :paginator="true" :rows="rows" 
-                   :totalRecords="totalRecords" :first="first" @page="onPage"
-                   responsiveLayout="scroll">
+        <DataTable :value="faculties" tableStyle="min-width: 50rem" :lazy="true" :paginator="true" :rows="rows" :totalRecords="totalRecords" :first="first" @page="onPage" responsiveLayout="scroll">
             <Column field="facultyCode" header="Mã Khoa"></Column>
             <Column field="facultyName" header="Tên Khoa"></Column>
             <Column header="Hành động" style="min-width: 8rem">
@@ -161,16 +171,17 @@ const deleteFaculty = async () => {
             </template>
         </DataTable>
 
-        <Dialog v-model:visible="facultyDialog" header="Thông tin Khoa" :modal="true" :style="{ width: '450px' }">
+        <!-- SỬA: Đổi v-model thành camelCase (facultyCode & facultyName) -->
+        <Dialog v-model:visible="facultyDialog" :header="faculty.id ? 'Sửa thông tin Khoa' : 'Thêm Khoa mới'" :modal="true" :style="{ width: '450px' }">
             <div class="field mb-3">
                 <label class="font-bold block mb-2">Mã Khoa <span class="text-red-500">*</span></label>
-                <InputText v-model="faculty.faculty_code" class="w-full" :class="{ 'p-invalid': submitted && !faculty.faculty_code }" />
-                <small class="p-error" v-if="submitted && !faculty.faculty_code">Mã khoa không được để trống.</small>
+                <InputText v-model="faculty.facultyCode" class="w-full" :class="{ 'p-invalid': submitted && !faculty.facultyCode }" />
+                <small class="p-error" v-if="submitted && !faculty.facultyCode">Mã khoa không được để trống.</small>
             </div>
             <div class="field mb-3">
                 <label class="font-bold block mb-2">Tên Khoa <span class="text-red-500">*</span></label>
-                <InputText v-model="faculty.faculty_name" class="w-full" :class="{ 'p-invalid': submitted && !faculty.faculty_name }" />
-                <small class="p-error" v-if="submitted && !faculty.faculty_name">Tên khoa không được để trống.</small>
+                <InputText v-model="faculty.facultyName" class="w-full" :class="{ 'p-invalid': submitted && !faculty.facultyName }" />
+                <small class="p-error" v-if="submitted && !faculty.facultyName">Tên khoa không được để trống.</small>
             </div>
             <template #footer>
                 <Button label="Hủy" text @click="facultyDialog = false" />
@@ -181,10 +192,7 @@ const deleteFaculty = async () => {
         <Dialog v-model:visible="deleteFacultyDialog" header="Xác nhận" :modal="true" :style="{ width: '450px' }">
             <div class="flex items-center gap-4">
                 <i class="pi pi-exclamation-triangle text-3xl" />
-                <span
-                    >Bạn chắc chắn muốn xóa <b>{{ faculty.facultyName }}</b
-                    >?</span
-                >
+                <span>Bạn chắc chắn muốn xóa <b>{{ faculty.facultyName }}</b>?</span>
             </div>
             <template #footer>
                 <Button label="No" text @click="deleteFacultyDialog = false" />

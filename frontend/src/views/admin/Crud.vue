@@ -1,7 +1,7 @@
 <script setup>
 import { FilterMatchMode } from '@primevue/core/api';
 import { useToast } from 'primevue/usetoast';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 onMounted(() => {
     fetchStudentsFromBackend();
@@ -9,8 +9,14 @@ onMounted(() => {
     fetchAcademicYears();
 });
 
+const isProcessing = ref(false);
 const classList = ref([]);
 const academicYears = ref([]);
+const displayAcademicYear = computed(() => {
+    if (!Student.value.academicYearId || !academicYears.value.length) return '';
+    const found = academicYears.value.find((y) => y.id === Student.value.academicYearId);
+    return found ? found.startYear : '';
+});
 const groupOptions = ref([1, 2, 3]);
 const lockDialog = ref(false);
 const studentToLock = ref(null);
@@ -274,7 +280,6 @@ async function saveStudent() {
         formattedDate = d.toLocaleDateString('en-CA');
     }
 
-    // Cấu trúc Payload chuẩn theo yêu cầu của Backend
     const studentPayload = {
         fullName: Student.value.fullname,
         email: Student.value.email && Student.value.email.trim() !== '' ? Student.value.email : null,
@@ -398,6 +403,7 @@ const handleFileUpload = async (event) => {
 
     const formData = new FormData();
     formData.append('file', file);
+    isProcessing.value = true;
 
     try {
         const response = await fetch('http://localhost:8080/admin/students/import', {
@@ -408,7 +414,13 @@ const handleFileUpload = async (event) => {
             body: formData
         });
 
-        const result = await response.json();
+        const responseText = await response.text();
+        let result = {};
+        try {
+            result = JSON.parse(responseText);
+        } catch {
+            result = { message: responseText };
+        }
 
         if (response.ok) {
             toast.add({
@@ -418,7 +430,7 @@ const handleFileUpload = async (event) => {
                 life: 3000
             });
 
-            fetchStudentsFromBackend();
+            await fetchStudentsFromBackend();
         } else {
             toast.add({
                 severity: 'error',
@@ -435,9 +447,10 @@ const handleFileUpload = async (event) => {
             detail: 'Không thể kết nối máy chủ',
             life: 4000
         });
+    } finally {
+        isProcessing.value = false;
+        if (event.target) event.target.value = '';
     }
-
-    event.target.value = '';
 };
 
 function confirmDeleteSelected() {
@@ -473,17 +486,26 @@ async function deleteSelectedStudents() {
 <template>
     <div>
         <Toast />
+        <BlockUI :blocked="isProcessing" fullScreen />
         <div class="card">
             <Toolbar class="mb-6">
                 <template #start>
-                    <Button label="Thêm mới" icon="pi pi-plus" severity="secondary" class="mr-2" @click="openNew" />
+                    <Button label="Thêm" icon="pi pi-plus" severity="secondary" class="mr-2" @click="openNew" />
                     <Button label="Xóa" icon="pi pi-trash" severity="secondary" @click="confirmDeleteSelected" :disabled="!selectedStudents || !selectedStudents.length" />
                 </template>
 
+                <Dialog v-model:visible="isProcessing" modal :closable="false" :draggable="false" :dismissableMask="false" :showHeader="false" class="p-4 rounded-xl max-w-sm">
+                    <div class="flex flex-col items-center justify-center p-4 gap-4 text-center">
+                        <ProgressSpinner style="width: 50px; height: 50px" strokeWidth="4" animationDuration=".8s" />
+                        <div class="space-y-1">
+                            <p class="font-bold text-gray-800 text-base">Đang nhập dữ liệu...</p>
+                            <p class="text-xs text-gray-500">Hệ thống đang xử lý file Excel. Vui lòng không đóng trình duyệt hoặc thao tác khác.</p>
+                        </div>
+                    </div>
+                </Dialog>
                 <template #end>
-                    <!-- Đã giới hạn định dạng accept thành .xlsx, .xls để khớp với Backend -->
                     <input type="file" ref="fileInput" @change="handleFileUpload" accept=".xlsx, .xls" class="hidden" />
-                    <Button label="Import Excel" icon="pi pi-file-import" severity="info" class="mr-2" @click="$refs.fileInput.click()" />
+                    <Button label="Import Excel" icon="pi pi-file-import" severity="info" class="mr-2" :disabled="isProcessing" @click="$refs.fileInput.click()" />
                 </template>
             </Toolbar>
 
@@ -580,7 +602,7 @@ async function deleteSelectedStudents() {
                     <Dropdown
                         v-model="Student.classId"
                         :options="classList"
-                        optionLabel="className"
+                        optionLabel="classCode"
                         optionValue="id"
                         @change="onClassChange"
                         placeholder="-- Tìm kiếm theo mã lớp --"
@@ -599,9 +621,8 @@ async function deleteSelectedStudents() {
                     <small v-if="submitted && !Student.classId" class="text-red-500">Vui lòng chọn lớp học.</small>
                 </div>
                 <div class="flex flex-col gap-2 md:col-span-2">
-                    <label class="font-bold">Niên khóa <span class="text-red-500">*</span></label>
-                    <Dropdown v-model="Student.academicYearId" :options="academicYears" optionLabel="startYear" optionValue="id" placeholder="-- Chọn niên khóa --" class="w-full" :invalid="submitted && !Student.academicYearId" />
-                    <small v-if="submitted && !Student.academicYearId" class="text-red-500">Vui lòng chọn hoặc điền thông tin niên khóa.</small>
+                    <label class="font-bold">Niên khóa</label>
+                    <InputText :value="displayAcademicYear" disabled placeholder="-- Tự động điền theo Lớp học --" class="w-full font-bold text-gray-500 bg-gray-100" />
                 </div>
                 <div class="flex flex-col gap-2">
                     <label for="dob" class="font-bold">Ngày sinh</label>

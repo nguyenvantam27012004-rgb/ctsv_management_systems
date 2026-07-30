@@ -29,7 +29,7 @@ const fetchPendingCount = async () => {
         const response = await fetch('http://localhost:8080/admin/administrative-requests/pending-count', {
             headers: { 'Authorization': `Bearer ${token}` }
         });
-        
+
         if (response.ok) {
             const data = await response.json();
             const newCount = data.count;
@@ -46,7 +46,7 @@ const fetchPendingCount = async () => {
                     loadRequests(currentPage.value, rowsPerPage.value);
                 }
             }
-            
+
             pendingCount.value = newCount;
         }
     } catch (error) {
@@ -125,9 +125,9 @@ const handleSaveBatchProcess = async () => {
 
         const response = await fetch('http://localhost:8080/admin/administrative-requests/batch-process', {
             method: 'POST',
-            headers: { 
+            headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}` 
+                'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify(payload)
         });
@@ -136,8 +136,8 @@ const handleSaveBatchProcess = async () => {
         if (response.ok) {
             displayBatchModal.value = false;
             toast.add({ severity: 'success', summary: 'Thành công', detail: result.message || 'Đã xử lý hàng loạt thành công!',life: 3000  });
-            selectedIds.value = []; 
-            loadRequests(currentPage.value, rowsPerPage.value); 
+            selectedIds.value = [];
+            loadRequests(currentPage.value, rowsPerPage.value);
         } else {
             toast.add({ severity: 'error', summary: 'Thất bại', detail: result.message || 'Lỗi xử lý hàng loạt',life: 3000  });
         }
@@ -201,7 +201,7 @@ const switchTab = (statusValue) => {
 const openProcessModal = (request, isUpdate) => {
     selectedRequest.value = request;
     isEditingProcess.value = isUpdate;
-    
+
     processForm.value = {
         status: request.status === 'PENDING' ? 'PROCESSING' : request.status,
         dueDate: request.dueDate ? request.dueDate.slice(0, 16) : null,
@@ -254,7 +254,7 @@ const openViewModal = (request) => {
     else if (upperClass.includes('DS')) { viewData.value.faculty = 'Thiết kế Đồ họa'; viewData.value.majorName = 'Thiết kế Đồ họa'; }
 
     // Tính toán niên khóa thời gian thực dựa trên mã lớp
-    let startYear = 2023; 
+    let startYear = 2023;
     const matchYear = upperClass.match(/[DC](\d{2})/);
     if (matchYear && matchYear[1]) { startYear = 2000 + parseInt(matchYear[1]); }
     const endYear = startYear + (isCaoDang ? 3 : 4);
@@ -263,7 +263,7 @@ const openViewModal = (request) => {
     const targetDate = request.createdAt ? new Date(request.createdAt) : new Date();
     const schoolYearStart = targetDate.getMonth() + 1 >= 2 && targetDate.getMonth() + 1 <= 8 ? targetDate.getFullYear() - 1 : targetDate.getFullYear();
     viewData.value.schoolYearStr = `${schoolYearStart}-${schoolYearStart + 1}`;
-    
+
     let currentSemester = "1";
     if (targetDate.getMonth() + 1 >= 2 && targetDate.getMonth() + 1 <= 6) currentSemester = "2";
     else if (targetDate.getMonth() + 1 === 7 || targetDate.getMonth() + 1 === 8) currentSemester = "3";
@@ -313,17 +313,17 @@ const openViewModal = (request) => {
             viewData.value.pureReason = viewData.value.pureReason.split(' - ').slice(1).join(' - ');
         }
     }
-    
+
     displayViewModal.value = true;
 };
 
 const handleSaveProcess = async () => {
     const currentStatus = processForm.value.status;
     if (currentStatus === 'PROCESSING' && !processForm.value.dueDate) {
-        toast.add({ 
-            severity: 'warn', 
-            summary: 'Cảnh báo', 
-            detail: 'Bắt buộc phải thiết lập ngày hẹn trả kết quả khi tiếp nhận hoặc phê duyệt hồ sơ!' ,life: 3000 
+        toast.add({
+            severity: 'warn',
+            summary: 'Cảnh báo',
+            detail: 'Bắt buộc phải thiết lập ngày hẹn trả kết quả khi tiếp nhận hoặc phê duyệt hồ sơ!' ,life: 3000
         });
         return;
     }
@@ -332,19 +332,19 @@ const handleSaveProcess = async () => {
         const token = localStorage.getItem('token');
         const payload = {
             ...processForm.value,
-            dueDate: currentStatus === 'REJECTED' 
-                ? null 
+            dueDate: currentStatus === 'REJECTED'
+                ? null
                 : new Date(processForm.value.dueDate).toISOString()
         };
         const baseUrl = 'http://localhost:8080/admin/administrative-requests';
-        const url = isEditingProcess.value 
+        const url = isEditingProcess.value
             ? `${baseUrl}/update-process/${selectedRequest.value.id}`
             : `${baseUrl}/process/${selectedRequest.value.id}`;
         const response = await fetch(url, {
             method: 'PUT',
-            headers: { 
+            headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}` 
+                'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify(payload)
         });
@@ -397,18 +397,18 @@ const triggerPrintRequest = (request) => {
     let birthDateStr = request.birthDate ? new Date(request.birthDate).toLocaleDateString('vi-VN') : '08/02/2004';
     let genderStr = request.gender === 'FEMALE' ? 'Nữ' : 'Nam';
 
-    let academicYearStr = '2023-2027'; 
+    let academicYearStr = '2023-2027';
     let currentSemesterStr = '2';
     let schoolYearStr = '2025-2026';
     let currentYearStr = '3';
-    
+
     let idCardStr = '---';
     let idCardDateStr = '---';
     let idCardPlaceStr = '---';
     let tuitionFeeStr = '17.500.000';
     let policyStr = 'Không miễn giảm';
     let orphanStr = 'Không mồ côi';
-    
+
     const typeCodeStr = request.typeCode ? String(request.typeCode).toLowerCase() : '';
 
     // Định dạng Khoa chuyên ngành & Ngành học tự động theo lớp cứu cánh
@@ -421,19 +421,19 @@ const triggerPrintRequest = (request) => {
     }
     let facultyName = 'Công nghệ Thông tin';
     let majorName = 'Công nghệ thông tin';
-    
-    if (upperClass.includes('VT')) { 
-        facultyName = 'Điện tử - Viễn thông'; 
-        majorName = 'Công nghệ Kỹ thuật Điện tử - Viễn thông'; 
-    } else if (upperClass.includes('QT')) { 
-        facultyName = 'Quản trị Kinh doanh'; 
-        majorName = 'Quản trị Kinh doanh'; 
-    } else if (upperClass.includes('KT')) { 
-        facultyName = 'Kế toán'; 
-        majorName = 'Kế toán'; 
-    } else if (upperClass.includes('DS')) { 
-        facultyName = 'Thiết kế Đồ họa'; 
-        majorName = 'Thiết kế Đồ họa'; 
+
+    if (upperClass.includes('VT')) {
+        facultyName = 'Điện tử - Viễn thông';
+        majorName = 'Công nghệ Kỹ thuật Điện tử - Viễn thông';
+    } else if (upperClass.includes('QT')) {
+        facultyName = 'Quản trị Kinh doanh';
+        majorName = 'Quản trị Kinh doanh';
+    } else if (upperClass.includes('KT')) {
+        facultyName = 'Kế toán';
+        majorName = 'Kế toán';
+    } else if (upperClass.includes('DS')) {
+        facultyName = 'Thiết kế Đồ họa';
+        majorName = 'Thiết kế Đồ họa';
     }
 
     // =========================================================================
@@ -444,15 +444,15 @@ const triggerPrintRequest = (request) => {
             if (p.startsWith('SĐT:')) phoneStr = p.replace('SĐT:', '').trim();
             if (p.startsWith('Địa chỉ:')) addressStr = p.replace('Địa chỉ:', '').trim();
             if (p.startsWith('Ngày sinh:')) birthDateStr = p.replace('Ngày sinh:', '').trim();
-            
+
             // 🌟 ĐOẠN ĐỔI MỚI: Bóc tách trực tiếp Khóa học, Học kỳ, Năm học thật
             if (p.startsWith('Khóa học:')) academicYearStr = p.replace('Khóa học:', '').trim();
             if (p.startsWith('Học kỳ:')) currentSemesterStr = p.replace('Học kỳ:', '').trim();
             if (p.startsWith('Năm học:')) schoolYearStr = p.replace('Năm học:', '').trim();
-            
+
             if (p.startsWith('Lý do hoãn NVQS:')) pureReason = p.replace('Lý do hoãn NVQS:', '').trim();
             if (p.startsWith('Nội dung yêu cầu:')) pureReason = p.replace('Nội dung yêu cầu:', '').trim();
-            
+
             // Dành cho mẫu Vay Vốn
             if (p.startsWith('CCCD:')) idCardStr = p.replace('CCCD:', '').trim();
             if (p.startsWith('Ngày cấp:')) {
@@ -490,7 +490,7 @@ const triggerPrintRequest = (request) => {
     // Tự động tính toán ngày nhập học và tốt nghiệp động dựa theo Khóa học bóc tách được
     let startYearNum = 2023;
     try { startYearNum = parseInt(academicYearStr.split('-')[0]); } catch(e){}
-    const admissionDateStr = `25/08/${startYearNum}`; 
+    const admissionDateStr = `25/08/${startYearNum}`;
     const graduationDateStr = `Tháng 06 Năm ${startYearNum + 4}`;
 
     const today = new Date();
@@ -559,7 +559,7 @@ const triggerPrintRequest = (request) => {
 
                 <div class="text-center font-bold text-13 uppercase" style="margin-bottom: 10px;">XÁC NHẬN CỦA TRƯỜNG ĐẠI HỌC CÔNG NGHỆ SÀI GÒN</div>
                 <div style="margin-bottom: 5px;">Xác nhận sinh viên: <span class="font-bold uppercase">${request.studentName || '---'}</span></div>
-                
+
                 <table class="table-layout" style="margin-top: 5px;">
                     <tr>
                         <td style="width: 28%;">Sinh viên năm thứ: <span class="border-box">${currentYearStr}</span></td>
@@ -568,7 +568,7 @@ const triggerPrintRequest = (request) => {
                         <td style="width: 27%;">Khóa học: <span class="border-box" style="min-width:70px;">${academicYearStr}</span></td>
                     </tr>
                 </table>
-                
+
                 <table class="table-layout" style="margin-top: 5px;">
                     <tr>
                         <td style="width: 35%;">MSSV: <span class="border-box" style="min-width:100px;">${request.studentCode || '---'}</span></td>
@@ -705,7 +705,7 @@ const triggerPrintRequest = (request) => {
                 </table>
 
                 <div class="text-justify" style="margin-top: 20px; line-height: 1.8;">
-                    Nay tôi làm đơn này xin nhà trường cấp giấy chứng nhận tôi là Sinh viên đang theo học tại trường để bổ túc hồ sơ xin: 
+                    Nay tôi làm đơn này xin nhà trường cấp giấy chứng nhận tôi là Sinh viên đang theo học tại trường để bổ túc hồ sơ xin:
                     <b>${pureReason}</b>
                     <br><br>Trân trọng kính chào.
                 </div>
@@ -735,13 +735,13 @@ const triggerPrintRequest = (request) => {
 
     const styleTrack = document.createElement('style');
     styleTrack.innerHTML = `
-        @media screen { 
-            #dynamic-print-section { display: none !important; } 
+        @media screen {
+            #dynamic-print-section { display: none !important; }
         }
         @media print {
             /* 1. Ẩn tất cả các khối giao diện chính của Admin */
-            body > :not(#dynamic-print-section) { 
-                display: none !important; 
+            body > :not(#dynamic-print-section) {
+                display: none !important;
             }
             #dynamic-print-section {
                 display: block !important;
@@ -752,7 +752,7 @@ const triggerPrintRequest = (request) => {
             #dynamic-print-section table { display: table !important; width: 100% !important; border-collapse: collapse !important; }
             #dynamic-print-section tr { display: table-row !important; }
             #dynamic-print-section td { display: table-cell !important; vertical-align: middle !important; padding: 5px 0 !important; }
-            
+
             .text-center { text-align: center !important; }
             .text-right { text-align: right !important; }
             .text-justify { text-align: justify !important; }
@@ -762,9 +762,9 @@ const triggerPrintRequest = (request) => {
             .text-red { color: #b91c1c !important; }
             .print-line { width: 130px; margin: 4px auto 0 auto; border-top: 1px solid #000; }
             .dash-line { border-top: 1px dashed #888; margin: 15px 0; }
-            
+
             .border-box { display: inline-block !important; border: none !important; padding: 1px 8px !important; text-align: center !important; margin: 0 4px !important; font-weight: bold !important; background: #fff !important; }
-            
+
             .text-11 { font-size: 11px !important; }
             .text-13 { font-size: 13px !important; }
             .text-14 { font-size: 14px !important; }
@@ -776,15 +776,15 @@ const triggerPrintRequest = (request) => {
                 font-family: "Times New Roman", Times, serif !important; color: #000 !important; background: #fff !important;
                 padding: 10px 30px !important; box-sizing: border-box; font-size: 13px !important; line-height: 1.4 !important; /* Giảm nhẹ line-height */
             }
-            #dynamic-print-section table { 
-                display: table !important; 
-                width: 100% !important; 
-                border-collapse: collapse !important; 
+            #dynamic-print-section table {
+                display: table !important;
+                width: 100% !important;
+                border-collapse: collapse !important;
                 page-break-inside: avoid !important; /* Không cho phép ngắt bảng làm đôi sang trang mới */
             }
             #dynamic-print-section tr { display: table-row !important; page-break-inside: avoid !important; }
             #dynamic-print-section td { display: table-cell !important; vertical-align: middle !important; padding: 3px 0 !important; } /* Giảm padding ô */
-            
+
             .dash-line { border-top: 1px dashed #888; margin: 10px 0; }
         }
     `;
@@ -807,17 +807,17 @@ onMounted(() => loadRequests());
             <h2 class="text-xl font-bold text-surface-900 mb-4 md:mb-0">Xét Duyệt Thủ Tục Hành Chính</h2>
             <div class="flex flex-wrap gap-2">
                 <div v-for="tab in statusFilters" :key="tab.value" class="relative inline-flex">
-                    <Button :severity="activeTab === tab.value ? 'info' : 'secondary'" 
-                            :outlined="activeTab !== tab.value" 
-                            :label="tab.label" 
+                    <Button :severity="activeTab === tab.value ? 'info' : 'secondary'"
+                            :outlined="activeTab !== tab.value"
+                            :label="tab.label"
                             size="small"
                             @click="switchTab(tab.value)" />
-                    <span v-if="tab.value === 'PENDING' && pendingCount > 0" 
+                    <span v-if="tab.value === 'PENDING' && pendingCount > 0"
                         class="absolute -top-2 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center animate-pulse border-2 border-white shadow-sm pointer-events-none">
                         {{ pendingCount }}
                     </span>
                 </div>
-            </div>  
+            </div>
         </div>
         <div v-if="selectedIds.length > 0" class="bg-blue-50 border border-blue-200 p-3 rounded-lg mb-4 flex items-center justify-between shadow-sm">
             <div class="text-sm font-semibold text-blue-900 flex items-center gap-2">
@@ -826,26 +826,26 @@ onMounted(() => loadRequests());
             </div>
             <div class="flex gap-2">
                 <!-- NÚT BƯỚC 1: Hiện khi ở Tab "Tất cả" hoặc Tab "Chờ tiếp nhận" -->
-                <Button v-if="activeTab === 'PENDING' || activeTab === 'ALL'" 
-                        label="Tiếp nhận & Hẹn ngày trả" 
-                        icon="pi pi-calendar-plus" 
-                        severity="info" 
-                        size="small" 
+                <Button v-if="activeTab === 'PENDING' || activeTab === 'ALL'"
+                        label="Tiếp nhận & Hẹn ngày trả"
+                        icon="pi pi-calendar-plus"
+                        severity="info"
+                        size="small"
                         @click="openBatchModal('PROCESSING')" />
 
                 <!-- NÚT BƯỚC 2: Hiện khi ở Tab "Đang xử lý" hoặc Tab "Tất cả" -->
-                <Button v-if="activeTab === 'PROCESSING' || activeTab === 'ALL'" 
-                        label="Phê duyệt ký duyệt" 
-                        icon="pi pi-check-circle" 
-                        severity="success" 
-                        size="small" 
+                <Button v-if="activeTab === 'PROCESSING' || activeTab === 'ALL'"
+                        label="Phê duyệt ký duyệt"
+                        icon="pi pi-check-circle"
+                        severity="success"
+                        size="small"
                         @click="openBatchModal('APPROVED')" />
 
-                <Button v-if="activeTab === 'PROCESSING' || activeTab === 'ALL'" 
-                        label="Từ chối hàng loạt" 
-                        icon="pi pi-times-circle" 
-                        severity="danger" 
-                        size="small" 
+                <Button v-if="activeTab === 'PROCESSING' || activeTab === 'ALL'"
+                        label="Từ chối hàng loạt"
+                        icon="pi pi-times-circle"
+                        severity="danger"
+                        size="small"
                         @click="openBatchModal('REJECTED')" />
             </div>
         </div>
@@ -857,11 +857,11 @@ onMounted(() => loadRequests());
                 </template>
                 <template #body="s">
                     <!-- Tích chọn linh hoạt theo từng trạng thái -->
-                    <input type="checkbox" 
-                        v-if="(activeTab === 'PENDING' && s.data.status === 'PENDING') || 
-                                (activeTab === 'PROCESSING' && s.data.status === 'PROCESSING') || 
-                                (activeTab === 'ALL' && (s.data.status === 'PENDING' || s.data.status === 'PROCESSING'))" 
-                        :value="s.data.id" 
+                    <input type="checkbox"
+                        v-if="(activeTab === 'PENDING' && s.data.status === 'PENDING') ||
+                                (activeTab === 'PROCESSING' && s.data.status === 'PROCESSING') ||
+                                (activeTab === 'ALL' && (s.data.status === 'PENDING' || s.data.status === 'PROCESSING'))"
+                        :value="s.data.id"
                         v-model="selectedIds" />
                 </template>
             </Column>
@@ -900,7 +900,7 @@ onMounted(() => loadRequests());
                 <template #body="s">
                     <div class="flex gap-2 justify-center">
                         <Button icon="pi pi-eye" severity="success" size="small" outlined @click="openViewModal(s.data)" title="Xem chi tiết văn bản đơn" />
-                        <Button v-if="s.data.status === 'APPROVED'" icon="pi pi-print" severity="help" size="small" outlined 
+                        <Button v-if="s.data.status === 'APPROVED'" icon="pi pi-print" severity="help" size="small" outlined
                         @click="triggerPrintRequest(s.data)" title="In văn bản đơn này" />
                         <Button v-if="s.data.status === 'PENDING'" icon="pi pi-shield" severity="primary" size="small" outlined @click="openProcessModal(s.data, false)" title="Thụ lý xử lý" />
                         <Button v-else icon="pi pi-pencil" severity="secondary" size="small" outlined @click="openProcessModal(s.data, true)" title="Cập nhật chỉnh sửa" />
@@ -951,7 +951,7 @@ onMounted(() => loadRequests());
         </Dialog>
         <Dialog v-model:visible="displayViewModal" header="Chi tiết nội dung văn bản đơn trực tuyến gửi từ Sinh viên" modal class="w-full sm:w-[95vw] md:w-[80vw] lg:w-[60vw]" appendTo="body">
             <div class="border border-gray-300 p-8 bg-white mx-auto text-gray-900 shadow-sm max-w-[800px] text-left" style="font-family: 'Times New Roman', Times, serif; font-size: 14px; line-height: 1.6;">
-                
+
                 <div class="text-center mb-4">
                     <h5 class="font-bold uppercase tracking-wider text-[13px] mb-0.5">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</h5>
                     <div class="font-bold text-[11px]">Độc lập – Tự do – Hạnh phúc</div>
@@ -1017,7 +1017,7 @@ onMounted(() => loadRequests());
                     </table>
 
                     <div class="text-justify mb-6">
-                        Nay tôi làm đơn này xin nhà trường cấp giấy chứng nhận tôi là Sinh viên đang theo học tại trường để bổ túc hồ sơ xin: 
+                        Nay tôi làm đơn này xin nhà trường cấp giấy chứng nhận tôi là Sinh viên đang theo học tại trường để bổ túc hồ sơ xin:
                         <b class="text-blue-800 font-semibold">{{ viewData.pureReason }}</b>
                     </div>
                 </div>
@@ -1067,12 +1067,12 @@ onMounted(() => loadRequests());
             </template>
         </Dialog>
         <!-- 🌟 DIALOG XỬ LÝ THEO BƯỚC -->
-        <Dialog v-model:visible="displayBatchModal" 
-                :header="batchStepAction === 'PROCESSING' ? 'Tiếp nhận & Hẹn ngày trả kết quả hàng loạt' : (batchStepAction === 'APPROVED' ? 'Phê duyệt & Ký duyệt hàng loạt' : 'Từ chối hàng loạt')" 
+        <Dialog v-model:visible="displayBatchModal"
+                :header="batchStepAction === 'PROCESSING' ? 'Tiếp nhận & Hẹn ngày trả kết quả hàng loạt' : (batchStepAction === 'APPROVED' ? 'Phê duyệt & Ký duyệt hàng loạt' : 'Từ chối hàng loạt')"
                 modal class="w-full sm:w-[85vw] md:w-[50vw] lg:w-[35vw]">
             <div class="flex flex-col gap-4 mt-2 text-left">
                 <div class="p-3 bg-blue-50 border border-blue-200 rounded text-sm text-blue-800">
-                    Bạn đang chuẩn bị xử lý <b>{{ selectedIds.length }}</b> hồ sơ ➔ Chuyển trạng thái sang: 
+                    Bạn đang chuẩn bị xử lý <b>{{ selectedIds.length }}</b> hồ sơ ➔ Chuyển trạng thái sang:
                     <b class="uppercase">{{ batchStepAction === 'PROCESSING' ? 'Đang xử lý' : (batchStepAction === 'APPROVED' ? 'Đã phê duyệt' : 'Bị từ chối') }}</b>
                 </div>
 
@@ -1100,10 +1100,10 @@ onMounted(() => loadRequests());
             <template #footer>
                 <div class="flex justify-end gap-2 mt-4 pt-2 border-t">
                     <Button label="Hủy bỏ" icon="pi pi-times" text severity="secondary" @click="displayBatchModal = false" :disabled="loading" />
-                    <Button :label="batchStepAction === 'PROCESSING' ? 'Xác nhận tiếp nhận' : 'Xác nhận quyết định'" 
-                            icon="pi pi-check" 
-                            class="bg-blue-600 hover:bg-blue-700 text-white border-none" 
-                            @click="handleSaveBatchProcess" 
+                    <Button :label="batchStepAction === 'PROCESSING' ? 'Xác nhận tiếp nhận' : 'Xác nhận quyết định'"
+                            icon="pi pi-check"
+                            class="bg-blue-600 hover:bg-blue-700 text-white border-none"
+                            @click="handleSaveBatchProcess"
                             :loading="loading" />
                 </div>
             </template>

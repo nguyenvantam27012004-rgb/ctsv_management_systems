@@ -214,7 +214,7 @@ async function deleteTopic() {
                     </div>
                 </template>
 
-                <Column field="id" header="ID Chuyên Đề" sortable style="min-width: 8rem"></Column>
+                <Column field="id" header="ID " sortable style="min-width: 8rem"></Column>
                 <Column field="topicName" header="Tên Chuyên Đề" sortable style="min-width: 14rem"></Column>
 
                 <!-- Cột Hành Động -->

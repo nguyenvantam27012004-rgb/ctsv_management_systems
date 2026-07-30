@@ -4,7 +4,7 @@ import AppMenuItem from '../AppMenuItem.vue';
 
 const model = ref([
     {
-        label: 'Thông báo và truyền thông ',
+        label: 'Thông báo tin tức ',
         path: '/student',
         items: [
             {
@@ -40,11 +40,11 @@ const model = ref([
                 label: 'Đăng kí sự kiện',
                 icon: 'pi pi-fw pi-calendar-plus',
                 to: '/student/register_Activity'
-            },
+            }
         ]
     },
-     {
-        label: 'Thông tin xử lý thủ tục hành chính',
+    {
+        label: 'Thủ tục hành chính',
         icon: 'pi pi-fw pi-user',
         path: '/student',
         items: [
@@ -52,18 +52,36 @@ const model = ref([
                 label: 'Đơn thủ tục hành chính',
                 icon: 'pi pi-fw pi-id-card',
                 to: '/student/administrative_Request'
-            },
+            }
         ]
     },
     {
-        label:'Khai báo thông tin cư trú',
+        label:'Thông tin cư trú',
         path:'/student',
-        items:[
+        items: [
             {
                 label: 'Thông tin khai báo',
-                icon: 'pi pi-fw pi-home', 
+                icon: 'pi pi-fw pi-home',
+
                 to: '/student/accommodation'
+            }
+        ]
+    },
+    {
+        label: 'Bài thi',
+        icon: 'pi pi-fw pi-book',
+        path: '/student',
+        items: [
+            {
+                label: 'Thi',
+                icon: 'pi pi-fw pi-book',
+                to: '/student/quiz'
             },
+            {
+                label: 'Kết quả thi',
+                icon: 'pi pi-fw pi-flag-fill',
+                to: '/student/quizzes/quiz_History'
+            }
         ]
     }
 ]);
