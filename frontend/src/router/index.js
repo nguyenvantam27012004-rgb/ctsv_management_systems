@@ -140,11 +140,6 @@ const router = createRouter({
                     component: () => import('@/views/admin/StudentFilterManage.vue')
                 },
                 {
-                    path: 'staff',
-                    name: 'staff',
-                    component: () => import('@/views/admin/Crud_Staff.vue')
-                },
-                {
                     path: 'notifications',
                     name: 'notifications',
                     component: () => import('@/views/admin/NotificationList.vue')

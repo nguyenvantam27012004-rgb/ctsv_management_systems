@@ -1,19 +1,52 @@
 <template>
-    <a class="flex items-center cursor-pointer gap-4" @click="smoothScroll('hero')">
-        <img src="@/assets/images/logo.png" alt="Logo STU" class="h-16 w-auto" />
-        <span class="text-white font-extrabold text-3xl tracking-tight uppercase">Phòng Công tác Sinh viên</span>
-    </a>
-    
-    <div class="flex items-center grow justify-end gap-8">
-        <ul class="list-none p-0 m-0 flex items-center gap-6">
-            <li><a @click="smoothScroll('hero')" class="cursor-pointer text-xl font-medium text-white hover:text-blue-200 transition-colors">Trang chủ</a></li>
-            <li><a @click="smoothScroll('features')" class="cursor-pointer text-xl font-medium text-white hover:text-blue-200 transition-colors">Dịch vụ</a></li>
-            <!-- Thêm mới -->
-            <li><a @click="smoothScroll('highlights')" class="cursor-pointer text-xl font-medium text-white hover:text-blue-200 transition-colors">Quy trình</a></li>
-            <li><a @click="smoothScroll('news')" class="cursor-pointer text-xl font-medium text-white hover:text-blue-200 transition-colors">Thông báo</a></li>
-        </ul>
-        <Button label="Đăng nhập" as="router-link" to="/login" rounded class="px-6 py-2 bg-white text-blue-900 font-bold"></Button>
-    </div>
+    <header class="fixed top-0 left-0 right-0 z-50 w-full bg-slate-900/90 backdrop-blur-md border-b border-white/20 shadow-2xl transition-all duration-300">
+        <!-- Tăng padding py-5 để thanh header cao và thoáng hơn -->
+        <div class="w-full px-8 lg:px-16 py-5 flex items-center justify-between">
+            
+            <!-- Logo & Tên Trường (To & Nổi bật) -->
+            <a class="flex items-center cursor-pointer gap-5 shrink-0" @click="smoothScroll('hero')">
+                <img src="@/assets/images/logo.png" alt="Logo STU" class="h-16 md:h-20 w-auto drop-shadow-lg" />
+                <span class="text-white font-black text-3xl lg:text-4xl tracking-tight uppercase drop-shadow-lg">
+                    Phòng Công tác Sinh viên
+                </span>
+            </a>
+            
+            <!-- Menu & Nút Đăng nhập -->
+            <div class="flex items-center gap-10">
+                <ul class="list-none p-0 m-0 hidden xl:flex items-center gap-8">
+                    <li>
+                        <a @click="smoothScroll('hero')" class="cursor-pointer text-xl lg:text-2xl font-bold text-white hover:text-sky-300 transition-colors">
+                            Trang chủ
+                        </a>
+                    </li>
+                    <li>
+                        <a @click="smoothScroll('features')" class="cursor-pointer text-xl lg:text-2xl font-bold text-white hover:text-sky-300 transition-colors">
+                            Dịch vụ
+                        </a>
+                    </li>
+                    <li>
+                        <a @click="smoothScroll('highlights')" class="cursor-pointer text-xl lg:text-2xl font-bold text-white hover:text-sky-300 transition-colors">
+                            Quy trình
+                        </a>
+                    </li>
+                    <li>
+                        <a @click="smoothScroll('news')" class="cursor-pointer text-xl lg:text-2xl font-bold text-white hover:text-sky-300 transition-colors">
+                            Thông báo
+                        </a>
+                    </li>
+                </ul>
+
+                <Button 
+                    label="Đăng nhập" 
+                    as="router-link" 
+                    to="/login" 
+                    rounded 
+                    class="px-8 py-3.5 bg-gradient-to-r from-pink-500 to-rose-600 border-none text-white font-extrabold text-xl shadow-lg hover:shadow-pink-500/50 hover:scale-105 transition-all duration-300 shrink-0"
+                />
+            </div>
+
+        </div>
+    </header>
 </template>
 
 <script setup>

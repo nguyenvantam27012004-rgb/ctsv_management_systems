@@ -1,35 +1,44 @@
 <template>
-    <div id="news" class="py-12 px-6 lg:px-20 mt-12 bg-surface-50 dark:bg-surface-900">
-        <div v-animateonscroll="{ enterClass: 'animate-fadeinup animate-duration-1000' }" class="text-center mb-12">
-            <h2 class="text-4xl font-bold text-surface-900 dark:text-surface-0 mb-4">Thông báo & Sự kiện</h2>
-            <p class="text-surface-600 dark:text-surface-200 text-xl">Cập nhật tin tức mới nhất từ Phòng Công tác Sinh viên</p>
+    <div id="news" class="py-16 w-full px-4 lg:px-10">
+        <!-- Đề mục bọc khung -->
+        <div class="text-center mb-12 max-w-2xl mx-auto p-6 rounded-2xl bg-slate-900/60 backdrop-blur-md border border-white/10">
+            <h2 class="text-3xl md:text-4xl font-black text-white tracking-wide mb-2 drop-shadow-md" style="color: #ffffff !important;">
+                Thông báo & Sự kiện
+            </h2>
+            <p class="text-slate-300 text-base">Cập nhật tin tức mới nhất từ Phòng Công tác Sinh viên</p>
         </div>
 
         <div class="grid grid-cols-12 gap-6">
-            <div v-animateonscroll="{ enterClass: 'animate-fadeinup animate-duration-1000' }" class="col-span-12 lg:col-span-4">
-                <div class="h-full p-6 bg-white dark:bg-surface-800 rounded-2xl shadow-sm border border-surface-200 flex flex-col">
-                    <i class="pi pi-bell text-blue-600 text-4xl mb-4"></i>
-                    <h4 class="text-2xl font-bold mb-3">Thông báo quan trọng</h4>
-                    <p class="text-surface-600 mb-6 flex-grow">Các quy định mới về đăng ký học phần và hồ sơ hành chính dành cho sinh viên khóa mới.</p>
-                    <Button label="Xem chi tiết" outlined />
+            <div class="col-span-12 lg:col-span-4">
+                <div class="h-full p-8 bg-white/90 backdrop-blur-lg rounded-2xl shadow-lg border border-white/60 flex flex-col justify-between">
+                    <div>
+                        <i class="pi pi-bell text-blue-600 text-4xl mb-4 block"></i>
+                        <h3 class="text-xl font-bold mb-3 text-slate-900">Thông báo quan trọng</h3>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">Các quy định mới về đăng ký học phần và hồ sơ hành chính dành cho sinh viên khóa mới.</p>
+                    </div>
+                    <button class="w-full py-2.5 px-4 rounded-xl border-2 border-blue-600 text-blue-600 font-bold hover:bg-blue-600 hover:text-white transition-colors">Xem chi tiết</button>
                 </div>
             </div>
 
-            <div v-animateonscroll="{ enterClass: 'animate-fadeinup animate-duration-1000' }" class="col-span-12 lg:col-span-4">
-                <div class="h-full p-6 bg-white dark:bg-surface-800 rounded-2xl shadow-sm border border-surface-200 flex flex-col">
-                    <i class="pi pi-calendar text-orange-500 text-4xl mb-4"></i>
-                    <h4 class="text-2xl font-bold mb-3">Sự kiện Sắp tới</h4>
-                    <p class="text-surface-600 mb-6 flex-grow">Ngày hội việc làm STU Job Fair 2026 với sự tham gia của hơn 50 doanh nghiệp hàng đầu.</p>
-                    <Button label="Đăng ký tham gia" outlined />
+            <div class="col-span-12 lg:col-span-4">
+                <div class="h-full p-8 bg-white/90 backdrop-blur-lg rounded-2xl shadow-lg border border-white/60 flex flex-col justify-between">
+                    <div>
+                        <i class="pi pi-calendar text-orange-500 text-4xl mb-4 block"></i>
+                        <h3 class="text-xl font-bold mb-3 text-slate-900">Sự kiện Sắp tới</h3>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">Ngày hội việc làm STU Job Fair 2026 với sự tham gia của hơn 50 doanh nghiệp hàng đầu.</p>
+                    </div>
+                    <button class="w-full py-2.5 px-4 rounded-xl border-2 border-orange-500 text-orange-600 font-bold hover:bg-orange-500 hover:text-white transition-colors">Đăng ký tham gia</button>
                 </div>
             </div>
 
-            <div v-animateonscroll="{ enterClass: 'animate-fadeinup animate-duration-1000' }" class="col-span-12 lg:col-span-4">
-                <div class="h-full p-6 bg-white dark:bg-surface-800 rounded-2xl shadow-sm border border-surface-200 flex flex-col">
-                    <i class="pi pi-headphones text-green-600 text-4xl mb-4"></i>
-                    <h4 class="text-2xl font-bold mb-3">Kênh Hỗ trợ</h4>
-                    <p class="text-surface-600 mb-6 flex-grow">Sinh viên cần hỗ trợ có thể liên hệ qua Fanpage chính thức hoặc số điện thoại trực ban 24/7.</p>
-                    <Button label="Liên hệ ngay" outlined />
+            <div class="col-span-12 lg:col-span-4">
+                <div class="h-full p-8 bg-white/90 backdrop-blur-lg rounded-2xl shadow-lg border border-white/60 flex flex-col justify-between">
+                    <div>
+                        <i class="pi pi-headphones text-green-600 text-4xl mb-4 block"></i>
+                        <h3 class="text-xl font-bold mb-3 text-slate-900">Kênh Hỗ trợ</h3>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">Sinh viên cần hỗ trợ có thể liên hệ qua Fanpage chính thức hoặc số điện thoại trực ban 24/7.</p>
+                    </div>
+                    <button class="w-full py-2.5 px-4 rounded-xl border-2 border-green-600 text-green-600 font-bold hover:bg-green-600 hover:text-white transition-colors">Liên hệ ngay</button>
                 </div>
             </div>
         </div>
