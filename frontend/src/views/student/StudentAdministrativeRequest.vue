@@ -355,12 +355,12 @@ const handleFileUpload = async (event) => {
         const token = localStorage.getItem('token');
         const response = await fetch('http://localhost:8080/api/files/upload', {
             method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}` }, // KHÔNG thêm Content-Type
+            headers: { 'Authorization': `Bearer ${token}` }, 
             body: formData
         });
         const result = await response.json();
         if (response.ok && result.status === 'success') {
-            newRequest.value.fileUrl = result.fileUrl; // Gán URL thật từ Backend trả về
+            newRequest.value.fileUrl = result.fileUrl; 
             toast.add({ severity: 'success', summary: 'Thành công', detail: 'Tải minh chứng lên thành công!', life: 3000 });
         } else {
             toast.add({ severity: 'error', summary: 'Lỗi', detail: result.message || 'Tải ảnh thất bại', life: 3000 });

@@ -25,7 +25,7 @@ const snowflakes = ref(
         class="relative min-h-screen bg-cover bg-center bg-fixed"
         :style="{ backgroundImage: `url(${schoolBg})` }"
     >
-        <!-- Layer phủ tối mờ để giữ nền nhưng rõ chữ -->
+        <!-- Layer phủ tối mờ -->
         <div class="fixed inset-0 bg-slate-950/50 pointer-events-none z-0"></div>
 
         <!-- Tuyết rơi -->
@@ -46,11 +46,11 @@ const snowflakes = ref(
             </div>
         </div>
 
-        <!-- Topbar đặt trực tiếp ở ngoài cùng để đảm bảo tràn full 100% màn hình -->
+        <!-- Topbar cố định -->
         <TopbarWidget />
 
-        <!-- Phần Nội dung chính: Đã thêm pt-24 để không bị Topbar che mất -->
-        <main id="home" class="relative z-10 landing-wrapper pt-36 md:pt-28">
+        <!-- Không đính kèm id="hero" tại đây để tránh xung đột với HeroWidget -->
+        <main class="relative z-10 landing-wrapper pt-36 md:pt-40">
             <HeroWidget />
             <ImageGalleryWidget />
             <FeaturesWidget />
