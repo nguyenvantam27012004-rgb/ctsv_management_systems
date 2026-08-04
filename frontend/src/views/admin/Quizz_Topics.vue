@@ -151,7 +151,7 @@ function confirmDeleteTopic(topicData) {
     deleteTopicDialog.value = true;
 }
 
-// Gọi API DELETE /delete/{id}[cite: 1]
+
 async function deleteTopic() {
     const token = localStorage.getItem('token');
     const targetId = Topic.value.id;
@@ -193,7 +193,7 @@ async function deleteTopic() {
                 </template>
             </Toolbar>
 
-            <!-- Bảng dữ liệu chuyên đề -->
+
             <DataTable
                 ref="dt"
                 :value="topics"
@@ -217,7 +217,7 @@ async function deleteTopic() {
                 <Column field="id" header="ID " sortable style="min-width: 8rem"></Column>
                 <Column field="topicName" header="Tên Chuyên Đề" sortable style="min-width: 14rem"></Column>
 
-                <!-- Cột Hành Động -->
+
                 <Column :exportable="false" header="Thao Tác" style="min-width: 10rem">
                     <template #body="slotProps">
                         <div class="flex items-center gap-2">
