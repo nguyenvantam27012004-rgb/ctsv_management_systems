@@ -18,4 +18,5 @@ public interface SchoolClassRepository extends JpaRepository<SchoolClass,Long> {
     Page<SchoolClass> findAll(Pageable pageable);
     List<SchoolClass> findByAcademicYear_StartYearIn(List<Integer> startYears);
     List<SchoolClass> findByFacultyId(Long facultyId);
+    boolean existsByAcademicYear(String academicYear);
 }

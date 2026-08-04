@@ -2,6 +2,7 @@ import { htmlReport } from 'https://raw.githubusercontent.com/benc-uk/k6-reporte
 import { check, sleep } from 'k6';
 import { SharedArray } from 'k6/data';
 import http from 'k6/http';
+import exec from 'k6/execution';
 
 // Hàm đọc CSV thuần JS
 function parseCSV(filePath) {
@@ -30,7 +31,7 @@ const users = new SharedArray('users_data', function () {
     return parseCSV('./user_accounts_100.csv');
 });
 
-// 2. Cấu hình Load Test cho 500 SV
+// 2. Cấu hình Load Test
 export const options = {
     vus: users.length > 0 ? users.length : 500,
     iterations: users.length > 0 ? users.length : 500,
@@ -40,7 +41,8 @@ export const options = {
 const BASE_URL = 'http://localhost:8080';
 
 export default function () {
-    const user = users[(__VU - 1) % users.length];
+    const vuId = exec.vu.idInTest;
+    const user = users[(vuId - 1) % users.length];
     if (!user || !user.username) return;
 
     const headers = { 'Content-Type': 'application/json' };
@@ -58,7 +60,6 @@ export default function () {
 
     let token = '';
     try {
-        // JMeter path: $.data.token
         token = resLogin.json().data.token;
     } catch (e) {
         return;
@@ -79,22 +80,25 @@ export default function () {
 
     sleep(1);
 
-    // 02 - Bắt đầu làm bài (Đã đổi ID bài thi thành 15 theo JMeter)
-    const resStart = http.post(`${BASE_URL}/student/quizzes/16/start`, {}, { headers: authHeaders });
+    // 02 - Bắt đầu làm bài (Đã khớp ID 17 như JMeter)
+    const resStart = http.post(`${BASE_URL}/student/quizzes/19/start`, {}, { headers: authHeaders });
     const startSuccess = check(resStart, { '02 - Bắt đầu status 200/201': (r) => r.status === 200 || r.status === 201 });
 
     let resultId = null;
     if (startSuccess) {
         try {
-            // JMeter path: $.id
-            resultId = resStart.json().id;
+            const body = resStart.json();
+            // Linh hoạt lấy id từ root hoặc từ body.data
+            resultId = body.id || (body.data ? body.data.id : null);
         } catch (e) {
             resultId = null;
         }
     }
 
-    // Kiểm tra an toàn: Nếu không lấy được resultId thì dừng, không gọi tiếp bước 03 & 04
-    if (!resultId) return;
+    if (!resultId) {
+        console.error(`VU ${vuId}: Không lấy được resultId từ response! Body: ${resStart.body}`);
+        return;
+    }
 
     sleep(1);
 
@@ -106,7 +110,7 @@ export default function () {
 
     // 04 - Nộp bài thi
     const submitPayload = JSON.stringify({
-        resultId: Number(resultId), // Đảm bảo truyền dạng số (Long)
+        resultId: Number(resultId),
         studentAnswers: {
             1: 'A',
             2: 'B',

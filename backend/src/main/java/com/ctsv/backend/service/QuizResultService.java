@@ -171,21 +171,34 @@ public class QuizResultService {
     public List<QuizResponse> getAvailableQuizzesForStudent() {
         List<QuizAssignment> assignments = quizAssignmentRepository.findAll();
 
-        return assignments.stream().map(a -> {
-            QuizResponse resp = new QuizResponse();
+        return assignments.stream()
+                .filter(a -> a.getQuiz() != null && a.getQuiz().getDeletedAt() == null)
+                .collect(Collectors.toMap(
+                        a -> a.getQuiz().getId(),            // Key: quizId
+                        a -> a,                               // Value: QuizAssignment đại diện
+                        (existing, replacement) -> existing   // Nếu trùng Quiz ID thì giữ bản ghi đầu tiên
+                ))
+                .values()
+                .stream()
+                // 3. Map dữ liệu sang QuizResponse cho Frontend
+                .map(a -> {
+                    Quiz quiz = a.getQuiz();
+                    QuizResponse resp = new QuizResponse();
 
-            resp.setId(a.getQuiz().getId());
-            resp.setTitle(a.getQuiz().getTitle());
+                    resp.setId(quiz.getId());
+                    resp.setTitle(quiz.getTitle());
+                    resp.setDuration(quiz.getDuration());
+                    resp.setMaxAttempts(quiz.getMaxAttempts());
+                    resp.setMinScore(quiz.getMinScore());
+                    resp.setDescription(quiz.getDescription());
 
-            resp.setDuration(a.getQuiz().getDuration());
-            resp.setMaxAttempts(a.getQuiz().getMaxAttempts());
+                    resp.setStartTime(a.getStartTime());
+                    resp.setEndTime(a.getEndTime());
+                    resp.setTargetGroup(a.getTargetGroup());
 
-            resp.setStartTime(a.getStartTime());
-            resp.setEndTime(a.getEndTime());
-            resp.setTargetGroup(a.getTargetGroup());
-
-            return resp;
-        }).collect(Collectors.toList());
+                    return resp;
+                })
+                .collect(Collectors.toList());
     }
 
 }

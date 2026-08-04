@@ -73,8 +73,8 @@ public class QuizService {
 
     @Transactional
     public Quiz updateQuiz(Long quizId, QuizRequest request) {
-        Quiz quiz = quizRepo.findById(quizId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đề thi"));
+        Quiz quiz = quizRepo.findByIdAndDeletedAtIsNull(quizId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đề thi hoặc bài thi đã bị xóa"));
 
         quiz.setTitle(request.getTitle());
         quiz.setDescription(request.getDescription());
@@ -111,7 +111,7 @@ public class QuizService {
     public Page<QuizResponse> getAllQuizzes(int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
 
-        return quizRepo.findAll(pageable).map(quiz -> {
+        return quizRepo.findByDeletedAtIsNull(pageable).map(quiz -> {
             QuizResponse resp = new QuizResponse();
             resp.setId(quiz.getId());
             resp.setTitle(quiz.getTitle());
@@ -146,15 +146,11 @@ public class QuizService {
     }
     @Transactional
     public void deleteQuiz(Long id) {
-        if (!quizRepo.existsById(id)) {
-            throw new RuntimeException("Không tìm thấy đề thi với ID: " + id);
-        }
-        boolean hasStudentsParticipated = quizResultRepository.existsByQuizId(id);
+        Quiz quiz = quizRepo.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đề thi với ID: " + id));
 
-        if (hasStudentsParticipated) {
-            throw new RuntimeException("Không thể xóa bài thi này vì đã có học sinh tham gia làm bài!");
-        }
-        quizRepo.deleteById(id);
+        quiz.setDeletedAt(LocalDateTime.now());
+        quizRepo.save(quiz);
     }
 
 }

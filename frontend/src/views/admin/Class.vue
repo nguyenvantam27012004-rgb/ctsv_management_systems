@@ -225,7 +225,7 @@ const deleteClass = async (id) => {
             </Column>
             <Column header="Hành động" headerStyle="width: 8rem; text-align: center" bodyStyle="text-align: center; overflow: visible">
                 <template #body="slotProps">
-                    <Button icon="pi pi-trash" class="p-button-rounded p-button-danger text-red-500" @click="deleteClass(slotProps.data.id)" v-tooltip="'Xóa lớp'" />
+                    <Button icon="pi pi-trash" outlined rounded @click="deleteClass(slotProps.data.id)" v-tooltip="'Xóa lớp'" />
                 </template>
             </Column>
         </DataTable>

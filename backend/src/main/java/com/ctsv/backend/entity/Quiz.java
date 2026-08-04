@@ -1,10 +1,7 @@
 package com.ctsv.backend.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.sql.Timestamp;
@@ -12,10 +9,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "quizzes")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
+@Data
 public class Quiz {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,5 +28,6 @@ public class Quiz {
     @Column(name = "max_attempts", nullable = false, columnDefinition = "INT DEFAULT 1")
     private Integer maxAttempts = 1;
 
-
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 }

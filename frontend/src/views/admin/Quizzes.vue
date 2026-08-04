@@ -216,6 +216,7 @@ const deleteQuiz = async (id) => {
             toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã xóa bài thi thành công.', life: 3000 });
             fetchAllQuizzes();
         } else {
+            
             toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể xóa bài thi này.', life: 3000 });
         }
     } catch (error) {
