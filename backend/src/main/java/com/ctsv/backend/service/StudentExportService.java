@@ -51,10 +51,12 @@ public class StudentExportService {
             dataStyle.setBorderLeft(BorderStyle.THIN);
             dataStyle.setBorderRight(BorderStyle.THIN);
 
-            //TỰ ĐỘNG KHỞI TẠO TIÊU ĐỀ CỘT ĐỘNG
+
             List<String> headers = new ArrayList<>(List.of("STT", "MSSV", "Họ và tên", "Ngày sinh", "Lớp học"));
 
             if (filter.getFacultyId() != null || filter.getClassId() != null || filter.getGroupId() != null) {
+                headers.add("Khoa");
+                headers.add("Niên khóa");
                 headers.add("Nhóm");
             }
             if (filter.getAccommodationType() != null || filter.getIsDeclared() != null) {
