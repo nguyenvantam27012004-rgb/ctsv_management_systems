@@ -21,8 +21,10 @@ public class StudentQuizController {
     private final QuizResultService quizResultService;
     private final StudentService studentService;
     @GetMapping
-    public ResponseEntity<List<QuizResponse>> getAllQuizzes() {
-        return ResponseEntity.ok(quizResultService.getAvailableQuizzesForStudent());
+    public ResponseEntity<?> getAvailableQuizzes(Principal principal) {
+        String studentCode = principal.getName();
+        List<QuizResponse> quizzes = quizResultService.getAvailableQuizzesForStudent(studentCode);
+        return ResponseEntity.ok(quizzes);
     }
     @GetMapping("/scores")
     public ResponseEntity<List<StudentScoreResponse>> getMyScores() {

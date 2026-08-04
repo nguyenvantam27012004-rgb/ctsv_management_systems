@@ -101,6 +101,8 @@ public class QuizService {
             existingAssignments.forEach(assignment -> {
                 assignment.setStartTime(request.getStartTime());
                 assignment.setEndTime(request.getEndTime());
+                assignment.setAllowOthersInGroup(request.getAllowOthersInGroup());
+                assignment.setTargetGroup(request.getTargetGroup());
             });
             assignmentRepository.saveAll(existingAssignments);
         }

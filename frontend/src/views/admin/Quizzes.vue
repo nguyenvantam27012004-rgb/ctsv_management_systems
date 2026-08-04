@@ -33,6 +33,7 @@ const quizData = ref({
     minScore: 5.0,
     maxAttempts: 2,
     targetGroup: 1,
+    allowOthersInGroup: false,
     schoolYear: 2026,
     startTime: null,
     endTime: null,
@@ -164,7 +165,7 @@ const activeQuestions = computed(() => {
     return questionsMapByTopic.value[selectedTopicId.value] || [];
 });
 
-// MỞ DIALOG THÊM
+
 const openNewQuiz = () => {
     editingExamId.value = null;
     currentStep.value = 1;
@@ -216,7 +217,7 @@ const deleteQuiz = async (id) => {
             toast.add({ severity: 'success', summary: 'Thành công', detail: 'Đã xóa bài thi thành công.', life: 3000 });
             fetchAllQuizzes();
         } else {
-            
+
             toast.add({ severity: 'error', summary: 'Thất bại', detail: 'Không thể xóa bài thi này.', life: 3000 });
         }
     } catch (error) {

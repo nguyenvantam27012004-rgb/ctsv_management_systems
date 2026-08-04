@@ -30,20 +30,23 @@ public class QuizResultService {
 
         Long studentId = student.getId();
 
-        QuizAssignment assignment = quizAssignmentRepository.findByQuizIdAndStudentClassId(quizId, student.getClassId().getId())
-                .orElseThrow(() -> new IllegalStateException("Tài khoản của bạn không thuộc ca thi này!"));
+        List<QuizAssignment> assignments = quizAssignmentRepository.findByQuizId(quizId);
+        if (assignments.isEmpty()) {
+            throw new IllegalStateException("Bài thi chưa được cấu hình phân công!");
+        }
+
+        QuizAssignment validAssignment = assignments.stream()
+                .filter(a -> isStudentEligibleForAssignment(student, a))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Tài khoản của bạn không thuộc ca thi hoặc nhóm đối tượng này!"));
 
         LocalDateTime now = LocalDateTime.now();
-        if (now.isBefore(assignment.getStartTime()) || now.isAfter(assignment.getEndTime())) {
+        if (now.isBefore(validAssignment.getStartTime()) || now.isAfter(validAssignment.getEndTime())) {
             throw new IllegalStateException("Chưa đến giờ thi hoặc đã quá thời gian quy định!");
         }
 
-        if (!checkEligibility(student, assignment)) {
-            throw new IllegalStateException("Tài khoản của bạn không đáp ứng điều kiện ca thi!");
-        }
-
         long attempts = quizResultRepository.countByStudentIdAndQuizId(studentId, quizId);
-        if (attempts >= assignment.getQuiz().getMaxAttempts()) {
+        if (attempts >= validAssignment.getQuiz().getMaxAttempts()) {
             throw new IllegalStateException("Bạn đã hết số lần làm bài!");
         }
 
@@ -59,22 +62,28 @@ public class QuizResultService {
         return quizResultRepository.save(result);
     }
 
-    private boolean checkEligibility(Student student, QuizAssignment assignment) {
-        if (assignment.getAllowOthersInGroup() == null || !assignment.getAllowOthersInGroup()) {
+    private boolean isStudentEligibleForAssignment(Student student, QuizAssignment assignment) {
+        // TH1: Sinh viên thuộc ĐÚNG LỚP được chỉ định
+        if (student.getClassId() != null && student.getClassId().getId().equals(assignment.getStudentClass().getId())) {
             return true;
         }
-        int currentYear = LocalDate.now().getYear();
-        StudentGroupHistory history = studentGroupHistoryRepository
-                .findByStudentIdAndSchoolYear(student.getId(), currentYear)
-                .orElse(null);
 
-        if (history != null && history.getGroup() != null) {
-            return history.getGroup().equals(assignment.getTargetGroup())
-                    && StudentGroupHistory.AcademicStatus.STUDYING.equals(history.getAcademicStatus());
+        // TH2: Sinh viên thuộc LỚP KHÁC -> Cần tích chọn 'allowOthersInGroup' VÀ 'Cùng Group'
+        if (Boolean.TRUE.equals(assignment.getAllowOthersInGroup())) {
+            int currentYear = LocalDate.now().getYear();
+
+            StudentGroupHistory history = studentGroupHistoryRepository
+                    .findByStudentIdAndSchoolYear(student.getId(), currentYear)
+                    .orElse(null);
+
+            if (history != null && history.getGroup() != null) {
+                return history.getGroup().equals(assignment.getTargetGroup())
+                        && StudentGroupHistory.AcademicStatus.STUDYING.equals(history.getAcademicStatus());
+            }
         }
+
         return false;
     }
-
 
     @Transactional(readOnly = true)
     public ExamRoomDetailResponse getQuizQuestionsForExamRoom(Long resultId) {
@@ -168,19 +177,22 @@ public class QuizResultService {
     }
 
     @Transactional(readOnly = true)
-    public List<QuizResponse> getAvailableQuizzesForStudent() {
+    public List<QuizResponse> getAvailableQuizzesForStudent(String studentCode) {
+        Student student = studentRepository.findByUserUsername(studentCode)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sinh viên"));
+
         List<QuizAssignment> assignments = quizAssignmentRepository.findAll();
 
         return assignments.stream()
                 .filter(a -> a.getQuiz() != null && a.getQuiz().getDeletedAt() == null)
+                .filter(a -> isStudentEligibleForAssignment(student, a))
                 .collect(Collectors.toMap(
-                        a -> a.getQuiz().getId(),            // Key: quizId
-                        a -> a,                               // Value: QuizAssignment đại diện
-                        (existing, replacement) -> existing   // Nếu trùng Quiz ID thì giữ bản ghi đầu tiên
+                        a -> a.getQuiz().getId(),
+                        a -> a,
+                        (existing, replacement) -> existing
                 ))
                 .values()
                 .stream()
-                // 3. Map dữ liệu sang QuizResponse cho Frontend
                 .map(a -> {
                     Quiz quiz = a.getQuiz();
                     QuizResponse resp = new QuizResponse();

@@ -7,7 +7,6 @@ const router = useRouter();
 
 // --- STATE MANAGEMENT ---
 const resultId = ref(route.query.resultId);
-const quizId = ref(route.query.quizId); // Giữ lại một dòng duy nhất
 const quizTitle = ref('Bài thi: Đang tải...');
 const quizDuration = ref(0);
 
@@ -33,7 +32,6 @@ const formatTime = computed(() => {
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 });
 
-// SỬA ĐỔI: Hàm fetch API chuẩn hóa theo đúng Controller Backend
 const fetchQuizSessionDetails = async () => {
     const token = localStorage.getItem('token');
     if (!resultId.value) {
@@ -84,10 +82,13 @@ const startCountdown = () => {
 };
 
 const getQuestionStatusClass = (index, qId) => {
-    if (reviewLaterMap.value[qId]) return 'bg-amber-500 text-white border-amber-500';
-    if (studentAnswers.value[qId] != null) return 'bg-emerald-600 text-white border-emerald-600';
-    if (visitedQuestions.value[index]) return 'bg-red-600 text-white border-red-600';
-    return 'bg-[#212529] text-white border-[#212529]';
+    if (reviewLaterMap.value[qId]) {
+        return 'bg-amber-400 text-white font-bold shadow-sm shadow-amber-200';
+    }
+    if (studentAnswers.value[qId] != null) {
+        return 'bg-emerald-500 text-white font-bold shadow-sm shadow-emerald-200';
+    }
+    return 'bg-slate-100 text-slate-600 font-medium hover:bg-slate-200';
 };
 
 const jumpToQuestion = (index) => {
