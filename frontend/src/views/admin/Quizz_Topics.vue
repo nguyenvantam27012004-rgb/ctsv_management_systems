@@ -91,13 +91,11 @@ async function saveTopic() {
 
     const token = localStorage.getItem('token');
 
-    // Payload khớp với TopicRequest (dùng cho Create) và Map<String, String> (dùng cho Update)[cite: 1, 2]
     const topicPayload = {
         topicName: Topic.value.topicName
     };
 
     try {
-        // Cấu hình URL tùy thuộc vào hành động (Thêm hoặc Sửa)[cite: 1]
         const url = isUpdate ? `http://localhost:8080/admin/topics/update/${Topic.value.id}` : 'http://localhost:8080/admin/topics/create';
         const method = isUpdate ? 'PUT' : 'POST';
 
@@ -140,7 +138,6 @@ async function saveTopic() {
 
 // Mở form chỉnh sửa
 function editTopic(topicData) {
-    // Clone object để không ảnh hưởng dữ liệu thật trên bảng khi chưa nhấn lưu
     Topic.value = { ...topicData };
     topicDialog.value = true;
 }
