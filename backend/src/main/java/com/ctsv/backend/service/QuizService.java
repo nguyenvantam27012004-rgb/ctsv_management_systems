@@ -75,7 +75,10 @@ public class QuizService {
     public Quiz updateQuiz(Long quizId, QuizRequest request) {
         Quiz quiz = quizRepo.findByIdAndDeletedAtIsNull(quizId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đề thi hoặc bài thi đã bị xóa"));
-
+        long totalAttempts = quizResultRepository.countByQuizId(quizId);
+        if (totalAttempts > 0) {
+            throw new IllegalStateException("Đề thi này đã có sinh viên làm bài, không được phép thay đổi bộ câu hỏi!");
+        }
         quiz.setTitle(request.getTitle());
         quiz.setDescription(request.getDescription());
         quiz.setDuration(request.getDuration());

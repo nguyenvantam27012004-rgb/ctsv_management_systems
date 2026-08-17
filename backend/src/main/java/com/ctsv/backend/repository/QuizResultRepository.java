@@ -10,5 +10,5 @@ import java.util.List;
 public interface QuizResultRepository extends JpaRepository<QuizResult, Long> {
     long countByStudentIdAndQuizId(Long studentId, Long quizId);
     List<QuizResult> findByStudentId(Long studentId);
-    boolean existsByQuizId(Long quizId);
+    long countByQuizId(Long quizId);
 }
