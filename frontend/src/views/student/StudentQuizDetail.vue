@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 const route = useRoute();
@@ -18,7 +18,7 @@ const studentAnswers = ref({});
 const reviewLaterMap = ref({});
 const visitedQuestions = ref({ 0: true });
 
-const timeLeft = ref(0);
+const timeLeft = ref(null);
 const timerInterval = ref(null);
 const submitting = ref(false);
 
@@ -27,10 +27,49 @@ const currentQuestion = computed(() => {
 });
 
 const formatTime = computed(() => {
+    if (timeLeft.value === null) return "00:00";
     const minutes = Math.floor(timeLeft.value / 60);
     const seconds = timeLeft.value % 60;
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 });
+
+// --- LƯU & TẢI TRẠNG THÁI (LOCAL STORAGE) ---
+const saveProgressToStorage = () => {
+    if (!resultId.value) return;
+    const progressData = {
+        studentAnswers: studentAnswers.value,
+        reviewLaterMap: reviewLaterMap.value,
+        visitedQuestions: visitedQuestions.value,
+        currentQuestionIndex: currentQuestionIndex.value
+    };
+    localStorage.setItem(`quiz_progress_${resultId.value}`, JSON.stringify(progressData));
+};
+
+const loadProgressFromStorage = () => {
+    if (!resultId.value) return;
+    const savedData = localStorage.getItem(`quiz_progress_${resultId.value}`);
+    if (savedData) {
+        try {
+            const parsed = JSON.parse(savedData);
+            studentAnswers.value = parsed.studentAnswers || {};
+            reviewLaterMap.value = parsed.reviewLaterMap || {};
+            visitedQuestions.value = parsed.visitedQuestions || { 0: true };
+            currentQuestionIndex.value = parsed.currentQuestionIndex || 0;
+        } catch (e) {
+            console.error('Lỗi khi đọc dữ liệu lưu trữ', e);
+        }
+    }
+};
+
+// Tự động lưu tiến độ bất cứ khi nào có thay đổi ở các state quan trọng
+watch(
+    [studentAnswers, reviewLaterMap, visitedQuestions, currentQuestionIndex],
+    () => {
+        saveProgressToStorage();
+    },
+    { deep: true }
+);
+// ------------------------------------------
 
 const fetchQuizSessionDetails = async () => {
     const token = localStorage.getItem('token');
@@ -40,7 +79,6 @@ const fetchQuizSessionDetails = async () => {
     }
 
     try {
-        // Sửa endpoint truyền chính xác resultId vào URL ca thi
         const response = await fetch(`http://localhost:8080/student/quizzes/attempts/${resultId.value}/questions`, {
             headers: { Authorization: `Bearer ${token}` }
         });
@@ -53,9 +91,13 @@ const fetchQuizSessionDetails = async () => {
             if (data.timeLeftSeconds && data.timeLeftSeconds > 0) {
                 timeLeft.value = data.timeLeftSeconds;
             } else {
-                timeLeft.value = (data.duration || 45) * 60; // Mặc định 45 phút nếu duration cũng trống
+                timeLeft.value = (data.duration || 45) * 60;
             }
             questions.value = data.questions || [];
+
+            // Khôi phục dữ liệu đã chọn trước đó nếu bị F5
+            loadProgressFromStorage();
+
             startCountdown();
         } else {
             const errorMsg = await response.text();
@@ -124,34 +166,36 @@ const confirmSubmit = () => {
 
 const submitQuiz = async () => {
     submitting.value = true;
-    clearInterval(timerInterval.value); // Stop đếm ngược[cite: 4]
-    const token = localStorage.getItem('token'); //[cite: 4]
+    clearInterval(timerInterval.value);
+    const token = localStorage.getItem('token');
 
-    // Chuyển đổi toàn bộ Key của Object answers thành Number để khớp với Long trên Java
     const formattedAnswers = {};
     Object.keys(studentAnswers.value).forEach((key) => {
         formattedAnswers[Number(key)] = studentAnswers.value[key];
     });
 
     const payload = {
-        resultId: Number(resultId.value), //[cite: 4]
+        resultId: Number(resultId.value),
         studentAnswers: formattedAnswers
     };
 
     try {
         const response = await fetch(`http://localhost:8080/student/quizzes/submit`, {
-            //[cite: 4]
-            method: 'POST', //[cite: 4]
+            method: 'POST',
             headers: {
-                'Content-Type': 'application/json', //[cite: 4]
-                Authorization: `Bearer ${token}` //[cite: 4]
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
             },
-            body: JSON.stringify(payload) //[cite: 4]
+            body: JSON.stringify(payload)
         });
 
         if (response.ok) {
             const resData = await response.json();
             alert('Nộp bài thi thành công!');
+
+            // Xóa Local Storage ngay sau khi nộp bài thành công
+            localStorage.removeItem(`quiz_progress_${resultId.value}`);
+
             sessionStorage.removeItem('current_result_id');
             sessionStorage.removeItem('current_quiz_id');
             router.push({
@@ -165,17 +209,14 @@ const submitQuiz = async () => {
                 }
             });
         } else {
-            // Đọc thông báo lỗi cụ thể từ Backend trả về thay vì alert chung chung
             const errorText = await response.text();
             alert(`Gửi bài thi thất bại! Chi tiết lỗi từ hệ thống: ${errorText}`);
         }
     } catch (error) {
-        //[cite: 4]
-        console.error('Lỗi hệ thống khi nộp bài:', error); //[cite: 4]
+        console.error('Lỗi hệ thống khi nộp bài:', error);
         alert('Mất kết nối hoàn toàn tới máy chủ khi nộp bài.');
     } finally {
-        //[cite: 4]
-        submitting.value = false; //[cite: 4]
+        submitting.value = false;
     }
 };
 
@@ -207,8 +248,12 @@ onBeforeUnmount(() => {
             <h2 class="text-2xl font-bold m-0 text-gray-800">{{ quizTitle }}</h2>
             <div class="text-right flex flex-col items-end">
                 <span class="text-sm font-semibold text-gray-600 mb-1">Thời gian làm bài còn lại :</span>
-                <span class="text-3xl font-mono font-bold text-red-600 tracking-wider bg-gray-50 px-3 py-1 rounded border border-gray-200">
+                <!-- UI thay đổi: Hiển thị chữ đồng bộ lúc mạng chưa tải xong -->
+                <span v-if="timeLeft !== null" class="text-3xl font-mono font-bold text-red-600 tracking-wider bg-gray-50 px-3 py-1 rounded border border-gray-200">
                     {{ formatTime }}
+                </span>
+                <span v-else class="text-lg font-bold text-gray-500 py-1">
+                    Đang đồng bộ...
                 </span>
             </div>
         </div>
@@ -235,7 +280,6 @@ onBeforeUnmount(() => {
                             :class="[studentAnswers[currentQuestion.id] === opt.key ? 'border-blue-400 bg-blue-50/50' : 'border-gray-200']"
                         >
                             <input type="radio" :name="'q_ans_' + currentQuestion.id" :value="opt.key" v-model="studentAnswers[currentQuestion.id]" class="w-4 h-4 text-blue-600 cursor-pointer" />
-                            <!-- Hiển thị nhãn chữ cái A, B, C, D trực tiếp từ opt.key -->
                             <span class="text-blue-600 font-bold">{{ opt.key }}.</span>
                             <span class="font-normal text-gray-800">{{ opt.optionText }}</span>
                         </label>
@@ -248,7 +292,6 @@ onBeforeUnmount(() => {
             <div class="col-span-12 lg:col-span-4 border-l border-gray-200 lg:pl-6 flex flex-col gap-6">
                 <div>
                     <h4 class="text-base font-bold text-gray-800 mb-3 mt-0">Các câu hỏi</h4>
-                    <!-- Grid hiển thị danh sách các ô số -->
                     <div class="grid grid-cols-5 gap-2 max-h-[200px] overflow-y-auto pr-1">
                         <button
                             v-for="(q, idx) in questions"
@@ -268,10 +311,7 @@ onBeforeUnmount(() => {
                         <div class="w-10 h-7 rounded bg-emerald-600 border border-emerald-600"></div>
                         <span class="text-xs font-bold text-gray-600">Đã trả lời</span>
                     </div>
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-7 rounded bg-red-600 border border-red-600"></div>
-                        <span class="text-xs font-bold text-gray-600">Chưa trả lời</span>
-                    </div>
+                  
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-7 rounded bg-amber-500 border border-amber-500"></div>
                         <span class="text-xs font-bold text-gray-600">Xem-sau(RL)</span>
@@ -286,12 +326,10 @@ onBeforeUnmount(() => {
 
         <!-- Thanh điều hướng tác vụ ở cạnh đáy trang -->
         <div class="flex justify-between items-center mt-10 pt-4 border-t border-gray-200">
-            <!-- Nút Xem lại sau (Màu vàng cam) -->
             <button @click="toggleReviewLater" class="px-5 py-2 rounded font-semibold text-sm border transition-colors cursor-pointer text-white bg-amber-500 hover:bg-amber-600 border-amber-500">
                 {{ currentQuestion && reviewLaterMap[currentQuestion.id] ? '✓ Hủy đánh dấu RL' : 'Xem lại sau' }}
             </button>
 
-            <!-- Nhóm nút thao tác kế tiếp & Nộp bài -->
             <div class="flex gap-2">
                 <button @click="saveAndNext" class="px-5 py-2 rounded font-semibold text-sm border transition-colors cursor-pointer text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-600">Lưu & câu sau</button>
                 <button @click="confirmSubmit" :disabled="submitting" class="px-5 py-2 rounded font-semibold text-sm border transition-colors cursor-pointer text-white bg-red-500 hover:bg-red-600 border-red-500 disabled:opacity-50">Nộp bài</button>
@@ -301,7 +339,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* Thanh cuộn lưới câu hỏi được làm mỏng, đồng điệu với listbox hệ thống */
 ::-webkit-scrollbar {
     width: 6px;
 }
